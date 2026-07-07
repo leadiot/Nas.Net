@@ -282,7 +282,8 @@ namespace Com.Scm.Nas.Sync
             var response = await _SqlClient.Queryable<Sync.SyncResFileDao>()
                 .Where(a => a.user_id == terminalDao.user_id &&
                     a.type == ScmFileTypeEnum.Dir &&
-                    a.row_status == Enums.ScmRowStatusEnum.Enabled)
+                    a.row_status == Enums.ScmRowStatusEnum.Enabled &&
+                    a.is_delete == ScmBoolEnum.False)
                 .WhereIF(byPath, a => a.path == request.path)
                 .WhereIF(!byPath, a => a.dir_id == request.dir_id)
                 .OrderBy(a => a.name, OrderByType.Asc)
@@ -316,7 +317,8 @@ namespace Com.Scm.Nas.Sync
             var response = await _SqlClient.Queryable<Sync.SyncResFileDao>()
                 .Where(a => a.user_id == terminalDao.user_id &&
                     a.type == ScmFileTypeEnum.Doc &&
-                    a.row_status == Enums.ScmRowStatusEnum.Enabled)
+                    a.row_status == Enums.ScmRowStatusEnum.Enabled &&
+                    a.is_delete == ScmBoolEnum.False)
                 .WhereIF(byPath, a => a.path == request.path)
                 .WhereIF(!byPath, a => a.dir_id == request.dir_id)
                 .WhereIF(request.kind != ScmFileKindEnum.None, a => a.kind == request.kind)

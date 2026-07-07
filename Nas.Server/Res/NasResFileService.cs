@@ -55,7 +55,7 @@ namespace Com.Scm.Nas.Res
             }
 
             var result = await _thisRepository.AsQueryable()
-                .Where(a => a.dir_id == request.dir_id)
+                .Where(a => a.dir_id == request.dir_id && a.is_delete == ScmBoolEnum.False)
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
                 //.WhereIF(IsValidId(request.option_id), a => a.option_id == request.option_id)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.name.Contains(request.key))
@@ -86,7 +86,7 @@ namespace Com.Scm.Nas.Res
             }
 
             var result = await _thisRepository.AsQueryable()
-                .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.is_delete == ScmBoolEnum.False)
                 .WhereIF(request.opt == Dvo.SearchOption.ByDir, a => a.dir_id == request.dir_id)
                 .WhereIF(request.opt == Dvo.SearchOption.ByKind, a => a.kind == request.kind)
                 //.WhereIF(IsNormalId(request.folder_id), a => a.folder_id == request.folder_id)

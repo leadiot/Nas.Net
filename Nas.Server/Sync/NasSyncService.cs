@@ -1484,7 +1484,7 @@ namespace Com.Scm.Nas.Sync
         private Sync.SyncResFileDao GetResFileDaoByName(long userId, long dirId, string name, ScmFileTypeEnum type)
         {
             return _SqlClient.Queryable<Sync.SyncResFileDao>()
-                .Where(a => a.user_id == userId && a.dir_id == dirId && a.name == name && a.type == type)
+                .Where(a => a.user_id == userId && a.dir_id == dirId && a.name == name && a.type == type && a.is_delete == ScmBoolEnum.False)
                 .First();
         }
 
@@ -1501,7 +1501,7 @@ namespace Com.Scm.Nas.Sync
         private Sync.SyncResFileDao GetResFileDaoByPath(long userId, string path, ScmFileTypeEnum type)
         {
             return _SqlClient.Queryable<Sync.SyncResFileDao>()
-                .Where(a => a.user_id == userId && a.path == path && a.type == type)
+                .Where(a => a.user_id == userId && a.path == path && a.type == type && a.is_delete == ScmBoolEnum.False)
                 .First();
         }
 

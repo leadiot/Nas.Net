@@ -33,6 +33,14 @@ namespace Com.Scm.Configure.Startup
         {
             AppUtils.Init(builder.Configuration);
 
+            if (OperatingSystem.IsWindows())
+            {
+                builder.Services.AddWindowsService(options =>
+                {
+                    options.ServiceName = "Nas.Net";
+                });
+            }
+
             // LOG配置
             Serilog.Log.Logger = new LoggerConfiguration()
                 .ReadFrom.Configuration(builder.Configuration)

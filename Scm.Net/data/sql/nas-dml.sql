@@ -11,3 +11,6 @@ INSERT INTO [scm_sys_menu]([id],[client],[types],[lang],[codec],[namec],[icon],[
 INSERT INTO [scm_ur_role_auth]([role_id],[od],[auth_id],[api],[types],[row_status],[create_time],[create_user],[update_time],[update_user]) VALUES (1000000000000001030,0,2062402823894732800,'[]',1,1,1779098813962,1000000000000001030,1779098813962,1000000000000001030);
 
 UPDATE [scm_sys_menu] SET [row_status] = 2 WHERE [id] = 2055889266013245440;
+
+CREATE INDEX [IDX_nas_res_file_path] ON [nas_res_file] ([path]);
+CREATE INDEX [IDX_nas_res_file_dir_id_name] ON [nas_res_file] ([dir_id], [name]);

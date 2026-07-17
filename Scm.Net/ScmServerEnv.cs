@@ -44,6 +44,9 @@
         /// </summary>
         public static readonly string VER_INFO = $"{MAJOR}.{MINOR}.{PATCH}.{BUILD} @Build {VER_CODE}";
 
+        public const string UpgradeFilePath = "";
+        public const string UpgradeJsonPath = "";
+
         public const long USER_ID = 1000000000000001030L;
     }
 }

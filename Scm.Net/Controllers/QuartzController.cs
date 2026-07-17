@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Com.Scm.Controllers
 {
+    /// <summary>
+    /// 定时任务
+    /// </summary>
     [ApiExplorerSettings(GroupName = "Scm")]
     public class QuartzController : ApiController
     {

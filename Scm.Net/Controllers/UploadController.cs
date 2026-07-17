@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace Com.Scm.Controllers
 {
     /// <summary>
-    /// 文件上传服务
+    /// 向服务端上传文件
     /// </summary>
     [AllowAnonymous]
     [ApiExplorerSettings(GroupName = "Scm")]

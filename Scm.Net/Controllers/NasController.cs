@@ -18,7 +18,7 @@ using System.Text.RegularExpressions;
 namespace Com.Scm.Controllers
 {
     /// <summary>
-    /// 文件下载服务
+    /// Nas服务器相关文件服务
     /// /Api/Nas/ds/id，小文件下载
     /// /Api/Nas/dl/id，大文件下载
     /// /Api/Nas/vs/id，文件查看

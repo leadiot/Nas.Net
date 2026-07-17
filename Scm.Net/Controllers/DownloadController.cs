@@ -9,6 +9,9 @@ using SqlSugar;
 
 namespace Com.Scm.Controllers
 {
+    /// <summary>
+    /// 从服务端下载文件
+    /// </summary>
     [ApiExplorerSettings(GroupName = "Scm")]
     public class DownloadController : ApiController
     {

@@ -612,7 +612,10 @@ namespace Com.Scm.Nas.Sync
                     LogUtils.Debug(TAG_DELETE_FILE, $"物理删除目录：{dstFile}");
                 }
 
+                // 文件较多时，需要开始事务
+                _SqlClient.Ado.BeginTran();
                 DealDeleteDirDao(dirDao, isDelete);
+                _SqlClient.Ado.CommitTran();
 
                 resId = dirDao.id;
                 dirId = dirDao.dir_id;
@@ -636,6 +639,7 @@ namespace Com.Scm.Nas.Sync
 
             if (isDelete)
             {
+                _SqlClient.Deleteable(dao).ToSql();
                 _SqlClient.Deleteable(dao).ExecuteCommand();
             }
             else

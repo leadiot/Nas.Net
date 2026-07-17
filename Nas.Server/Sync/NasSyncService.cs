@@ -602,7 +602,7 @@ namespace Com.Scm.Nas.Sync
                 {
                     isDelete = false;
                     var trashPath = GetTrashPath(token, dirDao);
-                    FileUtils.MoveDoc(dstFile, trashPath, true);
+                    FileUtils.MoveDir(dstFile, trashPath, true);
                     LogUtils.Debug(TAG_DELETE_FILE, $"逻辑删除目录：{dstFile} -> {trashPath}");
                 }
                 else if (folderDao.dss == NasDssEnum.Delete)

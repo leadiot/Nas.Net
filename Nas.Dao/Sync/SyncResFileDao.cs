@@ -65,6 +65,11 @@ namespace Com.Scm.Nas.Sync
         public long size { get; set; }
 
         /// <summary>
+        /// 访问时间，文件的最后访问时间
+        /// </summary>
+        public long access_time { get; set; }
+
+        /// <summary>
         /// 更新时间
         /// </summary>
         public long modify_time { get; set; }

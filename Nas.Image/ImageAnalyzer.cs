@@ -431,6 +431,60 @@ namespace Com.Scm.Nas
         }
 
         /// <summary>
+        /// 判断文件是否为可解码的图像格式（可读）。
+        /// </summary>
+        /// <param name="imagePath">文件路径</param>
+        /// <returns>如果文件是可解码的图像格式返回 true；否则返回 false</returns>
+        /// <remarks>
+        /// 只做格式探测，不加载像素数据，速度很快。文件不存在或损坏时返回 false。
+        /// 支持的格式由 ImageSharp 默认配置决定，包括 JPEG、PNG、BMP、GIF、TIFF、WebP、TGA 等。
+        /// </remarks>
+        public static bool IsReadableFile(string imagePath)
+        {
+            if (string.IsNullOrEmpty(imagePath) || !File.Exists(imagePath))
+                return false;
+
+            try
+            {
+                SixLabors.ImageSharp.Image.Identify(imagePath);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 判断文件扩展名是否为支持编码的图像格式（可写）。
+        /// </summary>
+        /// <param name="imagePath">文件路径或文件名</param>
+        /// <returns>如果扩展名对应支持的编码格式返回 true；否则返回 false</returns>
+        /// <remarks>
+        /// 仅检查扩展名，不验证文件内容。用于判断是否可以保存为该格式。
+        /// </remarks>
+        public static bool IsWritableFile(string imagePath)
+        {
+            if (string.IsNullOrEmpty(imagePath))
+                return false;
+
+            string extension = Path.GetExtension(imagePath).TrimStart('.');
+            if (string.IsNullOrEmpty(extension))
+                return false;
+
+            foreach (var format in SixLabors.ImageSharp.Configuration.Default.ImageFormats)
+            {
+                foreach (var ext in format.FileExtensions)
+                {
+                    if (string.Equals(ext, extension, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// 对图片进行综合分析，包含人脸识别、颜色分析和EXIF读取。
         /// </summary>
         /// <param name="imagePath">图片文件路径</param>
@@ -444,7 +498,7 @@ namespace Com.Scm.Nas
         /// </remarks>
         public async Task<ImageAnalysisResult> AnalyzeImageAsync(string imagePath)
         {
-            var result = new ImageAnalysisResult();
+            var result = new ImageAnalysisResult { ImagePath = imagePath };
 
             // 只加载一次图像，三个模块共享使用
             using var image = SixLabors.ImageSharp.Image.Load(imagePath);
@@ -488,6 +542,77 @@ namespace Com.Scm.Nas
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// 批量分析多张图片，使用并发控制以平衡性能与内存占用。
+        /// </summary>
+        /// <param name="imagePaths">图片文件路径集合</param>
+        /// <param name="maxConcurrency">最大并发数，默认取 <c>Environment.ProcessorCount</c>，上限为 8</param>
+        /// <param name="progress">进度回调，每次处理完成一张图片时触发</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>所有图片的分析结果列表，顺序与输入一致</returns>
+        /// <remarks>
+        /// 单张图片失败不会中断整体处理，失败的图片会返回 <see cref="ImageAnalysisResult.Faces"/> 为空列表、
+        /// <see cref="ImageAnalysisResult.Colors"/> 为空列表、<see cref="ImageAnalysisResult.Exif"/> 为 null 的结果。
+        /// 若通过 <paramref name="cancellationToken"/> 取消，将抛出 <see cref="OperationCanceledException"/>。
+        /// </remarks>
+        public async Task<List<ImageAnalysisResult>> AnalyzeImagesAsync(
+            IEnumerable<string> imagePaths,
+            int? maxConcurrency = null,
+            IProgress<(int Index, int Total, string FileName, ImageAnalysisResult Result)> progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            var pathList = imagePaths.ToList();
+            int total = pathList.Count;
+            if (total == 0) return new List<ImageAnalysisResult>();
+
+            int concurrency = maxConcurrency.HasValue
+                ? Math.Max(1, maxConcurrency.Value)
+                : Math.Min(Environment.ProcessorCount, 8);
+
+            var results = new ImageAnalysisResult[total];
+            var semaphore = new SemaphoreSlim(concurrency, concurrency);
+
+            var tasks = new Task[total];
+            for (int i = 0; i < total; i++)
+            {
+                int index = i;
+                string path = pathList[i];
+                tasks[i] = Task.Run(async () =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+                    try
+                    {
+                        var result = await AnalyzeImageAsync(path).ConfigureAwait(false);
+                        results[index] = result;
+                        progress?.Report((index, total, path, result));
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch
+                    {
+                        results[index] = new ImageAnalysisResult
+                        {
+                            ImagePath = path,
+                            Faces = new List<FaceDetectionResult>(),
+                            Colors = new List<ColorResult>(),
+                            Exif = null
+                        };
+                        progress?.Report((index, total, path, results[index]));
+                    }
+                    finally
+                    {
+                        semaphore.Release();
+                    }
+                }, cancellationToken);
+            }
+
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+            return results.ToList();
         }
 
         /// <summary>

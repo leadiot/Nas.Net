@@ -1,3 +1,4 @@
+using Com.Scm.Nas.Color;
 using Com.Scm.Nas.Face;
 using Microsoft.ML.OnnxRuntime;
 using System.IO;
@@ -78,6 +79,8 @@ namespace Com.Scm.Nas.Image
                     Console.WriteLine();
 
                     TestFaceDetection(recognizer, imageFiles);
+
+                    TestColorAnalysis(imageFiles);
 
                     if (imageFiles.Count >= 2)
                     {
@@ -194,6 +197,43 @@ namespace Com.Scm.Nas.Image
             catch (Exception ex)
             {
                 Console.WriteLine($"绘制失败 - {ex.Message}");
+            }
+            Console.WriteLine();
+        }
+
+        static void TestColorAnalysis(List<string> imageFiles)
+        {
+            Console.WriteLine("[测试4] 颜色分析");
+            Console.WriteLine("------------------");
+
+            foreach (var imagePath in imageFiles)
+            {
+                try
+                {
+                    Console.WriteLine($"{Path.GetFileName(imagePath)}:");
+                    
+                    var options = new ColorAnalysisOptions
+                    {
+                        Count = 10,
+                        QuantizationLevel = 64,
+                        ColorMergeThreshold = 15,
+                        MinPercentage = 0.5f,
+                        SamplingStep = 1
+                    };
+                    var colors = ColorAnalyzer.GetTopColors(imagePath, options);
+                    
+                    Console.WriteLine("  [优化后] 前10个主要颜色");
+                    for (int i = 0; i < colors.Count; i++)
+                    {
+                        var color = colors[i];
+                        Console.WriteLine($"  {i + 1}. {color.Name} ({color.Hex}) - {color.Percentage:F2}%");
+                    }
+                    Console.WriteLine();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"{Path.GetFileName(imagePath)}: 颜色分析失败 - {ex.Message}");
+                }
             }
             Console.WriteLine();
         }

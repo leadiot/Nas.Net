@@ -3,9 +3,8 @@ using Microsoft.ML.OnnxRuntime.Tensors;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
-using System.Collections.Generic;
 
-namespace Com.Scm.Nas.Image
+namespace Com.Scm.Nas.Face
 {
     public class ArcFaceRecognizer : IDisposable
     {
@@ -23,7 +22,7 @@ namespace Com.Scm.Nas.Image
             _session = new InferenceSession(modelPath, sessionOptions);
         }
 
-        public float[] ExtractFeature(SixLabors.ImageSharp.Image<Rgb24> image, RectangleF faceBox)
+        public float[] ExtractFeature(Image<Rgb24> image, RectangleF faceBox)
         {
             using var faceImage = CropAndResize(image, faceBox, _inputSize);
             var inputTensor = Preprocess(faceImage);
@@ -39,7 +38,7 @@ namespace Com.Scm.Nas.Image
             return Normalize(feature);
         }
 
-        public float[] ExtractFeature(SixLabors.ImageSharp.Image<Rgb24> faceImage)
+        public float[] ExtractFeature(Image<Rgb24> faceImage)
         {
             using var resizedImage = faceImage.Clone(ctx => ctx.Resize(_inputSize, _inputSize));
             var inputTensor = Preprocess(resizedImage);
@@ -55,7 +54,7 @@ namespace Com.Scm.Nas.Image
             return Normalize(feature);
         }
 
-        private SixLabors.ImageSharp.Image<Rgb24> CropAndResize(SixLabors.ImageSharp.Image<Rgb24> image, RectangleF box, int targetSize)
+        private Image<Rgb24> CropAndResize(Image<Rgb24> image, RectangleF box, int targetSize)
         {
             var cropped = image.Clone(ctx =>
             {
@@ -65,7 +64,7 @@ namespace Com.Scm.Nas.Image
             return cropped;
         }
 
-        private Tensor<float> Preprocess(SixLabors.ImageSharp.Image<Rgb24> image)
+        private Tensor<float> Preprocess(Image<Rgb24> image)
         {
             var tensor = new DenseTensor<float>(new[] { 1, 3, _inputSize, _inputSize });
             

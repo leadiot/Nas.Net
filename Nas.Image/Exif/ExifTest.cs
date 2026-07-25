@@ -37,9 +37,9 @@ namespace Com.Scm.Nas.Exif
             Console.WriteLine($"  - guangzhou.jpg (广州塔: 23.1291°N, 113.2644°E)");
         }
 
-        private static Image<Rgb24> CreateImageWithGps(string fileName, double latitude, double longitude, string locationName, string outputDir)
+        private static Image<Rgba32> CreateImageWithGps(string fileName, double latitude, double longitude, string locationName, string outputDir)
         {
-            var image = new Image<Rgb24>(400, 300);
+            var image = new Image<Rgba32>(400, 300);
 
             image.ProcessPixelRows(accessor =>
             {
@@ -52,7 +52,7 @@ namespace Com.Scm.Nas.Exif
                         byte r = (byte)(100 + t * 155);
                         byte g = (byte)(120 + t * 100);
                         byte b = (byte)(140 + t * 80);
-                        row[x] = new Rgb24(r, g, b);
+                        row[x] = new Rgba32(r, g, b);
                     }
                 }
             });

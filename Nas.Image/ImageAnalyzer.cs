@@ -90,7 +90,8 @@ namespace Com.Scm.Nas
                         _faceOptions.ConfidenceThreshold,
                         _faceOptions.NmsThreshold,
                         _faceOptions.ArcFaceInputSize,
-                        _faceOptions.SimilarityThreshold);
+                        _faceOptions.SimilarityThreshold,
+                        _faceOptions.MaxImageDimension);
                 }
                 return _faceRecognizer;
             }
@@ -131,7 +132,7 @@ namespace Com.Scm.Nas
         /// <returns>人脸检测结果列表，包含每个人脸的边界框和置信度</returns>
         /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
         /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
-        public List<FaceDetectionResult> DetectFaces(Image<Rgb24> image)
+        public List<FaceDetectionResult> DetectFaces(Image<Rgba32> image)
         {
             return FaceRecognizer.DetectFaces(image);
         }
@@ -155,7 +156,7 @@ namespace Com.Scm.Nas
         /// <returns>人脸特征向量（512维），未检测到人脸时返回null</returns>
         /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
         /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
-        public float[] ExtractFaceFeature(Image<Rgb24> image)
+        public float[] ExtractFaceFeature(Image<Rgba32> image)
         {
             return FaceRecognizer.ExtractFaceFeature(image);
         }
@@ -179,7 +180,7 @@ namespace Com.Scm.Nas
         /// <returns>所有人脸特征向量列表（每个512维），未检测到人脸时返回空列表</returns>
         /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
         /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
-        public List<float[]> ExtractAllFaceFeatures(Image<Rgb24> image)
+        public List<float[]> ExtractAllFaceFeatures(Image<Rgba32> image)
         {
             return FaceRecognizer.ExtractAllFaceFeatures(image);
         }
@@ -245,7 +246,7 @@ namespace Com.Scm.Nas
         /// <returns>人脸比对结果，包含相似度和匹配状态</returns>
         /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
         /// <exception cref="ArgumentNullException">当sourceImage或targetImage参数为null时抛出</exception>
-        public FaceMatchResult MatchFaces(Image<Rgb24> sourceImage, Image<Rgb24> targetImage)
+        public FaceMatchResult MatchFaces(Image<Rgba32> sourceImage, Image<Rgba32> targetImage)
         {
             return FaceRecognizer.MatchFaces(sourceImage, targetImage);
         }
@@ -268,7 +269,7 @@ namespace Com.Scm.Nas
         /// <param name="image">Image对象</param>
         /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
         /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
-        public void DrawFaceBoxes(Image<Rgb24> image)
+        public void DrawFaceBoxes(Image<Rgba32> image)
         {
             FaceRecognizer.DrawFaceBoxes(image);
         }
@@ -280,7 +281,7 @@ namespace Com.Scm.Nas
         /// <returns>裁剪后的人脸图像列表，未检测到人脸时返回空列表</returns>
         /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
         /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
-        public List<Image<Rgb24>> CropFaces(string imagePath)
+        public List<Image<Rgba32>> CropFaces(string imagePath)
         {
             return FaceRecognizer.CropFaces(imagePath);
         }
@@ -292,7 +293,7 @@ namespace Com.Scm.Nas
         /// <returns>裁剪后的人脸图像列表，未检测到人脸时返回空列表</returns>
         /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
         /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
-        public List<Image<Rgb24>> CropFaces(Image<Rgb24> image)
+        public List<Image<Rgba32>> CropFaces(Image<Rgba32> image)
         {
             return FaceRecognizer.CropFaces(image);
         }
@@ -317,7 +318,7 @@ namespace Com.Scm.Nas
         /// <param name="baseFileName">输出文件名前缀（不含扩展名）</param>
         /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
         /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
-        public void CropAndSaveFaces(Image<Rgb24> image, string outputDirectory, string baseFileName)
+        public void CropAndSaveFaces(Image<Rgba32> image, string outputDirectory, string baseFileName)
         {
             FaceRecognizer.CropAndSaveFaces(image, outputDirectory, baseFileName);
         }
@@ -343,7 +344,7 @@ namespace Com.Scm.Nas
         /// <param name="quantizationLevel">颜色量化级别，默认32（值越小颜色越相似）</param>
         /// <returns>主要颜色列表，按占比从高到低排序</returns>
         /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
-        public List<ColorResult> GetTopColors(Image<Rgb24> image, int count = 10, int quantizationLevel = 32)
+        public List<ColorResult> GetTopColors(Image<Rgba32> image, int count = 10, int quantizationLevel = 32)
         {
             return ColorAnalyzer.GetTopColors(image, count, quantizationLevel);
         }
@@ -368,7 +369,7 @@ namespace Com.Scm.Nas
         /// <param name="options">颜色分析选项</param>
         /// <returns>主要颜色列表，按占比从高到低排序</returns>
         /// <exception cref="ArgumentNullException">当image或options参数为null时抛出</exception>
-        public List<ColorResult> GetTopColors(Image<Rgb24> image, ColorAnalysisOptions options)
+        public List<ColorResult> GetTopColors(Image<Rgba32> image, ColorAnalysisOptions options)
         {
             return ColorAnalyzer.GetTopColors(image, options);
         }
@@ -435,7 +436,8 @@ namespace Com.Scm.Nas
         /// <param name="imagePath">图片文件路径</param>
         /// <returns>图像分析结果，包含人脸、颜色和EXIF信息</returns>
         /// <remarks>
-        /// 此方法会分别尝试获取三种信息，单个模块失败不会影响其他模块。
+        /// 此方法只从磁盘加载一次图像，然后分别传递给三个分析模块，以减少重复解码的开销。
+        /// 单个模块失败不会影响其他模块：
         /// 如人脸识别未初始化或失败，Faces将返回空列表。
         /// 如颜色分析失败，Colors将返回空列表。
         /// 如EXIF读取失败，Exif将返回null。
@@ -444,31 +446,45 @@ namespace Com.Scm.Nas
         {
             var result = new ImageAnalysisResult();
 
+            // 只加载一次图像，三个模块共享使用
+            using var image = SixLabors.ImageSharp.Image.Load(imagePath);
+
+            // EXIF 读取：直接从 image.Metadata 读取，无需 Clone
+            // 地理位置查询为异步 HTTP 请求
             try
             {
-                result.Faces = DetectFaces(imagePath);
+                var exif = ExifReader.ReadExif(image);
+                if (exif.Gps != null && exif.Gps.Latitude.HasValue && exif.Gps.Longitude.HasValue)
+                {
+                    exif.Gps = await ExifReader.GetLocationFromGpsAsync(exif.Gps.Latitude.Value, exif.Gps.Longitude.Value);
+                }
+                result.Exif = exif;
             }
             catch
             {
-                result.Faces = new List<FaceDetectionResult>();
+                result.Exif = null;
             }
 
+            // 颜色分析：CloneAs<Rgba32> 后传入
             try
             {
-                result.Colors = GetTopColors(imagePath);
+                using var rgbaForColor = image.CloneAs<Rgba32>();
+                result.Colors = GetTopColors(rgbaForColor);
             }
             catch
             {
                 result.Colors = new List<ColorResult>();
             }
 
+            // 人脸识别：CloneAs<Rgba32> 后传入，内部仍会按 MaxImageDimension 自动缩放
             try
             {
-                result.Exif = await ReadExifWithLocationAsync(imagePath);
+                using var rgbaForFace = image.CloneAs<Rgba32>();
+                result.Faces = DetectFaces(rgbaForFace);
             }
             catch
             {
-                result.Exif = null;
+                result.Faces = new List<FaceDetectionResult>();
             }
 
             return result;

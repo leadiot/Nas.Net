@@ -6,9 +6,9 @@ namespace Com.Scm.Nas.Image
 {
     public static class FaceTest
     {
-        public static Image<Rgb24> GenerateRealisticFace(int width = 256, int height = 256)
+        public static Image<Rgba32> GenerateRealisticFace(int width = 256, int height = 256)
         {
-            var image = new Image<Rgb24>(width, height);
+            var image = new Image<Rgba32>(width, height);
             
             image.ProcessPixelRows(accessor =>
             {
@@ -17,7 +17,7 @@ namespace Com.Scm.Nas.Image
                     var row = accessor.GetRowSpan(y);
                     for (int x = 0; x < width; x++)
                     {
-                        row[x] = new Rgb24(200, 180, 160);
+                        row[x] = new Rgba32(200, 180, 160, 255);
                     }
                 }
             });
@@ -25,41 +25,41 @@ namespace Com.Scm.Nas.Image
             float cx = width / 2f;
             float cy = height / 2f;
 
-            DrawEllipse(image, cx, cy, width * 0.35f, height * 0.45f, new Rgb24(255, 230, 200));
-            DrawEllipse(image, cx, cy, width * 0.3f, height * 0.38f, new Rgb24(255, 240, 220));
+            DrawEllipse(image, cx, cy, width * 0.35f, height * 0.45f, new Rgba32(255, 230, 200));
+            DrawEllipse(image, cx, cy, width * 0.3f, height * 0.38f, new Rgba32(255, 240, 220));
             
             float eyeSize = width * 0.08f;
             float eyeY = cy - height * 0.08f;
             
-            DrawEllipse(image, cx - width * 0.15f, eyeY, eyeSize, eyeSize * 0.6f, new Rgb24(255, 255, 255));
-            DrawEllipse(image, cx + width * 0.15f, eyeY, eyeSize, eyeSize * 0.6f, new Rgb24(255, 255, 255));
+            DrawEllipse(image, cx - width * 0.15f, eyeY, eyeSize, eyeSize * 0.6f, new Rgba32(255, 255, 255));
+            DrawEllipse(image, cx + width * 0.15f, eyeY, eyeSize, eyeSize * 0.6f, new Rgba32(255, 255, 255));
             
-            DrawEllipse(image, cx - width * 0.15f, eyeY, eyeSize * 0.5f, eyeSize * 0.35f, new Rgb24(40, 40, 50));
-            DrawEllipse(image, cx + width * 0.15f, eyeY, eyeSize * 0.5f, eyeSize * 0.35f, new Rgb24(40, 40, 50));
+            DrawEllipse(image, cx - width * 0.15f, eyeY, eyeSize * 0.5f, eyeSize * 0.35f, new Rgba32(40, 40, 50));
+            DrawEllipse(image, cx + width * 0.15f, eyeY, eyeSize * 0.5f, eyeSize * 0.35f, new Rgba32(40, 40, 50));
             
-            DrawEllipse(image, cx - width * 0.15f, eyeY - eyeSize * 0.15f, eyeSize * 0.15f, eyeSize * 0.1f, new Rgb24(255, 255, 255));
-            DrawEllipse(image, cx + width * 0.15f, eyeY - eyeSize * 0.15f, eyeSize * 0.15f, eyeSize * 0.1f, new Rgb24(255, 255, 255));
+            DrawEllipse(image, cx - width * 0.15f, eyeY - eyeSize * 0.15f, eyeSize * 0.15f, eyeSize * 0.1f, new Rgba32(255, 255, 255));
+            DrawEllipse(image, cx + width * 0.15f, eyeY - eyeSize * 0.15f, eyeSize * 0.15f, eyeSize * 0.1f, new Rgba32(255, 255, 255));
 
-            DrawEllipse(image, cx, cy + height * 0.05f, width * 0.08f, height * 0.1f, new Rgb24(220, 150, 140));
-            DrawEllipse(image, cx, cy + height * 0.08f, width * 0.05f, height * 0.04f, new Rgb24(180, 100, 100));
+            DrawEllipse(image, cx, cy + height * 0.05f, width * 0.08f, height * 0.1f, new Rgba32(220, 150, 140));
+            DrawEllipse(image, cx, cy + height * 0.08f, width * 0.05f, height * 0.04f, new Rgba32(180, 100, 100));
 
             float mouthWidth = width * 0.25f;
             float mouthHeight = height * 0.08f;
-            DrawEllipse(image, cx, cy + height * 0.2f, mouthWidth, mouthHeight, new Rgb24(150, 80, 80));
-            DrawEllipse(image, cx, cy + height * 0.18f, mouthWidth * 0.8f, mouthHeight * 0.4f, new Rgb24(200, 120, 120));
+            DrawEllipse(image, cx, cy + height * 0.2f, mouthWidth, mouthHeight, new Rgba32(150, 80, 80));
+            DrawEllipse(image, cx, cy + height * 0.18f, mouthWidth * 0.8f, mouthHeight * 0.4f, new Rgba32(200, 120, 120));
 
-            DrawEllipse(image, cx - width * 0.18f, cy + height * 0.08f, width * 0.05f, height * 0.04f, new Rgb24(255, 220, 200));
-            DrawEllipse(image, cx + width * 0.18f, cy + height * 0.08f, width * 0.05f, height * 0.04f, new Rgb24(255, 220, 200));
+            DrawEllipse(image, cx - width * 0.18f, cy + height * 0.08f, width * 0.05f, height * 0.04f, new Rgba32(255, 220, 200));
+            DrawEllipse(image, cx + width * 0.18f, cy + height * 0.08f, width * 0.05f, height * 0.04f, new Rgba32(255, 220, 200));
 
             float eyebrowLength = width * 0.18f;
             float eyebrowHeight = height * 0.03f;
-            DrawEllipse(image, cx - width * 0.15f, eyeY - height * 0.12f, eyebrowLength, eyebrowHeight, new Rgb24(80, 60, 50));
-            DrawEllipse(image, cx + width * 0.15f, eyeY - height * 0.12f, eyebrowLength, eyebrowHeight, new Rgb24(80, 60, 50));
+            DrawEllipse(image, cx - width * 0.15f, eyeY - height * 0.12f, eyebrowLength, eyebrowHeight, new Rgba32(80, 60, 50));
+            DrawEllipse(image, cx + width * 0.15f, eyeY - height * 0.12f, eyebrowLength, eyebrowHeight, new Rgba32(80, 60, 50));
 
             return image;
         }
 
-        private static void DrawEllipse(Image<Rgb24> image, float cx, float cy, float rx, float ry, Rgb24 color)
+        private static void DrawEllipse(Image<Rgba32> image, float cx, float cy, float rx, float ry, Rgba32 color)
         {
             int minX = Math.Max(0, (int)(cx - rx - 1));
             int maxX = Math.Min(image.Width - 1, (int)(cx + rx + 1));
@@ -84,9 +84,9 @@ namespace Com.Scm.Nas.Image
             });
         }
 
-        public static Image<Rgb24> GenerateRealisticMultiFace(int width = 640, int height = 480)
+        public static Image<Rgba32> GenerateRealisticMultiFace(int width = 640, int height = 480)
         {
-            var image = new Image<Rgb24>(width, height);
+            var image = new Image<Rgba32>(width, height);
             
             image.ProcessPixelRows(accessor =>
             {
@@ -95,7 +95,7 @@ namespace Com.Scm.Nas.Image
                     var row = accessor.GetRowSpan(y);
                     for (int x = 0; x < width; x++)
                     {
-                        row[x] = new Rgb24(100, 120, 140);
+                        row[x] = new Rgba32(100, 120, 140, 255);
                     }
                 }
             });

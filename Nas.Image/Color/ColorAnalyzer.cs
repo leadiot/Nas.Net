@@ -8,11 +8,11 @@ namespace Com.Scm.Nas.Color
     {
         public static List<ColorResult> GetTopColors(string imagePath, int count = 10, int quantizationLevel = 32)
         {
-            using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
+            using var image = SixLabors.ImageSharp.Image.Load<Rgba32>(imagePath);
             return GetTopColors(image, count, quantizationLevel);
         }
 
-        public static List<ColorResult> GetTopColors(Image<Rgb24> image, int count = 10, int quantizationLevel = 32)
+        public static List<ColorResult> GetTopColors(Image<Rgba32> image, int count = 10, int quantizationLevel = 32)
         {
             var options = new ColorAnalysisOptions
             {
@@ -24,53 +24,25 @@ namespace Com.Scm.Nas.Color
 
         public static List<ColorResult> GetTopColors(string imagePath, ColorAnalysisOptions options)
         {
-            var image = SixLabors.ImageSharp.Image.Load(imagePath);
-            
-            try
-            {
-                if (options.EnableMemoryOptimization && (image.Width > options.MaxWidth || image.Height > options.MaxHeight))
-                {
-                    float scale = System.Math.Min(
-                        (float)options.MaxWidth / image.Width,
-                        (float)options.MaxHeight / image.Height);
+            using var image = SixLabors.ImageSharp.Image.Load(imagePath);
 
-                    if (image.PixelType.BitsPerPixel == 32)
-                    {
-                        using var rgbaImage = image.CloneAs<Rgba32>();
-                        using var scaledImage = ResizeImage(rgbaImage, (int)(image.Width * scale), (int)(image.Height * scale));
-                        return GetTopColors(scaledImage, options);
-                    }
-                    else
-                    {
-                        using var rgbImage = image.CloneAs<Rgb24>();
-                        using var scaledImage = ResizeImage(rgbImage, (int)(image.Width * scale), (int)(image.Height * scale));
-                        return GetTopColors(scaledImage, options);
-                    }
-                }
-
-                if (image.PixelType.BitsPerPixel == 32)
-                {
-                    using var rgbaImage = image.CloneAs<Rgba32>();
-                    if (options.EnableMemoryOptimization && IsLargeImage(rgbaImage))
-                    {
-                        return GetTopColorsWithTiling(rgbaImage, options);
-                    }
-                    return GetTopColors(rgbaImage, options);
-                }
-                else
-                {
-                    using var rgbImage = image.CloneAs<Rgb24>();
-                    if (options.EnableMemoryOptimization && IsLargeImage(rgbImage))
-                    {
-                        return GetTopColorsWithTiling(rgbImage, options);
-                    }
-                    return GetTopColors(rgbImage, options);
-                }
-            }
-            finally
+            if (options.EnableMemoryOptimization && (image.Width > options.MaxWidth || image.Height > options.MaxHeight))
             {
-                image.Dispose();
+                float scale = System.Math.Min(
+                    (float)options.MaxWidth / image.Width,
+                    (float)options.MaxHeight / image.Height);
+
+                using var rgbaImage = image.CloneAs<Rgba32>();
+                using var scaledImage = ResizeImage(rgbaImage, (int)(image.Width * scale), (int)(image.Height * scale));
+                return GetTopColors(scaledImage, options);
             }
+
+            using var rgba = image.CloneAs<Rgba32>();
+            if (options.EnableMemoryOptimization && IsLargeImage(rgba))
+            {
+                return GetTopColorsWithTiling(rgba, options);
+            }
+            return GetTopColors(rgba, options);
         }
 
         private static bool IsLargeImage(SixLabors.ImageSharp.Image image)
@@ -83,56 +55,11 @@ namespace Com.Scm.Nas.Color
             return image.Clone(ctx => ctx.Resize(width, height));
         }
 
-        public static List<ColorResult> GetTopColors(Image<Rgb24> image, ColorAnalysisOptions options)
-        {
-            var colorCounts = new Dictionary<int, int>();
-            int totalPixelCount = ProcessImage(image, options, colorCounts);
-            return ProcessResults(colorCounts, totalPixelCount, options);
-        }
-
         public static List<ColorResult> GetTopColors(Image<Rgba32> image, ColorAnalysisOptions options)
         {
             var colorCounts = new Dictionary<int, int>();
             int totalPixelCount = ProcessImage(image, options, colorCounts);
             return ProcessResults(colorCounts, totalPixelCount, options);
-        }
-
-        private static int ProcessImage(Image<Rgb24> image, ColorAnalysisOptions options, Dictionary<int, int> colorCounts)
-        {
-            int step = options.SamplingStep > 0 
-                ? options.SamplingStep 
-                : System.Math.Max(1, (int)System.Math.Sqrt(image.Width * image.Height) / 100);
-
-            int totalPixelCount = 0;
-
-            image.ProcessPixelRows(accessor =>
-            {
-                for (int y = 0; y < image.Height; y += step)
-                {
-                    var row = accessor.GetRowSpan(y);
-                    for (int x = 0; x < image.Width; x += step)
-                    {
-                        var pixel = row[x];
-                        byte r = pixel.R;
-                        byte g = pixel.G;
-                        byte b = pixel.B;
-
-                        if (ProcessPixelFilters(r, g, b, options))
-                            continue;
-
-                        int key = QuantizeColor(r, g, b, options.QuantizationLevel);
-
-                        if (colorCounts.ContainsKey(key))
-                            colorCounts[key]++;
-                        else
-                            colorCounts[key] = 1;
-
-                        totalPixelCount++;
-                    }
-                }
-            });
-
-            return totalPixelCount;
         }
 
         private static int ProcessImage(Image<Rgba32> image, ColorAnalysisOptions options, Dictionary<int, int> colorCounts)
@@ -183,44 +110,6 @@ namespace Com.Scm.Nas.Color
             });
 
             return totalPixelCount;
-        }
-
-        private static List<ColorResult> GetTopColorsWithTiling(Image<Rgb24> image, ColorAnalysisOptions options)
-        {
-            var globalColorCounts = new Dictionary<int, long>();
-            long totalPixelCount = 0;
-
-            int tileSize = options.TileSize;
-            int tilesX = (image.Width + tileSize - 1) / tileSize;
-            int tilesY = (image.Height + tileSize - 1) / tileSize;
-
-            for (int ty = 0; ty < tilesY; ty++)
-            {
-                for (int tx = 0; tx < tilesX; tx++)
-                {
-                    int x = tx * tileSize;
-                    int y = ty * tileSize;
-                    int width = System.Math.Min(tileSize, image.Width - x);
-                    int height = System.Math.Min(tileSize, image.Height - y);
-
-                    using var tile = image.Clone(ctx => ctx.Crop(new Rectangle(x, y, width, height)));
-                    
-                    var tileColorCounts = new Dictionary<int, int>();
-                    int tilePixelCount = ProcessImage(tile, options, tileColorCounts);
-
-                    foreach (var kv in tileColorCounts)
-                    {
-                        if (globalColorCounts.ContainsKey(kv.Key))
-                            globalColorCounts[kv.Key] += kv.Value;
-                        else
-                            globalColorCounts[kv.Key] = kv.Value;
-                    }
-
-                    totalPixelCount += tilePixelCount;
-                }
-            }
-
-            return ProcessResults(globalColorCounts, totalPixelCount, options);
         }
 
         private static List<ColorResult> GetTopColorsWithTiling(Image<Rgba32> image, ColorAnalysisOptions options)

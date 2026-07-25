@@ -27,7 +27,7 @@ namespace Com.Scm.Nas.Face
             _session = new InferenceSession(modelPath, sessionOptions);
         }
 
-        public List<FaceDetectionResult> Detect(Image<Rgb24> image)
+        public List<FaceDetectionResult> Detect(Image<Rgba32> image)
         {
             var (inputTensor, scaleX, scaleY, padLeft, padTop) = Preprocess(image);
             
@@ -44,7 +44,7 @@ namespace Com.Scm.Nas.Face
             return Postprocess(boxes, scores, scaleX, scaleY, padLeft, padTop, image.Width, image.Height);
         }
 
-        private (Tensor<float>, float, float, float, float) Preprocess(Image<Rgb24> image)
+        private (Tensor<float>, float, float, float, float) Preprocess(Image<Rgba32> image)
         {
             var (scaledImage, scaleX, scaleY, padLeft, padTop) = ResizeAndPad(image, _inputWidth, _inputHeight);
             
@@ -67,27 +67,27 @@ namespace Com.Scm.Nas.Face
             return (tensor, scaleX, scaleY, padLeft, padTop);
         }
 
-        private (Image<Rgb24>, float, float, float, float) ResizeAndPad(Image<Rgb24> image, int targetWidth, int targetHeight)
+        private (Image<Rgba32>, float, float, float, float) ResizeAndPad(Image<Rgba32> image, int targetWidth, int targetHeight)
         {
             float scale = Math.Min((float)targetWidth / image.Width, (float)targetHeight / image.Height);
             int scaledWidth = (int)(image.Width * scale);
             int scaledHeight = (int)(image.Height * scale);
-            
+
             int padLeft = (targetWidth - scaledWidth) / 2;
             int padTop = (targetHeight - scaledHeight) / 2;
-            
+
             var resized = image.Clone(ctx => ctx.Resize(scaledWidth, scaledHeight));
-            var result = new Image<Rgb24>(targetWidth, targetHeight);
+            var result = new Image<Rgba32>(targetWidth, targetHeight);
             
             CopyAndPadImage(resized, result, padLeft, padTop, scaledWidth, scaledHeight, targetWidth, targetHeight);
             
             return (result, scale, scale, padLeft, padTop);
         }
 
-        private void CopyAndPadImage(Image<Rgb24> source, Image<Rgb24> dest, int padLeft, int padTop, 
+        private void CopyAndPadImage(Image<Rgba32> source, Image<Rgba32> dest, int padLeft, int padTop,
             int sourceWidth, int sourceHeight, int destWidth, int destHeight)
         {
-            var sourcePixels = new Rgb24[sourceWidth * sourceHeight];
+            var sourcePixels = new Rgba32[sourceWidth * sourceHeight];
             int idx = 0;
             source.ProcessPixelRows(srcAccessor =>
             {
@@ -115,7 +115,7 @@ namespace Com.Scm.Nas.Face
                         }
                         else
                         {
-                            destRow[x] = new Rgb24(0, 0, 0);
+                            destRow[x] = new Rgba32(0, 0, 0, 255);
                         }
                     }
                 }

@@ -11,38 +11,78 @@ namespace Com.Scm.Nas.Face
         private UltraFaceDetector _detector;
         private ArcFaceRecognizer _recognizer;
         private float _similarityThreshold;
+        private int _maxImageDimension;
 
         public FaceRecognizer(string ultraFaceModelPath, string arcFaceModelPath,
             int ultraFaceInputWidth = 320, int ultraFaceInputHeight = 240,
             float confidenceThreshold = 0.5f, float nmsThreshold = 0.4f,
-            int arcFaceInputSize = 112, float similarityThreshold = 0.6f)
+            int arcFaceInputSize = 112, float similarityThreshold = 0.6f,
+            int maxImageDimension = 1920)
         {
             _detector = new UltraFaceDetector(ultraFaceModelPath, ultraFaceInputWidth, ultraFaceInputHeight,
                 confidenceThreshold, nmsThreshold);
             _recognizer = new ArcFaceRecognizer(arcFaceModelPath, arcFaceInputSize);
             _similarityThreshold = similarityThreshold;
+            _maxImageDimension = maxImageDimension;
+        }
+
+        /// <summary>
+        /// 若 <see cref="_maxImageDimension"/> 大于 0 且原图长边超过该值，则等比缩放图像。
+        /// 返回缩放后的图像（若无需缩放则返回 null）及缩放比例（无缩放时为 1）。
+        /// </summary>
+        private (Image<Rgba32> Scaled, float Scale) PreprocessImage(Image<Rgba32> image)
+        {
+            if (_maxImageDimension <= 0) return (null, 1f);
+
+            int maxDim = Math.Max(image.Width, image.Height);
+            if (maxDim <= _maxImageDimension) return (null, 1f);
+
+            float scale = (float)_maxImageDimension / maxDim;
+            var scaled = image.Clone(ctx => ctx.Resize(
+                (int)(image.Width * scale), (int)(image.Height * scale)));
+            return (scaled, scale);
+        }
+
+        /// <summary>
+        /// 将缩放图上检测到的边界框坐标还原到原图坐标系。
+        /// </summary>
+        private static void ScaleBackResults(List<FaceDetectionResult> results, float scale)
+        {
+            if (Math.Abs(scale - 1f) < 1e-6f) return;
+            float inv = 1f / scale;
+            for (int i = 0; i < results.Count; i++)
+            {
+                var box = results[i].BoundingBox;
+                results[i].BoundingBox = new RectangleF(
+                    box.X * inv, box.Y * inv, box.Width * inv, box.Height * inv);
+            }
         }
 
         public List<FaceDetectionResult> DetectFaces(string imagePath)
         {
-            using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
+            using var image = SixLabors.ImageSharp.Image.Load<Rgba32>(imagePath);
             return DetectFaces(image);
         }
 
-        public List<FaceDetectionResult> DetectFaces(Image<Rgb24> image)
+        public List<FaceDetectionResult> DetectFaces(Image<Rgba32> image)
         {
-            return _detector.Detect(image);
+            var (scaled, scale) = PreprocessImage(image);
+            using var disposeHandle = scaled;
+            var target = scaled ?? image;
+            var results = _detector.Detect(target);
+            ScaleBackResults(results, scale);
+            return results;
         }
 
         public float[] ExtractFaceFeature(string imagePath)
         {
-            using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
+            using var image = SixLabors.ImageSharp.Image.Load<Rgba32>(imagePath);
             return ExtractFaceFeature(image);
         }
 
-        public float[] ExtractFaceFeature(Image<Rgb24> image)
+        public float[] ExtractFaceFeature(Image<Rgba32> image)
         {
-            var faces = _detector.Detect(image);
+            var faces = DetectFaces(image);
             if (faces.Count == 0)
                 return null;
 
@@ -52,13 +92,13 @@ namespace Com.Scm.Nas.Face
 
         public List<float[]> ExtractAllFaceFeatures(string imagePath)
         {
-            using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
+            using var image = SixLabors.ImageSharp.Image.Load<Rgba32>(imagePath);
             return ExtractAllFaceFeatures(image);
         }
 
-        public List<float[]> ExtractAllFaceFeatures(Image<Rgb24> image)
+        public List<float[]> ExtractAllFaceFeatures(Image<Rgba32> image)
         {
-            var faces = _detector.Detect(image);
+            var faces = DetectFaces(image);
             var features = new List<float[]>();
             
             foreach (var face in faces)
@@ -86,12 +126,12 @@ namespace Com.Scm.Nas.Face
 
         public FaceMatchResult MatchFaces(string sourceImagePath, string targetImagePath)
         {
-            using var sourceImage = SixLabors.ImageSharp.Image.Load<Rgb24>(sourceImagePath);
-            using var targetImage = SixLabors.ImageSharp.Image.Load<Rgb24>(targetImagePath);
+            using var sourceImage = SixLabors.ImageSharp.Image.Load<Rgba32>(sourceImagePath);
+            using var targetImage = SixLabors.ImageSharp.Image.Load<Rgba32>(targetImagePath);
             return MatchFaces(sourceImage, targetImage);
         }
 
-        public FaceMatchResult MatchFaces(Image<Rgb24> sourceImage, Image<Rgb24> targetImage)
+        public FaceMatchResult MatchFaces(Image<Rgba32> sourceImage, Image<Rgba32> targetImage)
         {
             var sourceFeatures = ExtractAllFaceFeatures(sourceImage);
             var targetFeatures = ExtractAllFaceFeatures(targetImage);
@@ -123,8 +163,8 @@ namespace Com.Scm.Nas.Face
                 }
             }
 
-            var sourceFaces = _detector.Detect(sourceImage);
-            var targetFaces = _detector.Detect(targetImage);
+            var sourceFaces = DetectFaces(sourceImage);
+            var targetFaces = DetectFaces(targetImage);
 
             return new FaceMatchResult
             {
@@ -137,7 +177,7 @@ namespace Com.Scm.Nas.Face
 
         public void DrawFaceBoxes(string imagePath, string outputPath)
         {
-            using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
+            using var image = SixLabors.ImageSharp.Image.Load<Rgba32>(imagePath);
             DrawFaceBoxes(image);
             
             string extension = Path.GetExtension(outputPath).ToLower();
@@ -151,9 +191,9 @@ namespace Com.Scm.Nas.Face
             }
         }
 
-        public void DrawFaceBoxes(Image<Rgb24> image)
+        public void DrawFaceBoxes(Image<Rgba32> image)
         {
-            var faces = _detector.Detect(image);
+            var faces = DetectFaces(image);
             
             foreach (var face in faces)
             {
@@ -161,16 +201,16 @@ namespace Com.Scm.Nas.Face
             }
         }
 
-        public List<Image<Rgb24>> CropFaces(string imagePath)
+        public List<Image<Rgba32>> CropFaces(string imagePath)
         {
-            using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
+            using var image = SixLabors.ImageSharp.Image.Load<Rgba32>(imagePath);
             return CropFaces(image);
         }
 
-        public List<Image<Rgb24>> CropFaces(Image<Rgb24> image)
+        public List<Image<Rgba32>> CropFaces(Image<Rgba32> image)
         {
-            var faces = _detector.Detect(image);
-            var croppedFaces = new List<Image<Rgb24>>();
+            var faces = DetectFaces(image);
+            var croppedFaces = new List<Image<Rgba32>>();
             
             foreach (var face in faces)
             {
@@ -194,13 +234,13 @@ namespace Com.Scm.Nas.Face
 
         public void CropAndSaveFaces(string imagePath, string outputDirectory)
         {
-            using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
+            using var image = SixLabors.ImageSharp.Image.Load<Rgba32>(imagePath);
             CropAndSaveFaces(image, outputDirectory, Path.GetFileNameWithoutExtension(imagePath));
         }
 
-        public void CropAndSaveFaces(Image<Rgb24> image, string outputDirectory, string baseFileName)
+        public void CropAndSaveFaces(Image<Rgba32> image, string outputDirectory, string baseFileName)
         {
-            var faces = _detector.Detect(image);
+            var faces = DetectFaces(image);
             
             if (!Directory.Exists(outputDirectory))
             {
@@ -226,7 +266,7 @@ namespace Com.Scm.Nas.Face
             }
         }
 
-        private void DrawRectangle(Image<Rgb24> image, RectangleF rect, SixLabors.ImageSharp.Color color)
+        private void DrawRectangle(Image<Rgba32> image, RectangleF rect, SixLabors.ImageSharp.Color color)
         {
             int x1 = (int)rect.X;
             int y1 = (int)rect.Y;

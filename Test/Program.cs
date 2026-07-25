@@ -1,10 +1,13 @@
-﻿using Com.Scm.Utils;
+﻿using Com.Scm.Nas.Image;
+using Com.Scm.Utils;
 
 internal class Program
 {
     private static void Main(string[] args)
     {
-        GetBasicToken();
+        FaceTest.GenerateTestImages();
+        Console.WriteLine("按任意键退出...");
+        Console.ReadKey();
     }
 
     private static void GetBasicToken()

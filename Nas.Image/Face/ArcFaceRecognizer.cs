@@ -30,11 +30,11 @@ namespace Com.Scm.Nas.Image
             
             var inputs = new List<NamedOnnxValue>
             {
-                NamedOnnxValue.CreateFromTensor("input", inputTensor)
+                NamedOnnxValue.CreateFromTensor("data", inputTensor)
             };
 
             using var outputs = _session.Run(inputs);
-            var feature = outputs.First().AsTensor<float>().ToArray();
+            var feature = outputs.First(o => o.Name == "fc1").AsTensor<float>().ToArray();
             
             return Normalize(feature);
         }
@@ -46,11 +46,11 @@ namespace Com.Scm.Nas.Image
             
             var inputs = new List<NamedOnnxValue>
             {
-                NamedOnnxValue.CreateFromTensor("input", inputTensor)
+                NamedOnnxValue.CreateFromTensor("data", inputTensor)
             };
 
             using var outputs = _session.Run(inputs);
-            var feature = outputs.First().AsTensor<float>().ToArray();
+            var feature = outputs.First(o => o.Name == "fc1").AsTensor<float>().ToArray();
             
             return Normalize(feature);
         }

@@ -5,7 +5,7 @@ using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System.Collections.Generic;
 
-namespace Com.Scm.Nas.Image
+namespace Com.Scm.Nas.Face
 {
     public class UltraFaceDetector : IDisposable
     {
@@ -24,7 +24,7 @@ namespace Com.Scm.Nas.Image
             _nmsThreshold = nmsThreshold;
             
             var sessionOptions = new SessionOptions();
-            sessionOptions.LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_WARNING;
+            sessionOptions.LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR;
             _session = new InferenceSession(modelPath, sessionOptions);
         }
 
@@ -128,25 +128,43 @@ namespace Com.Scm.Nas.Image
         {
             var results = new List<FaceDetectionResult>();
             
-            for (int i = 0; i < scores.Length; i++)
+            var scoresArray = scores.ToArray();
+            var boxesArray = boxes.ToArray();
+            
+            int numDetections = (int)(scoresArray.Length / 2);
+            
+            for (int i = 0; i < numDetections; i++)
             {
-                if (scores[i] >= _confidenceThreshold)
+                float faceScore = scoresArray[i * 2 + 1];
+                
+                if (faceScore >= _confidenceThreshold)
                 {
-                    float x1 = (boxes[i * 4] - padLeft) / scaleX;
-                    float y1 = (boxes[i * 4 + 1] - padTop) / scaleY;
-                    float x2 = (boxes[i * 4 + 2] - padLeft) / scaleX;
-                    float y2 = (boxes[i * 4 + 3] - padTop) / scaleY;
+                    float x1 = boxesArray[i * 4] * _inputWidth;
+                    float y1 = boxesArray[i * 4 + 1] * _inputHeight;
+                    float x2 = boxesArray[i * 4 + 2] * _inputWidth;
+                    float y2 = boxesArray[i * 4 + 3] * _inputHeight;
                     
-                    x1 = Math.Max(0, x1);
-                    y1 = Math.Max(0, y1);
-                    x2 = Math.Min(originalWidth - 1, x2);
-                    y2 = Math.Min(originalHeight - 1, y2);
+                    x1 = (x1 - padLeft) / scaleX;
+                    y1 = (y1 - padTop) / scaleY;
+                    x2 = (x2 - padLeft) / scaleX;
+                    y2 = (y2 - padTop) / scaleY;
                     
-                    results.Add(new FaceDetectionResult
+                    float minX = Math.Max(0, Math.Min(x1, x2));
+                    float maxX = Math.Min(originalWidth - 1, Math.Max(x1, x2));
+                    float minY = Math.Max(0, Math.Min(y1, y2));
+                    float maxY = Math.Min(originalHeight - 1, Math.Max(y1, y2));
+                    
+                    float width = maxX - minX;
+                    float height = maxY - minY;
+                    
+                    if (width > 0 && height > 0)
                     {
-                        BoundingBox = new RectangleF(x1, y1, x2 - x1, y2 - y1),
-                        Confidence = scores[i]
-                    });
+                        results.Add(new FaceDetectionResult
+                        {
+                            BoundingBox = new RectangleF(minX, minY, width, height),
+                            Confidence = faceScore
+                        });
+                    }
                 }
             }
             
@@ -158,13 +176,13 @@ namespace Com.Scm.Nas.Image
             if (detections.Count == 0) return detections;
             
             var sorted = detections.OrderByDescending(d => d.Confidence).ToList();
-            var keep = new List<bool>(new bool[sorted.Count]);
+            var keep = new bool[sorted.Count];
+            Array.Fill(keep, true);
             
             for (int i = 0; i < sorted.Count; i++)
             {
                 if (!keep[i]) continue;
                 
-                keep[i] = true;
                 var box1 = sorted[i].BoundingBox;
                 
                 for (int j = i + 1; j < sorted.Count; j++)

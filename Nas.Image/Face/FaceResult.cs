@@ -1,7 +1,7 @@
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 
-namespace Com.Scm.Nas.Image
+namespace Com.Scm.Nas.Face
 {
     public class FaceDetectionResult
     {

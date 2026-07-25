@@ -4,7 +4,7 @@ using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System.Collections.Generic;
 
-namespace Com.Scm.Nas.Image
+namespace Com.Scm.Nas.Face
 {
     public class FaceRecognizer : IDisposable
     {
@@ -29,7 +29,7 @@ namespace Com.Scm.Nas.Image
             return DetectFaces(image);
         }
 
-        public List<FaceDetectionResult> DetectFaces(SixLabors.ImageSharp.Image<Rgb24> image)
+        public List<FaceDetectionResult> DetectFaces(Image<Rgb24> image)
         {
             return _detector.Detect(image);
         }
@@ -40,7 +40,7 @@ namespace Com.Scm.Nas.Image
             return ExtractFaceFeature(image);
         }
 
-        public float[] ExtractFaceFeature(SixLabors.ImageSharp.Image<Rgb24> image)
+        public float[] ExtractFaceFeature(Image<Rgb24> image)
         {
             var faces = _detector.Detect(image);
             if (faces.Count == 0)
@@ -56,7 +56,7 @@ namespace Com.Scm.Nas.Image
             return ExtractAllFaceFeatures(image);
         }
 
-        public List<float[]> ExtractAllFaceFeatures(SixLabors.ImageSharp.Image<Rgb24> image)
+        public List<float[]> ExtractAllFaceFeatures(Image<Rgb24> image)
         {
             var faces = _detector.Detect(image);
             var features = new List<float[]>();
@@ -91,7 +91,7 @@ namespace Com.Scm.Nas.Image
             return MatchFaces(sourceImage, targetImage);
         }
 
-        public FaceMatchResult MatchFaces(SixLabors.ImageSharp.Image<Rgb24> sourceImage, SixLabors.ImageSharp.Image<Rgb24> targetImage)
+        public FaceMatchResult MatchFaces(Image<Rgb24> sourceImage, Image<Rgb24> targetImage)
         {
             var sourceFeatures = ExtractAllFaceFeatures(sourceImage);
             var targetFeatures = ExtractAllFaceFeatures(targetImage);
@@ -142,7 +142,7 @@ namespace Com.Scm.Nas.Image
             image.Save(outputPath, new PngEncoder());
         }
 
-        public void DrawFaceBoxes(SixLabors.ImageSharp.Image<Rgb24> image)
+        public void DrawFaceBoxes(Image<Rgb24> image)
         {
             var faces = _detector.Detect(image);
             
@@ -152,7 +152,7 @@ namespace Com.Scm.Nas.Image
             }
         }
 
-        private void DrawRectangle(SixLabors.ImageSharp.Image<Rgb24> image, RectangleF rect, SixLabors.ImageSharp.Color color)
+        private void DrawRectangle(Image<Rgb24> image, RectangleF rect, SixLabors.ImageSharp.Color color)
         {
             int x1 = (int)rect.X;
             int y1 = (int)rect.Y;

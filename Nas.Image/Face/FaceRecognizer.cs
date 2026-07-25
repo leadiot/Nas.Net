@@ -1,6 +1,8 @@
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Formats.Png;
 using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
 
 namespace Com.Scm.Nas.Face
 {
@@ -137,7 +139,16 @@ namespace Com.Scm.Nas.Face
         {
             using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
             DrawFaceBoxes(image);
-            image.Save(outputPath, new PngEncoder());
+            
+            string extension = Path.GetExtension(outputPath).ToLower();
+            if (extension == ".jpg" || extension == ".jpeg")
+            {
+                image.Save(outputPath, new JpegEncoder { Quality = 90 });
+            }
+            else
+            {
+                image.Save(outputPath, new PngEncoder());
+            }
         }
 
         public void DrawFaceBoxes(Image<Rgb24> image)
@@ -147,6 +158,71 @@ namespace Com.Scm.Nas.Face
             foreach (var face in faces)
             {
                 DrawRectangle(image, face.BoundingBox, SixLabors.ImageSharp.Color.Red);
+            }
+        }
+
+        public List<Image<Rgb24>> CropFaces(string imagePath)
+        {
+            using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
+            return CropFaces(image);
+        }
+
+        public List<Image<Rgb24>> CropFaces(Image<Rgb24> image)
+        {
+            var faces = _detector.Detect(image);
+            var croppedFaces = new List<Image<Rgb24>>();
+            
+            foreach (var face in faces)
+            {
+                var rect = face.BoundingBox;
+                int x = Math.Max(0, (int)rect.X);
+                int y = Math.Max(0, (int)rect.Y);
+                int width = Math.Min(image.Width - x, (int)rect.Width);
+                int height = Math.Min(image.Height - y, (int)rect.Height);
+                
+                if (width > 0 && height > 0)
+                {
+                    using var tempImage = image.Clone();
+                    tempImage.Mutate(ctx => ctx.Crop(new Rectangle(x, y, width, height)));
+                    var cropped = tempImage.Clone();
+                    croppedFaces.Add(cropped);
+                }
+            }
+            
+            return croppedFaces;
+        }
+
+        public void CropAndSaveFaces(string imagePath, string outputDirectory)
+        {
+            using var image = SixLabors.ImageSharp.Image.Load<Rgb24>(imagePath);
+            CropAndSaveFaces(image, outputDirectory, Path.GetFileNameWithoutExtension(imagePath));
+        }
+
+        public void CropAndSaveFaces(Image<Rgb24> image, string outputDirectory, string baseFileName)
+        {
+            var faces = _detector.Detect(image);
+            
+            if (!Directory.Exists(outputDirectory))
+            {
+                Directory.CreateDirectory(outputDirectory);
+            }
+            
+            for (int i = 0; i < faces.Count; i++)
+            {
+                var face = faces[i];
+                var rect = face.BoundingBox;
+                int x = Math.Max(0, (int)rect.X);
+                int y = Math.Max(0, (int)rect.Y);
+                int width = Math.Min(image.Width - x, (int)rect.Width);
+                int height = Math.Min(image.Height - y, (int)rect.Height);
+                
+                if (width > 0 && height > 0)
+                {
+                    string outputPath = Path.Combine(outputDirectory, $"{baseFileName}_face_{i + 1}.jpg");
+                    using var cropped = image.Clone();
+                    cropped.Mutate(ctx => ctx.Crop(new Rectangle(x, y, width, height)));
+                    cropped.Save(outputPath, new JpegEncoder { Quality = 90 });
+                }
             }
         }
 

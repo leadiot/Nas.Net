@@ -6,6 +6,24 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace Com.Scm.Nas
 {
+    /// <summary>
+    /// 图像分析器，提供人脸识别、颜色分析和EXIF信息读取的统一接口。
+    /// </summary>
+    /// <remarks>
+    /// 本类封装了三个核心功能模块：
+    /// 1. 人脸识别：基于UltraFace人脸检测和ArcFace人脸比对
+    /// 2. 颜色分析：提取图像的主要颜色
+    /// 3. EXIF读取：读取照片的元数据和GPS位置信息
+    /// 
+    /// 使用示例：
+    /// <code>
+    /// using var analyzer = new ImageAnalyzer(ultraFaceModelPath, arcFaceModelPath);
+    /// var faces = analyzer.DetectFaces(imagePath);
+    /// var colors = analyzer.GetTopColors(imagePath);
+    /// var exif = await analyzer.ReadExifWithLocationAsync(imagePath);
+    /// var result = await analyzer.AnalyzeImageAsync(imagePath);
+    /// </code>
+    /// </remarks>
     public class ImageAnalyzer : IDisposable
     {
         private FaceRecognizer _faceRecognizer;
@@ -14,11 +32,24 @@ namespace Com.Scm.Nas
         private string _arcFaceModelPath;
         private readonly FaceRecognizerOptions _faceOptions;
 
+        /// <summary>
+        /// 初始化 ImageAnalyzer 的新实例，不启用人脸识别功能。
+        /// </summary>
+        /// <remarks>
+        /// 使用此构造函数创建的实例只能使用颜色分析和EXIF读取功能。
+        /// 如需使用人脸识别，需调用 <see cref="InitializeFaceRecognizer"/> 方法初始化模型路径。
+        /// </remarks>
         public ImageAnalyzer()
         {
             _faceOptions = new FaceRecognizerOptions();
         }
 
+        /// <summary>
+        /// 使用指定的模型路径初始化 ImageAnalyzer 的新实例，启用人脸识别功能。
+        /// </summary>
+        /// <param name="ultraFaceModelPath">UltraFace人脸检测模型文件路径 (.onnx)</param>
+        /// <param name="arcFaceModelPath">ArcFace人脸特征提取模型文件路径 (.onnx)</param>
+        /// <exception cref="FileNotFoundException">当指定的模型文件不存在时抛出</exception>
         public ImageAnalyzer(string ultraFaceModelPath, string arcFaceModelPath)
         {
             _ultraFaceModelPath = ultraFaceModelPath;
@@ -27,6 +58,13 @@ namespace Com.Scm.Nas
             _faceRecognizerInitialized = true;
         }
 
+        /// <summary>
+        /// 使用指定的模型路径和配置选项初始化 ImageAnalyzer 的新实例，启用人脸识别功能。
+        /// </summary>
+        /// <param name="ultraFaceModelPath">UltraFace人脸检测模型文件路径 (.onnx)</param>
+        /// <param name="arcFaceModelPath">ArcFace人脸特征提取模型文件路径 (.onnx)</param>
+        /// <param name="options">人脸识别配置选项</param>
+        /// <exception cref="FileNotFoundException">当指定的模型文件不存在时抛出</exception>
         public ImageAnalyzer(string ultraFaceModelPath, string arcFaceModelPath, FaceRecognizerOptions options)
         {
             _ultraFaceModelPath = ultraFaceModelPath;
@@ -58,6 +96,12 @@ namespace Com.Scm.Nas
             }
         }
 
+        /// <summary>
+        /// 初始化人脸识别功能。
+        /// </summary>
+        /// <param name="ultraFaceModelPath">UltraFace人脸检测模型文件路径 (.onnx)</param>
+        /// <param name="arcFaceModelPath">ArcFace人脸特征提取模型文件路径 (.onnx)</param>
+        /// <exception cref="InvalidOperationException">当人脸识别已初始化时抛出</exception>
         public void InitializeFaceRecognizer(string ultraFaceModelPath, string arcFaceModelPath)
         {
             if (_faceRecognizerInitialized)
@@ -68,115 +112,334 @@ namespace Com.Scm.Nas
             _faceRecognizerInitialized = true;
         }
 
+        /// <summary>
+        /// 从图片文件中检测人脸。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <returns>人脸检测结果列表，包含每个人脸的边界框和置信度</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
         public List<FaceDetectionResult> DetectFaces(string imagePath)
         {
             return FaceRecognizer.DetectFaces(imagePath);
         }
 
+        /// <summary>
+        /// 从Image对象中检测人脸。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <returns>人脸检测结果列表，包含每个人脸的边界框和置信度</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
         public List<FaceDetectionResult> DetectFaces(Image<Rgb24> image)
         {
             return FaceRecognizer.DetectFaces(image);
         }
 
+        /// <summary>
+        /// 从图片文件中提取人脸特征向量。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <returns>人脸特征向量（512维），未检测到人脸时返回null</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
         public float[] ExtractFaceFeature(string imagePath)
         {
             return FaceRecognizer.ExtractFaceFeature(imagePath);
         }
 
+        /// <summary>
+        /// 从Image对象中提取人脸特征向量。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <returns>人脸特征向量（512维），未检测到人脸时返回null</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
         public float[] ExtractFaceFeature(Image<Rgb24> image)
         {
             return FaceRecognizer.ExtractFaceFeature(image);
         }
 
+        /// <summary>
+        /// 从图片文件中提取所有人脸的特征向量。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <returns>所有人脸特征向量列表（每个512维），未检测到人脸时返回空列表</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
         public List<float[]> ExtractAllFaceFeatures(string imagePath)
         {
             return FaceRecognizer.ExtractAllFaceFeatures(imagePath);
         }
 
+        /// <summary>
+        /// 从Image对象中提取所有人脸的特征向量。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <returns>所有人脸特征向量列表（每个512维），未检测到人脸时返回空列表</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
         public List<float[]> ExtractAllFaceFeatures(Image<Rgb24> image)
         {
             return FaceRecognizer.ExtractAllFaceFeatures(image);
         }
 
+        /// <summary>
+        /// 计算两个人脸特征向量之间的余弦相似度。
+        /// </summary>
+        /// <param name="feature1">第一个人脸特征向量（512维）</param>
+        /// <param name="feature2">第二个人脸特征向量（512维）</param>
+        /// <returns>余弦相似度值（范围：-1到1），值越大表示越相似</returns>
+        /// <remarks>
+        /// 余弦相似度公式：similarity = dotProduct / (||feature1|| * ||feature2||)
+        /// 
+        /// 相似度阈值参考：
+        /// - >= 0.8：非常相似（同一人）
+        /// - >= 0.6：比较相似
+        /// - < 0.6：不相似
+        /// </remarks>
         public float CalculateSimilarity(float[] feature1, float[] feature2)
         {
             if (feature1 == null || feature2 == null)
                 return 0;
 
             float dotProduct = 0;
-            for (int i = 0; i < feature1.Length && i < feature2.Length; i++)
+            float norm1 = 0;
+            float norm2 = 0;
+
+            int minLength = Math.Min(feature1.Length, feature2.Length);
+            for (int i = 0; i < minLength; i++)
             {
                 dotProduct += feature1[i] * feature2[i];
+                norm1 += feature1[i] * feature1[i];
+                norm2 += feature2[i] * feature2[i];
             }
 
-            return dotProduct;
+            norm1 = (float)Math.Sqrt(norm1);
+            norm2 = (float)Math.Sqrt(norm2);
+
+            if (norm1 == 0 || norm2 == 0)
+                return 0;
+
+            return dotProduct / (norm1 * norm2);
         }
 
+        /// <summary>
+        /// 比对两张图片中的人脸。
+        /// </summary>
+        /// <param name="sourceImagePath">源图片文件路径</param>
+        /// <param name="targetImagePath">目标图片文件路径</param>
+        /// <returns>人脸比对结果，包含相似度和匹配状态</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
         public FaceMatchResult MatchFaces(string sourceImagePath, string targetImagePath)
         {
             return FaceRecognizer.MatchFaces(sourceImagePath, targetImagePath);
         }
 
+        /// <summary>
+        /// 比对两个Image对象中的人脸。
+        /// </summary>
+        /// <param name="sourceImage">源Image对象</param>
+        /// <param name="targetImage">目标Image对象</param>
+        /// <returns>人脸比对结果，包含相似度和匹配状态</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="ArgumentNullException">当sourceImage或targetImage参数为null时抛出</exception>
         public FaceMatchResult MatchFaces(Image<Rgb24> sourceImage, Image<Rgb24> targetImage)
         {
             return FaceRecognizer.MatchFaces(sourceImage, targetImage);
         }
 
+        /// <summary>
+        /// 在图片上绘制人脸检测框。
+        /// </summary>
+        /// <param name="imagePath">输入图片文件路径</param>
+        /// <param name="outputPath">输出图片文件路径</param>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="FileNotFoundException">当指定的输入图片文件不存在时抛出</exception>
         public void DrawFaceBoxes(string imagePath, string outputPath)
         {
             FaceRecognizer.DrawFaceBoxes(imagePath, outputPath);
         }
 
+        /// <summary>
+        /// 在Image对象上绘制人脸检测框。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
         public void DrawFaceBoxes(Image<Rgb24> image)
         {
             FaceRecognizer.DrawFaceBoxes(image);
         }
 
+        /// <summary>
+        /// 从图片文件中裁剪人脸区域。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <returns>裁剪后的人脸图像列表，未检测到人脸时返回空列表</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
+        public List<Image<Rgb24>> CropFaces(string imagePath)
+        {
+            return FaceRecognizer.CropFaces(imagePath);
+        }
+
+        /// <summary>
+        /// 从Image对象中裁剪人脸区域。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <returns>裁剪后的人脸图像列表，未检测到人脸时返回空列表</returns>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
+        public List<Image<Rgb24>> CropFaces(Image<Rgb24> image)
+        {
+            return FaceRecognizer.CropFaces(image);
+        }
+
+        /// <summary>
+        /// 裁剪人脸区域并保存到指定目录。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <param name="outputDirectory">输出目录路径</param>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
+        public void CropAndSaveFaces(string imagePath, string outputDirectory)
+        {
+            FaceRecognizer.CropAndSaveFaces(imagePath, outputDirectory);
+        }
+
+        /// <summary>
+        /// 裁剪人脸区域并保存到指定目录。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <param name="outputDirectory">输出目录路径</param>
+        /// <param name="baseFileName">输出文件名前缀（不含扩展名）</param>
+        /// <exception cref="InvalidOperationException">当人脸识别模型未初始化时抛出</exception>
+        /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
+        public void CropAndSaveFaces(Image<Rgb24> image, string outputDirectory, string baseFileName)
+        {
+            FaceRecognizer.CropAndSaveFaces(image, outputDirectory, baseFileName);
+        }
+
+        /// <summary>
+        /// 从图片文件中提取主要颜色。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <param name="count">返回颜色数量，默认10</param>
+        /// <param name="quantizationLevel">颜色量化级别，默认32（值越小颜色越相似）</param>
+        /// <returns>主要颜色列表，按占比从高到低排序</returns>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
         public List<ColorResult> GetTopColors(string imagePath, int count = 10, int quantizationLevel = 32)
         {
             return ColorAnalyzer.GetTopColors(imagePath, count, quantizationLevel);
         }
 
+        /// <summary>
+        /// 从Image对象中提取主要颜色。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <param name="count">返回颜色数量，默认10</param>
+        /// <param name="quantizationLevel">颜色量化级别，默认32（值越小颜色越相似）</param>
+        /// <returns>主要颜色列表，按占比从高到低排序</returns>
+        /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
         public List<ColorResult> GetTopColors(Image<Rgb24> image, int count = 10, int quantizationLevel = 32)
         {
             return ColorAnalyzer.GetTopColors(image, count, quantizationLevel);
         }
 
+        /// <summary>
+        /// 使用自定义选项从图片文件中提取主要颜色。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <param name="options">颜色分析选项</param>
+        /// <returns>主要颜色列表，按占比从高到低排序</returns>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
+        /// <exception cref="ArgumentNullException">当options参数为null时抛出</exception>
         public List<ColorResult> GetTopColors(string imagePath, ColorAnalysisOptions options)
         {
             return ColorAnalyzer.GetTopColors(imagePath, options);
         }
 
+        /// <summary>
+        /// 使用自定义选项从Image对象中提取主要颜色。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <param name="options">颜色分析选项</param>
+        /// <returns>主要颜色列表，按占比从高到低排序</returns>
+        /// <exception cref="ArgumentNullException">当image或options参数为null时抛出</exception>
         public List<ColorResult> GetTopColors(Image<Rgb24> image, ColorAnalysisOptions options)
         {
             return ColorAnalyzer.GetTopColors(image, options);
         }
 
+        /// <summary>
+        /// 从图片文件中读取EXIF信息。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <returns>EXIF数据对象，包含相机信息、拍摄参数等</returns>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
         public ExifData ReadExif(string imagePath)
         {
             return ExifReader.ReadExif(imagePath);
         }
 
+        /// <summary>
+        /// 从Image对象中读取EXIF信息。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <returns>EXIF数据对象，包含相机信息、拍摄参数等</returns>
+        /// <exception cref="ArgumentNullException">当image参数为null时抛出</exception>
         public ExifData ReadExif(SixLabors.ImageSharp.Image image)
         {
             return ExifReader.ReadExif(image);
         }
 
+        /// <summary>
+        /// 从ExifProfile中读取GPS数据。
+        /// </summary>
+        /// <param name="profile">ExifProfile对象</param>
+        /// <returns>GPS数据对象，包含经纬度和海拔信息</returns>
+        /// <exception cref="ArgumentNullException">当profile参数为null时抛出</exception>
         public GpsData ReadGpsData(SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifProfile profile)
         {
             return ExifReader.ReadGpsData(profile);
         }
 
+        /// <summary>
+        /// 根据GPS坐标获取具体位置信息。
+        /// </summary>
+        /// <param name="latitude">纬度（十进制度数）</param>
+        /// <param name="longitude">经度（十进制度数）</param>
+        /// <returns>包含位置信息的GPS数据对象</returns>
+        /// <remarks>使用OpenStreetMap Nominatim API进行地理编码</remarks>
         public async Task<GpsData> GetLocationFromGpsAsync(double latitude, double longitude)
         {
             return await ExifReader.GetLocationFromGpsAsync(latitude, longitude);
         }
 
+        /// <summary>
+        /// 从图片文件中读取EXIF信息并获取GPS位置。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <returns>EXIF数据对象，包含相机信息和GPS位置</returns>
+        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
         public async Task<ExifData> ReadExifWithLocationAsync(string imagePath)
         {
             return await ExifReader.ReadExifWithLocationAsync(imagePath);
         }
 
+        /// <summary>
+        /// 对图片进行综合分析，包含人脸识别、颜色分析和EXIF读取。
+        /// </summary>
+        /// <param name="imagePath">图片文件路径</param>
+        /// <returns>图像分析结果，包含人脸、颜色和EXIF信息</returns>
+        /// <remarks>
+        /// 此方法会分别尝试获取三种信息，单个模块失败不会影响其他模块。
+        /// 如人脸识别未初始化或失败，Faces将返回空列表。
+        /// 如颜色分析失败，Colors将返回空列表。
+        /// 如EXIF读取失败，Exif将返回null。
+        /// </remarks>
         public async Task<ImageAnalysisResult> AnalyzeImageAsync(string imagePath)
         {
             var result = new ImageAnalysisResult();
@@ -211,6 +474,9 @@ namespace Com.Scm.Nas
             return result;
         }
 
+        /// <summary>
+        /// 释放人脸识别资源。
+        /// </summary>
         public void Dispose()
         {
             if (_faceRecognizerInitialized)

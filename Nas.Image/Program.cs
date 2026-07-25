@@ -1,5 +1,5 @@
 using Com.Scm.Nas.Color;
-using Com.Scm.Nas.Exif;
+using Com.Scm.Nas.Face;
 
 namespace Com.Scm.Nas.Image
 {

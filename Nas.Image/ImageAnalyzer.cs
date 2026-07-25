@@ -24,6 +24,7 @@ namespace Com.Scm.Nas
             _ultraFaceModelPath = ultraFaceModelPath;
             _arcFaceModelPath = arcFaceModelPath;
             _faceOptions = new FaceRecognizerOptions();
+            _faceRecognizerInitialized = true;
         }
 
         public ImageAnalyzer(string ultraFaceModelPath, string arcFaceModelPath, FaceRecognizerOptions options)
@@ -31,13 +32,14 @@ namespace Com.Scm.Nas
             _ultraFaceModelPath = ultraFaceModelPath;
             _arcFaceModelPath = arcFaceModelPath;
             _faceOptions = options ?? new FaceRecognizerOptions();
+            _faceRecognizerInitialized = true;
         }
 
         private FaceRecognizer FaceRecognizer
         {
             get
             {
-                if (!_faceRecognizerInitialized)
+                if (_faceRecognizer == null)
                 {
                     if (string.IsNullOrEmpty(_ultraFaceModelPath) || string.IsNullOrEmpty(_arcFaceModelPath))
                         throw new InvalidOperationException("Face recognition requires model paths to be set.");
@@ -51,7 +53,6 @@ namespace Com.Scm.Nas
                         _faceOptions.NmsThreshold,
                         _faceOptions.ArcFaceInputSize,
                         _faceOptions.SimilarityThreshold);
-                    _faceRecognizerInitialized = true;
                 }
                 return _faceRecognizer;
             }
@@ -64,6 +65,7 @@ namespace Com.Scm.Nas
 
             _ultraFaceModelPath = ultraFaceModelPath;
             _arcFaceModelPath = arcFaceModelPath;
+            _faceRecognizerInitialized = true;
         }
 
         public List<FaceDetectionResult> DetectFaces(string imagePath)
@@ -98,7 +100,16 @@ namespace Com.Scm.Nas
 
         public float CalculateSimilarity(float[] feature1, float[] feature2)
         {
-            return FaceRecognizer.CalculateSimilarity(feature1, feature2);
+            if (feature1 == null || feature2 == null)
+                return 0;
+
+            float dotProduct = 0;
+            for (int i = 0; i < feature1.Length && i < feature2.Length; i++)
+            {
+                dotProduct += feature1[i] * feature2[i];
+            }
+
+            return dotProduct;
         }
 
         public FaceMatchResult MatchFaces(string sourceImagePath, string targetImagePath)

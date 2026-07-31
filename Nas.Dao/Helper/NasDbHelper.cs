@@ -1,4 +1,4 @@
-﻿using Com.Scm.Enums;
+using Com.Scm.Enums;
 using Com.Scm.Helper;
 using Com.Scm.Sys.Config;
 using Com.Scm.Ur;
@@ -10,8 +10,8 @@ namespace Com.Scm.Nas.Helper
     public class NasDbHelper : ScmDbHelper
     {
         private const string KEY = "Nas.Net";
-        private const int VER = 2;
-        private const string DATE = "2026-07-23";
+        private const int VER = 3;
+        private const string DATE = "2026-07-31";
 
         public NasDbHelper()
         {

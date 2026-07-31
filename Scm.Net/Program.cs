@@ -1,5 +1,4 @@
 using Com.Scm.Configure.Startup;
-using Microsoft.Extensions.Hosting.WindowsServices;
 
 namespace Com.Scm
 {

@@ -161,6 +161,12 @@ namespace Com.Scm.Configure.Startup
             //// NAS 消息服务
             //services.AddNasMessageService();
 
+            // 图片分析后台服务
+            LogUtils.Info("正在进行图片分析服务配置...");
+            services.AddScoped<Com.Scm.Nas.Image.ImageAnalysisService>();
+            services.AddHostedService<Com.Scm.Nas.Image.ImageAnalysisBackgroundService>();
+            services.AddSingleton<Com.Scm.Nas.Image.IImageAnalysisQueue>(sp => sp.GetRequiredService<Com.Scm.Nas.Image.ImageAnalysisBackgroundService>());
+
             // Quartz
             LogUtils.Info("正在进行Quartz配置...");
             var quartzConfig = AppUtils.GetConfig<QuartzConfig>(QuartzConfig.NAME) ?? new QuartzConfig();

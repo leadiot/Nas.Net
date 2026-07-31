@@ -1,9 +1,10 @@
-﻿using Com.Scm.Config;
+using Com.Scm.Config;
 using Com.Scm.Dto;
 using Com.Scm.Enums;
 using Com.Scm.Filters;
 using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
+using Com.Scm.Nas.Image;
 using Com.Scm.Nas.Log;
 using Com.Scm.Nas.Res;
 using Com.Scm.Nas.Sync.Dvo;
@@ -26,6 +27,7 @@ namespace Com.Scm.Nas.Sync
     {
         private IJwtTokenHolder _JwtHolder;
         private readonly IMqttPublisher _Publisher;
+        private readonly IImageAnalysisQueue _ImageAnalysisQueue;
 
         /// <summary>
         /// 构造函数
@@ -33,18 +35,20 @@ namespace Com.Scm.Nas.Sync
         /// <param name="sqlClient"></param>
         /// <param name="nasConfig"></param>
         /// <param name="resHolder"></param>
+        /// <param name="imageAnalysisQueue"></param>
         public NasSyncService(ISqlSugarClient sqlClient,
             EnvConfig envConfig,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
-            IMqttPublisher publisher)
+            IMqttPublisher publisher,
+            IImageAnalysisQueue imageAnalysisQueue)
         {
             _SqlClient = sqlClient;
             _EnvConfig = envConfig;
             _JwtHolder = jwtHolder;
             _ResHolder = resHolder;
             _Publisher = publisher;
-            //_MessageService = messageService;
+            _ImageAnalysisQueue = imageAnalysisQueue;
         }
 
         public async Task<SyncResult> PostTestAsync(NasLogFileDto dto)
@@ -410,37 +414,37 @@ namespace Com.Scm.Nas.Sync
             var result = new SyncResult();
             if (dto.opt == NasOptEnums.Delete)
             {
-                DealDeleteFile(terminalDao, dto, result);
+                DoDeleteFile(terminalDao, dto, result);
                 return result;
             }
 
             if (dto.opt == NasOptEnums.Create)
             {
-                await DealCreateFile(terminalDao, dto, result);
+                await DoCreateFile(terminalDao, dto, result);
                 return result;
             }
 
             if (dto.opt == NasOptEnums.Rename)
             {
-                await DealRenameFile(terminalDao, dto, result);
+                await DoRenameFile(terminalDao, dto, result);
                 return result;
             }
 
             if (dto.opt == NasOptEnums.Move)
             {
-                await DealMoveFile(terminalDao, dto, result);
+                await DoMoveFile(terminalDao, dto, result);
                 return result;
             }
 
             if (dto.opt == NasOptEnums.Copy)
             {
-                await DealCopyFile(terminalDao, dto, result);
+                await DoCopyFile(terminalDao, dto, result);
                 return result;
             }
 
             if (dto.opt == NasOptEnums.Change)
             {
-                await DealChangeFile(terminalDao, dto, result);
+                await DoChangeFile(terminalDao, dto, result);
                 return result;
             }
 
@@ -459,7 +463,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private bool DealDeleteFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private bool DoDeleteFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_DELETE_FILE, "删除文件", dto.path);
 
@@ -470,12 +474,12 @@ namespace Com.Scm.Nas.Sync
 
             if (dto.type == ScmFileTypeEnum.Dir)
             {
-                return DealDeleteDir(token, dto, result);
+                return DoDeleteDir(token, dto, result);
             }
 
             if (dto.type == ScmFileTypeEnum.Doc)
             {
-                return DealDeleteDoc(token, dto, result);
+                return DoDeleteDoc(token, dto, result);
             }
 
             LogUtils.Error(TAG_DELETE_FILE, "未知的文件类型：" + dto.type);
@@ -490,7 +494,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private bool DealDeleteDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private bool DoDeleteDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_DELETE_FILE, "删除文档", dto.path);
 
@@ -526,7 +530,7 @@ namespace Com.Scm.Nas.Sync
                     LogUtils.Debug(TAG_DELETE_FILE, $"物理删除文档：{dstFile}");
                 }
 
-                DealDeleteDocDao(docDao, isDelete);
+                DoDeleteDocDao(docDao, isDelete);
                 resId = docDao.id;
                 ver = docDao.ver;
                 dirId = docDao.dir_id;
@@ -554,7 +558,7 @@ namespace Com.Scm.Nas.Sync
         /// 删除文档数据
         /// </summary>
         /// <param name="dao"></param>
-        private void DealDeleteDocDao(Sync.SyncResFileDao dao, bool flag)
+        private void DoDeleteDocDao(Sync.SyncResFileDao dao, bool flag)
         {
             if (flag)
             {
@@ -575,7 +579,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private bool DealDeleteDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private bool DoDeleteDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_DELETE_FILE, "删除目录", dto.path);
 
@@ -612,7 +616,7 @@ namespace Com.Scm.Nas.Sync
 
                 // 文件较多时，需要开始事务
                 _SqlClient.Ado.BeginTran();
-                DealDeleteDirDao(dirDao, isDelete);
+                DoDeleteDirDao(dirDao, isDelete);
                 _SqlClient.Ado.CommitTran();
 
                 resId = dirDao.id;
@@ -631,9 +635,9 @@ namespace Com.Scm.Nas.Sync
         /// 删除目录数据
         /// </summary>
         /// <param name="dao"></param>
-        private void DealDeleteDirDao(Sync.SyncResFileDao dao, bool isDelete)
+        private void DoDeleteDirDao(Sync.SyncResFileDao dao, bool isDelete)
         {
-            DealDeleteDirSubDao(dao, isDelete);
+            DoDeleteDirSubDao(dao, isDelete);
 
             if (isDelete)
             {
@@ -653,14 +657,14 @@ namespace Com.Scm.Nas.Sync
         /// </summary>
         /// <param name="parent"></param>
         /// <param name="isDelete"></param>
-        private void DealDeleteDirSubDao(Sync.SyncResFileDao parent, bool isDelete)
+        private void DoDeleteDirSubDao(Sync.SyncResFileDao parent, bool isDelete)
         {
             var dirList = _SqlClient.Queryable<Sync.SyncResFileDao>()
                 .Where(a => a.type == ScmFileTypeEnum.Dir && a.dir_id == parent.id)
                 .ToList();
             foreach (var dir in dirList)
             {
-                DealDeleteDirSubDao(dir, isDelete);
+                DoDeleteDirSubDao(dir, isDelete);
             }
 
             if (isDelete)
@@ -689,18 +693,18 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealCreateFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoCreateFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_CREATE_FILE, "文件路径", dto.path);
 
             if (dto.type == ScmFileTypeEnum.Dir)
             {
-                return await DealCreateDir(token, dto, result);
+                return await DoCreateDir(token, dto, result);
             }
 
             if (dto.type == ScmFileTypeEnum.Doc)
             {
-                return await DealCreateDoc(token, dto, result);
+                return await DoCreateDoc(token, dto, result);
             }
 
             LogUtils.Error(TAG_CREATE_FILE, "未知的文件类型：" + dto.type);
@@ -714,7 +718,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealCreateDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoCreateDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_CREATE_FILE, "创建目录", dto.path);
 
@@ -745,7 +749,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealCreateDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoCreateDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_CREATE_FILE, "创建文档", dto.path);
 
@@ -792,6 +796,9 @@ namespace Com.Scm.Nas.Sync
             //};
             //await _MessageService.SendMessage(token.user_id, message);
 
+            // 执行图像文件分析
+            TryAnalyzeImageAsync(token, docDao);
+
             return true;
         }
 
@@ -827,7 +834,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealMoveFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoMoveFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_MOVE_FILE, $"移动文件", $"{dto.src} -> {dto.path}");
 
@@ -838,12 +845,12 @@ namespace Com.Scm.Nas.Sync
 
             if (dto.type == ScmFileTypeEnum.Dir)
             {
-                return await DealMoveDir(token, dto, result);
+                return await DoMoveDir(token, dto, result);
             }
 
             if (dto.type == ScmFileTypeEnum.Doc)
             {
-                return await DealMoveDoc(token, dto, result);
+                return await DoMoveDoc(token, dto, result);
             }
 
             LogUtils.Error(TAG_MOVE_FILE, "未知的文件类型：" + dto.type);
@@ -857,7 +864,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealMoveDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoMoveDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_MOVE_FILE, "移动目录", dto.path);
 
@@ -888,7 +895,7 @@ namespace Com.Scm.Nas.Sync
             }
 
             var dstDir = GetNativePath(token, dto.path);
-            DealMoveDirRecursive(token, srcDao, srcDir, dto.src, dstDir, dto.path);
+            DoMoveDirRecursive(token, srcDao, srcDir, dto.src, dstDir, dto.path);
 
             AddLogFileByDto(token, dto, srcDao.id, srcDao.dir_id, parentList);
 
@@ -907,7 +914,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dstDir"></param>
         /// <param name="dstPath"></param>
         /// <returns></returns>
-        private bool DealMoveDirRecursive(ScmUrTerminalDao token, SyncResFileDao parentDao, string srcDir, string srcPath, string dstDir, string dstPath)
+        private bool DoMoveDirRecursive(ScmUrTerminalDao token, SyncResFileDao parentDao, string srcDir, string srcPath, string dstDir, string dstPath)
         {
             if (!Directory.Exists(dstDir))
             {
@@ -944,7 +951,7 @@ namespace Com.Scm.Nas.Sync
                     Directory.CreateDirectory(dstFile);
                 }
 
-                DealMoveDirRecursive(token, dirDao, dir, srcUri, dstFile, dstUri);
+                DoMoveDirRecursive(token, dirDao, dir, srcUri, dstFile, dstUri);
             }
 
             var docList = Directory.GetFiles(srcDir);
@@ -990,7 +997,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealMoveDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoMoveDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_MOVE_FILE, $"移动文档", $"{dto.src} -> {dto.path}");
 
@@ -1042,7 +1049,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealCopyFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoCopyFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_COPY_FILE, $"复制文件", $"{dto.src} -> {dto.path}");
 
@@ -1053,12 +1060,12 @@ namespace Com.Scm.Nas.Sync
 
             if (dto.type == ScmFileTypeEnum.Dir)
             {
-                return await DealCopyDir(token, dto, result);
+                return await DoCopyDir(token, dto, result);
             }
 
             if (dto.type == ScmFileTypeEnum.Doc)
             {
-                return await DealCopyDoc(token, dto, result);
+                return await DoCopyDoc(token, dto, result);
             }
 
             LogUtils.Error(TAG_COPY_FILE, "未知的文件类型：" + dto.type);
@@ -1072,7 +1079,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealCopyDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoCopyDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_COPY_FILE, $"复制目录", $"{dto.src} -> {dto.path}");
 
@@ -1098,7 +1105,7 @@ namespace Com.Scm.Nas.Sync
             }
 
             var dstDir = GetNativePath(token, dto.path);
-            DealCopyDirRecursive(token, dstDao, srcPath, dto.src, dstDir, dto.path);
+            DoCopyDirRecursive(token, dstDao, srcPath, dto.src, dstDir, dto.path);
 
             AddLogFileByDto(token, dto, dstDao.id, dstDao.dir_id, parentList);
 
@@ -1117,7 +1124,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dstDir"></param>
         /// <param name="dstPath"></param>
         /// <returns></returns>
-        private bool DealCopyDirRecursive(ScmUrTerminalDao token, SyncResFileDao parentDao, string srcDir, string srcPath, string dstDir, string dstPath)
+        private bool DoCopyDirRecursive(ScmUrTerminalDao token, SyncResFileDao parentDao, string srcDir, string srcPath, string dstDir, string dstPath)
         {
             if (!Directory.Exists(dstDir))
             {
@@ -1148,7 +1155,7 @@ namespace Com.Scm.Nas.Sync
                 }
 
                 var srcUri = srcPath + NasEnv.WebSeparator + name;
-                DealCopyDirRecursive(token, dstDao, dir, srcUri, dstFile, dstUri);
+                DoCopyDirRecursive(token, dstDao, dir, srcUri, dstFile, dstUri);
             }
 
             var docList = Directory.GetFiles(srcDir);
@@ -1184,7 +1191,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealCopyDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoCopyDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_COPY_FILE, "复制文档", $"{dto.src} -> {dto.path}");
 
@@ -1235,7 +1242,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealRenameFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoRenameFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_RENAME_FILE, "更名文件", $"{dto.src} -> {dto.path}");
 
@@ -1246,12 +1253,12 @@ namespace Com.Scm.Nas.Sync
 
             if (dto.type == ScmFileTypeEnum.Dir)
             {
-                return await DealRenameDir(token, dto, result);
+                return await DoRenameDir(token, dto, result);
             }
 
             if (dto.type == ScmFileTypeEnum.Doc)
             {
-                return await DealRenameDoc(token, dto, result);
+                return await DoRenameDoc(token, dto, result);
             }
 
             LogUtils.Error(TAG_RENAME_FILE, "未知的文件类型：" + dto.type);
@@ -1265,7 +1272,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealRenameDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoRenameDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_RENAME_FILE, "更名目录", $"{dto.src} -> {dto.path}");
 
@@ -1297,7 +1304,7 @@ namespace Com.Scm.Nas.Sync
             }
 
             var dstDir = GetNativePath(token, dto.path);
-            DealMoveDirRecursive(token, srcDao, srcDir, dto.src, dstDir, dto.path);
+            DoMoveDirRecursive(token, srcDao, srcDir, dto.src, dstDir, dto.path);
 
             AddLogFileByDto(token, dto, srcDao.id, srcDao.dir_id, parentList);
 
@@ -1312,7 +1319,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealRenameDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoRenameDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_RENAME_FILE, "更名文档", $"{dto.src} -> {dto.path}");
 
@@ -1364,18 +1371,18 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealChangeFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoChangeFile(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_CHANGE_FILE, "更新文件", dto.path);
 
             if (dto.type == ScmFileTypeEnum.Dir)
             {
-                return await DealChangeDir(token, dto, result);
+                return await DoChangeDir(token, dto, result);
             }
 
             if (dto.type == ScmFileTypeEnum.Doc)
             {
-                return await DealChangeDoc(token, dto, result);
+                return await DoChangeDoc(token, dto, result);
             }
 
             LogUtils.Error(TAG_CHANGE_FILE, "未知的文件类型：" + dto.type);
@@ -1389,7 +1396,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealChangeDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoChangeDoc(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_CHANGE_FILE, "更新文档", dto.path);
 
@@ -1438,8 +1445,11 @@ namespace Com.Scm.Nas.Sync
 
             AddLogFileByDto(token, dto, docDao.id, parentDao.id, parentList);
 
+            TryAnalyzeImageAsync(token, docDao);
+
             LogUtils.Info(TAG_CHANGE_FILE, "文档更新完成", dto.path);
             result.SetSuccess(docDao.id, docDao.ver);
+
             return true;
         }
 
@@ -1449,7 +1459,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="result"></param>
         /// <returns></returns>
-        private async Task<bool> DealChangeDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        private async Task<bool> DoChangeDir(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
         {
             LogUtils.Info(TAG_CHANGE_FILE, "更新目录", dto.path);
 
@@ -1877,6 +1887,13 @@ namespace Com.Scm.Nas.Sync
             return dirDao;
         }
 
+        /// <summary>
+        /// 根据Dto创建文件Dao
+        /// </summary>
+        /// <param name="token"></param>
+        /// <param name="logDto"></param>
+        /// <param name="dirId"></param>
+        /// <returns></returns>
         private SyncResFileDao AddResFileByDto(ScmUrTerminalDao token, NasLogFileDto logDto, long dirId)
         {
             LogUtils.Debug("添加文件记录" + logDto.path);
@@ -1986,7 +2003,48 @@ namespace Com.Scm.Nas.Sync
                  .First();
         }
 
-        //private NasMessageService _MessageService;
+        private void TryAnalyzeFileAsync(ScmUrTerminalDao token, SyncResFileDao dao)
+        {
+            if (dao.kind == ScmFileKindEnum.Image)
+            {
+                TryAnalyzeImageAsync(token, dao);
+            }
+        }
+
+        /// <summary>
+        /// 尝试对图片文件入队异步分析
+        /// </summary>
+        /// <param name="token">终端信息</param>
+        /// <param name="dao">同步数据</param>
+        private void TryAnalyzeImageAsync(ScmUrTerminalDao token, SyncResFileDao dao)
+        {
+            try
+            {
+                if (dao.kind != ScmFileKindEnum.Image)
+                {
+                    return;
+                }
+
+                var nativePath = GetNativePath(token, dao.path);
+                if (string.IsNullOrEmpty(nativePath) || !File.Exists(nativePath))
+                {
+                    LogUtils.Debug("ImageAnalysis", $"图片文件不存在，跳过分析: {dao.path}");
+                    return;
+                }
+
+                var task = new ImageAnalysisTask
+                {
+                    ImagePath = nativePath,
+                    ResId = dao.id
+                };
+
+                _ = _ImageAnalysisQueue.EnqueueAsync(task);
+            }
+            catch (Exception ex)
+            {
+                LogUtils.Error("ImageAnalysis", $"图片分析任务入队失败: {dao.path}", ex.Message);
+            }
+        }
         #endregion
     }
 }

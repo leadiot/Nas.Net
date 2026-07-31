@@ -45,7 +45,7 @@ namespace Com.Scm.Nas.Sync
         /// 文件类型
         /// </summary>
         [Required]
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmFileTypeEnum type { get; set; }
 
         /// <summary>
@@ -80,14 +80,14 @@ namespace Com.Scm.Nas.Sync
         /// 操作类型
         /// </summary>
         [Required]
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public NasOptEnums opt { get; set; }
 
         /// <summary>
         /// 同步方向
         /// </summary>
         [Required]
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public NasDirEnums dir { get; set; }
 
         /// <summary>

@@ -1,7 +1,9 @@
 ﻿using Com.Scm.Dao;
+using SqlSugar;
 
-namespace Com.Scm.Nas.Doc
+namespace Com.Scm.Nas.Doc.Image
 {
+    [SugarTable("nas_doc_image")]
     public class NasDocImage : ScmDataDao
     {
         /// <summary>

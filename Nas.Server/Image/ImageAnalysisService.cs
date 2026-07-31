@@ -1,0 +1,406 @@
+using Com.Scm.Config;
+using Com.Scm.Enums;
+using Com.Scm.Nas.Color;
+using Com.Scm.Nas.Face;
+using Com.Scm.Service;
+using Com.Scm.Utils;
+using SqlSugar;
+
+namespace Com.Scm.Nas.Image
+{
+    /// <summary>
+    /// 图片分析服务，负责对图片进行人脸检测、颜色分析和EXIF信息提取，并将结果存储到数据库。
+    /// </summary>
+    public class ImageAnalysisService : AppService
+    {
+        private readonly EnvConfig _envConfig;
+        private readonly Lazy<ImageAnalyzer> _analyzer;
+
+        /// <summary>
+        /// 人脸相似度阈值，高于此值认为是同一个人
+        /// </summary>
+        private readonly float _similarityThreshold = 0.6f;
+
+        public ImageAnalysisService(
+            ISqlSugarClient sqlClient,
+            EnvConfig envConfig)
+        {
+            _SqlClient = sqlClient;
+            _envConfig = envConfig;
+
+            _analyzer = new Lazy<ImageAnalyzer>(() =>
+            {
+                var modelDir = _envConfig.GetDataPath("models");
+                var ultraFaceModelPath = Path.Combine(modelDir, "version-RFB-640.onnx");
+                var arcFaceModelPath = Path.Combine(modelDir, "arcfaceresnet100-11-int8.onnx");
+
+                if (!File.Exists(ultraFaceModelPath) || !File.Exists(arcFaceModelPath))
+                {
+                    LogUtils.Debug("ImageAnalysis", "人脸识别模型文件不存在，将只进行颜色分析和EXIF读取");
+                    return new ImageAnalyzer();
+                }
+
+                return new ImageAnalyzer(ultraFaceModelPath, arcFaceModelPath);
+            });
+        }
+
+        /// <summary>
+        /// 对指定图片进行异步分析并存储结果
+        /// </summary>
+        /// <param name="imagePath">图片文件的物理路径</param>
+        /// <param name="resId">资源ID</param>
+        /// <param name="terminalId">终端ID</param>
+        /// <param name="userId">用户ID</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        public async Task AnalyzeAndStoreAsync(
+            string imagePath,
+            long resId,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrEmpty(imagePath))
+            {
+                LogUtils.Debug("ImageAnalysis", "图片路径为空，跳过分析");
+                return;
+            }
+
+            if (!File.Exists(imagePath))
+            {
+                LogUtils.Debug("ImageAnalysis", $"图片文件不存在: {imagePath}");
+                return;
+            }
+
+            var ext = Path.GetExtension(imagePath).TrimStart('.').ToLower();
+            if (!NasHelper.IsImage(ext))
+            {
+                LogUtils.Debug("ImageAnalysis", $"非图片文件，跳过分析: {imagePath}");
+                return;
+            }
+
+            var existing = await _SqlClient.Queryable<NasDocImageAnalysisDao>()
+                .Where(a => a.res_id == resId)
+                .FirstAsync();
+
+            if (existing != null && existing.status == AnalysisStatusEnum.Completed)
+            {
+                LogUtils.Debug("ImageAnalysis", $"图片已分析过，跳过: {imagePath}");
+                return;
+            }
+
+            if (existing == null)
+            {
+                existing = new NasDocImageAnalysisDao
+                {
+                    res_id = resId,
+                    path = imagePath,
+                    name = Path.GetFileName(imagePath),
+                    hash = FileUtils.Sha(imagePath),
+                    size = new FileInfo(imagePath).Length
+                };
+                existing.PrepareCreate(0);
+                await _SqlClient.Insertable(existing).ExecuteCommandAsync();
+            }
+            else
+            {
+                existing.status = AnalysisStatusEnum.Processing;
+                existing.error_message = null;
+                existing.PrepareUpdate(0);
+                await _SqlClient.Updateable(existing).ExecuteCommandAsync();
+            }
+
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var result = await _analyzer.Value.AnalyzeImageAsync(imagePath);
+
+                existing.width = result.Exif?.ImageWidth ?? 0;
+                existing.height = result.Exif?.ImageHeight ?? 0;
+                existing.face_count = result.Faces?.Count ?? 0;
+                existing.color_count = result.Colors?.Count ?? 0;
+                existing.exif_json = result.Exif != null
+                    ? System.Text.Json.JsonSerializer.Serialize(result.Exif)
+                    : null;
+
+                if (result.Colors != null && result.Colors.Count > 0)
+                {
+                    await SaveColorsAsync(existing.id, result.Colors);
+                }
+
+                if (result.Faces != null && result.Faces.Count > 0)
+                {
+                    var features = _analyzer.Value.ExtractAllFaceFeatures(imagePath);
+                    await SaveFacesAsync(existing.id, result.Faces, features);
+                }
+
+                existing.status = AnalysisStatusEnum.Completed;
+                existing.PrepareUpdate(0);
+                await _SqlClient.Updateable(existing).ExecuteCommandAsync();
+
+                LogUtils.Info("ImageAnalysis", $"图片分析完成: {Path.GetFileName(imagePath)}, " +
+                    $"人脸={existing.face_count}, 颜色={existing.color_count}");
+            }
+            catch (OperationCanceledException)
+            {
+                LogUtils.Debug("ImageAnalysis", $"图片分析已取消: {imagePath}");
+            }
+            catch (Exception ex)
+            {
+                LogUtils.Error("ImageAnalysis", $"图片分析失败: {imagePath}", ex.Message);
+
+                existing.status = AnalysisStatusEnum.Failed;
+                existing.error_message = ex.Message;
+                existing.PrepareUpdate(0);
+                await _SqlClient.Updateable(existing).ExecuteCommandAsync();
+            }
+        }
+
+        /// <summary>
+        /// 批量分析多张图片
+        /// </summary>
+        public async Task AnalyzeBatchAsync(
+            IEnumerable<(string ImagePath, long ResId, long TerminalId)> items,
+            int maxConcurrency = 2,
+            CancellationToken cancellationToken = default)
+        {
+            var semaphore = new SemaphoreSlim(maxConcurrency, maxConcurrency);
+            var tasks = new List<Task>();
+
+            foreach (var item in items)
+            {
+                tasks.Add(Task.Run(async () =>
+                {
+                    await semaphore.WaitAsync(cancellationToken);
+                    try
+                    {
+                        await AnalyzeAndStoreAsync(item.ImagePath, item.ResId, cancellationToken);
+                    }
+                    finally
+                    {
+                        semaphore.Release();
+                    }
+                }, cancellationToken));
+            }
+
+            await Task.WhenAll(tasks);
+        }
+
+        /// <summary>
+        /// 重新分析指定资源的图片
+        /// </summary>
+        public async Task ReanalyzeAsync(long analysisId, string imagePath, long userId)
+        {
+            var existing = await _SqlClient.Queryable<NasDocImageAnalysisDao>()
+                .Where(a => a.id == analysisId)
+                .FirstAsync();
+
+            if (existing == null) return;
+
+            existing.status = AnalysisStatusEnum.Pending;
+            existing.error_message = null;
+            existing.PrepareUpdate(userId);
+            await _SqlClient.Updateable(existing).ExecuteCommandAsync();
+
+            _ = AnalyzeAndStoreAsync(imagePath, existing.res_id);
+        }
+
+        /// <summary>
+        /// 保存颜色分析结果
+        /// </summary>
+        private async Task SaveColorsAsync(long analysisId, List<ColorResult> colors)
+        {
+            var existingColors = await _SqlClient.Queryable<NasDocImageColorDao>()
+                .Where(c => c.analysis_id == analysisId)
+                .ToListAsync();
+
+            if (existingColors.Count > 0)
+            {
+                await _SqlClient.Deleteable<NasDocImageColorDao>()
+                    .Where(c => c.analysis_id == analysisId)
+                    .ExecuteCommandAsync();
+            }
+
+            var colorDaos = new List<NasDocImageColorDao>();
+            for (int i = 0; i < colors.Count; i++)
+            {
+                colorDaos.Add(new NasDocImageColorDao
+                {
+                    analysis_id = analysisId,
+                    sort = i + 1,
+                    r = colors[i].R,
+                    g = colors[i].G,
+                    b = colors[i].B,
+                    hex = colors[i].Hex,
+                    name = colors[i].Name,
+                    percentage = colors[i].Percentage
+                });
+                colorDaos[i].PrepareCreate(0);
+            }
+
+            if (colorDaos.Count > 0)
+            {
+                await _SqlClient.Insertable(colorDaos).ExecuteCommandAsync();
+            }
+        }
+
+        /// <summary>
+        /// 保存人脸检测结果并进行分组
+        /// </summary>
+        private async Task SaveFacesAsync(long analysisId, List<FaceDetectionResult> faces, List<float[]> features)
+        {
+            var existingFaces = await _SqlClient.Queryable<NasDocImageFaceDao>()
+                .Where(f => f.analysis_id == analysisId)
+                .ToListAsync();
+
+            if (existingFaces.Count > 0)
+            {
+                await _SqlClient.Deleteable<NasDocImageFaceDao>()
+                    .Where(f => f.analysis_id == analysisId)
+                    .ExecuteCommandAsync();
+            }
+
+            var faceDaos = new List<NasDocImageFaceDao>();
+            for (int i = 0; i < faces.Count; i++)
+            {
+                var face = faces[i];
+                var feature = i < features.Count ? features[i] : null;
+
+                var faceDao = new NasDocImageFaceDao
+                {
+                    analysis_id = analysisId,
+                    sort = i + 1,
+                    confidence = face.Confidence,
+                    box_x = face.BoundingBox.X,
+                    box_y = face.BoundingBox.Y,
+                    box_width = face.BoundingBox.Width,
+                    box_height = face.BoundingBox.Height,
+                    feature_vector = FloatArrayToBytes(feature),
+                    is_grouped = ScmBoolEnum.False
+                };
+                faceDao.PrepareCreate(0);
+
+                faceDaos.Add(faceDao);
+            }
+
+            if (faceDaos.Count > 0)
+            {
+                await _SqlClient.Insertable(faceDaos).ExecuteCommandAsync();
+            }
+
+            for (int i = 0; i < faceDaos.Count; i++)
+            {
+                if (faceDaos[i].feature_vector == null) continue;
+
+                var feature = BytesToFloatArray(faceDaos[i].feature_vector);
+                var matchedGroup = await FindOrCreateFaceGroupAsync(feature, faceDaos[i].id);
+                if (matchedGroup != null)
+                {
+                    faceDaos[i].face_group_id = matchedGroup.id;
+                    faceDaos[i].is_grouped = ScmBoolEnum.True;
+                    matchedGroup.face_count++;
+                    matchedGroup.PrepareUpdate(0);
+                    await _SqlClient.Updateable(matchedGroup).ExecuteCommandAsync();
+                    await _SqlClient.Updateable(faceDaos[i]).ExecuteCommandAsync();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 查找匹配的人脸分组，找不到则创建新分组
+        /// </summary>
+        private async Task<NasDocFaceGroupDao> FindOrCreateFaceGroupAsync(float[] feature, long faceId)
+        {
+            if (feature == null || feature.Length == 0)
+            {
+                return null;
+            }
+
+            var groups = await _SqlClient.Queryable<NasDocFaceGroupDao>()
+                .Where(g => g.row_status == ScmRowStatusEnum.Enabled)
+                .ToListAsync();
+
+            foreach (var group in groups)
+            {
+                if (!group.representative_face_id.HasValue) continue;
+
+                var representativeFace = await _SqlClient.Queryable<NasDocImageFaceDao>()
+                    .Where(f => f.id == group.representative_face_id.Value)
+                    .FirstAsync();
+
+                if (representativeFace == null || representativeFace.feature_vector == null) continue;
+
+                var storedFeature = BytesToFloatArray(representativeFace.feature_vector);
+                if (storedFeature == null) continue;
+
+                var similarity = CalculateCosineSimilarity(feature, storedFeature);
+                if (similarity >= _similarityThreshold)
+                {
+                    return group;
+                }
+            }
+
+            var newGroup = new NasDocFaceGroupDao
+            {
+                representative_face_id = faceId,
+                face_count = 1
+            };
+            newGroup.PrepareCreate(0);
+            await _SqlClient.Insertable(newGroup).ExecuteCommandAsync();
+
+            return newGroup;
+        }
+
+        /// <summary>
+        /// 计算余弦相似度
+        /// </summary>
+        private float CalculateCosineSimilarity(float[] vec1, float[] vec2)
+        {
+            if (vec1 == null || vec2 == null) return 0;
+
+            float dotProduct = 0, norm1 = 0, norm2 = 0;
+            int minLen = Math.Min(vec1.Length, vec2.Length);
+
+            for (int i = 0; i < minLen; i++)
+            {
+                dotProduct += vec1[i] * vec2[i];
+                norm1 += vec1[i] * vec1[i];
+                norm2 += vec2[i] * vec2[i];
+            }
+
+            if (norm1 == 0 || norm2 == 0) return 0;
+            return dotProduct / (float)(Math.Sqrt(norm1) * Math.Sqrt(norm2));
+        }
+
+        /// <summary>
+        /// float数组转字节数组
+        /// </summary>
+        private byte[] FloatArrayToBytes(float[] array)
+        {
+            if (array == null || array.Length == 0) return null;
+            var bytes = new byte[array.Length * sizeof(float)];
+            Buffer.BlockCopy(array, 0, bytes, 0, bytes.Length);
+            return bytes;
+        }
+
+        /// <summary>
+        /// 字节数组转float数组
+        /// </summary>
+        private float[] BytesToFloatArray(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length == 0) return null;
+            var array = new float[bytes.Length / sizeof(float)];
+            Buffer.BlockCopy(bytes, 0, array, 0, bytes.Length);
+            return array;
+        }
+
+        /// <summary>
+        /// 释放资源
+        /// </summary>
+        public void Dispose()
+        {
+            if (_analyzer.IsValueCreated)
+            {
+                _analyzer.Value.Dispose();
+            }
+        }
+    }
+}

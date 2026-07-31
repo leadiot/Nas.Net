@@ -31,7 +31,7 @@ namespace Com.Scm.Sys
         [SugarColumn(Length = 64)]
         public string ver_date { get; set; }
 
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmPhaseEnum phase { get; set; }
 
         public bool forced { get; set; }

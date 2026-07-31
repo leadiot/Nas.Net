@@ -103,7 +103,7 @@ namespace Com.Scm.Nas.Image
         {
             try
             {
-                var existing = await _sqlClient.Queryable<NasDocImageAnalysisDao>()
+                var existing = await _sqlClient.Queryable<NasDocImageDao>()
                     .Where(a => a.res_id == task.ResId)
                     .FirstAsync();
 
@@ -120,13 +120,11 @@ namespace Com.Scm.Nas.Image
                 }
                 else
                 {
-                    var dao = new NasDocImageAnalysisDao
+                    var dao = new NasDocImageDao
                     {
                         res_id = task.ResId,
                         path = task.ImagePath,
                         name = Path.GetFileName(task.ImagePath),
-                        hash = FileUtils.Sha(task.ImagePath),
-                        size = new FileInfo(task.ImagePath).Length,
                         handle = ScmHandleEnum.Todo
                     };
                     await _sqlClient.Insertable(dao).ExecuteCommandAsync();
@@ -231,7 +229,7 @@ namespace Com.Scm.Nas.Image
                 }
 
                 // 检查是否已完成（可被跳过）
-                var existing = await _sqlClient.Queryable<NasDocImageAnalysisDao>()
+                var existing = await _sqlClient.Queryable<NasDocImageDao>()
                     .Where(a => a.res_id == task.ResId)
                     .FirstAsync();
 
@@ -272,7 +270,7 @@ namespace Com.Scm.Nas.Image
         {
             try
             {
-                var pendingList = await _sqlClient.Queryable<NasDocImageAnalysisDao>()
+                var pendingList = await _sqlClient.Queryable<NasDocImageDao>()
                     .Where(a => a.handle == ScmHandleEnum.Todo || a.handle == ScmHandleEnum.Doing)
                     .ToListAsync();
 

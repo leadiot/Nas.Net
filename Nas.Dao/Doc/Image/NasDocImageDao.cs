@@ -8,8 +8,8 @@ namespace Com.Scm.Nas.Image
     /// <summary>
     /// 图片分析记录
     /// </summary>
-    [SugarTable("nas_doc_image_analysis")]
-    public class NasDocImageAnalysisDao : ScmDataDao
+    [SugarTable("nas_doc_image")]
+    public class NasDocImageDao : ScmDataDao
     {
         /// <summary>
         /// 文件资源ID（关联 nas_res_file 表）
@@ -32,18 +32,6 @@ namespace Com.Scm.Nas.Image
         public string name { get; set; }
 
         /// <summary>
-        /// 文件哈希
-        /// </summary>
-        [StringLength(64)]
-        [SugarColumn(Length = 64, IsNullable = true)]
-        public string hash { get; set; }
-
-        /// <summary>
-        /// 文件大小
-        /// </summary>
-        public long size { get; set; }
-
-        /// <summary>
         /// 图片宽度
         /// </summary>
         public int width { get; set; }
@@ -54,15 +42,42 @@ namespace Com.Scm.Nas.Image
         public int height { get; set; }
 
         /// <summary>
-        /// 分析状态
+        /// 
         /// </summary>
-        [SugarColumn(IsNullable = false)]
-        public ScmHandleEnum handle { get; set; } = ScmHandleEnum.Todo;
+        public float lng { get; set; }
 
         /// <summary>
-        /// 分析结果
+        /// 
         /// </summary>
-        public ScmResultEnum result { get; set; }
+        public float lat { get; set; }
+
+        /// <summary>
+        /// 国家
+        /// </summary>
+        [StringLength(128)]
+        [SugarColumn(Length = 128, IsNullable = true)]
+        public string country { get; set; }
+
+        /// <summary>
+        /// 省市
+        /// </summary>
+        [StringLength(128)]
+        [SugarColumn(Length = 128, IsNullable = true)]
+        public string province { get; set; }
+
+        /// <summary>
+        /// 城市
+        /// </summary>
+        [StringLength(128)]
+        [SugarColumn(Length = 128, IsNullable = true)]
+        public string city { get; set; }
+
+        /// <summary>
+        /// 景点
+        /// </summary>
+        [StringLength(128)]
+        [SugarColumn(Length = 128, IsNullable = true)]
+        public string address { get; set; }
 
         /// <summary>
         /// 人脸数量
@@ -79,6 +94,17 @@ namespace Com.Scm.Nas.Image
         /// </summary>
         [SugarColumn(ColumnDataType = "text", IsNullable = true)]
         public string exif_json { get; set; }
+
+        /// <summary>
+        /// 分析状态
+        /// </summary>
+        [SugarColumn(IsNullable = false)]
+        public ScmHandleEnum handle { get; set; } = ScmHandleEnum.Todo;
+
+        /// <summary>
+        /// 分析结果
+        /// </summary>
+        public ScmResultEnum result { get; set; }
 
         /// <summary>
         /// 错误信息

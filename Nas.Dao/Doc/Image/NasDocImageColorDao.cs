@@ -14,12 +14,12 @@ namespace Com.Scm.Nas.Image
         /// 图片分析记录ID
         /// </summary>
         [Required]
-        public long analysis_id { get; set; }
+        public long image_id { get; set; }
 
         /// <summary>
         /// 排序序号
         /// </summary>
-        public int sort { get; set; }
+        public int od { get; set; }
 
         /// <summary>
         /// 红色通道

@@ -45,6 +45,15 @@ namespace Com.Scm.Nas
         }
 
         /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="options"></param>
+        public ImageAnalyzer(FaceRecognizerOptions options)
+        {
+            _faceOptions = options;
+        }
+
+        /// <summary>
         /// 使用指定的模型路径初始化 ImageAnalyzer 的新实例，启用人脸识别功能。
         /// </summary>
         /// <param name="ultraFaceModelPath">UltraFace人脸检测模型文件路径 (.onnx)</param>

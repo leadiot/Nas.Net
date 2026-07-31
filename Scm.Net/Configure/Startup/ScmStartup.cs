@@ -13,6 +13,7 @@ using Com.Scm.Image.ImageSharp;
 using Com.Scm.Login.Otp;
 using Com.Scm.Mapper;
 using Com.Scm.Mqtt;
+using Com.Scm.Nas.Config;
 using Com.Scm.Nas.Helper;
 using Com.Scm.Nas.Image;
 using Com.Scm.Phone.Config;
@@ -164,6 +165,10 @@ namespace Com.Scm.Configure.Startup
 
             // 图片分析后台服务
             LogUtils.Info("正在进行图片分析服务配置...");
+            var frcConfig = AppUtils.GetConfig<FaceRecognizerConfig>(FaceRecognizerConfig.NAME) ?? new FaceRecognizerConfig();
+            frcConfig.Prepare(envConfig);
+            services.AddSingleton(frcConfig);
+
             services.AddScoped<ImageAnalysisService>();
             services.AddSingleton<ImageAnalysisBackgroundService>();
             services.AddHostedService(sp => sp.GetRequiredService<ImageAnalysisBackgroundService>());

@@ -1,8 +1,8 @@
 using Com.Scm.Config;
 using Com.Scm.Dsa;
 using Com.Scm.Enums;
+using Com.Scm.Nas.App.Download;
 using Com.Scm.Nas.Download.Dvo;
-using Com.Scm.Nas.Dto.Download;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;

@@ -15,17 +15,17 @@ namespace Com.Scm.Nas.Image
         /// 图片分析记录ID
         /// </summary>
         [Required]
-        public long analysis_id { get; set; }
+        public long image_id { get; set; }
 
         /// <summary>
         /// 人脸分组ID（同一人的多张人脸归属同一分组）
         /// </summary>
-        public long? face_group_id { get; set; }
+        public long face_group_id { get; set; }
 
         /// <summary>
         /// 序号（同一张图中的第几张人脸）
         /// </summary>
-        public int sort { get; set; }
+        public int od { get; set; }
 
         /// <summary>
         /// 置信度
@@ -55,8 +55,8 @@ namespace Com.Scm.Nas.Image
         /// <summary>
         /// 裁剪后的人脸图片路径（相对于 data 目录）
         /// </summary>
-        [StringLength(512)]
-        [SugarColumn(Length = 512, IsNullable = true)]
+        [StringLength(32)]
+        [SugarColumn(Length = 32, IsNullable = true)]
         public string face_image { get; set; }
 
         /// <summary>

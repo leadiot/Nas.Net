@@ -1,4 +1,4 @@
-﻿using Com.Scm.Nas.Dto.Download;
+﻿using Com.Scm.Nas.App.Download;
 
 namespace Com.Scm.Nas.Download.Dvo
 {

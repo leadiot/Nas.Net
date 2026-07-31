@@ -1,6 +1,7 @@
 using Com.Scm.Config;
 using Com.Scm.Enums;
 using Com.Scm.Nas.Color;
+using Com.Scm.Nas.Config;
 using Com.Scm.Nas.Face;
 using Com.Scm.Service;
 using Com.Scm.Utils;
@@ -14,6 +15,7 @@ namespace Com.Scm.Nas.Image
     public class ImageAnalysisService : AppService
     {
         private readonly EnvConfig _envConfig;
+        private readonly FaceRecognizerConfig _frcConfig;
         private readonly Lazy<ImageAnalyzer> _analyzer;
         private readonly FaceImageSaver _faceImageSaver;
 
@@ -22,13 +24,16 @@ namespace Com.Scm.Nas.Image
         /// </summary>
         private readonly float _similarityThreshold = 0.6f;
 
-        public ImageAnalysisService(
-            ISqlSugarClient sqlClient,
-            EnvConfig envConfig)
+        public ImageAnalysisService(ISqlSugarClient sqlClient, EnvConfig envConfig, FaceRecognizerConfig frcConfig)
         {
             _SqlClient = sqlClient;
             _envConfig = envConfig;
+            _frcConfig = frcConfig;
+
             _faceImageSaver = new FaceImageSaver();
+            _faceImageSaver.OutputSize = _frcConfig.OutputSize;
+            _faceImageSaver.JpegQuality = _frcConfig.JpegQuality;
+            _faceImageSaver.ExpandRatio = _frcConfig.ExpandRatio;
 
             _analyzer = new Lazy<ImageAnalyzer>(() =>
             {
@@ -39,10 +44,10 @@ namespace Com.Scm.Nas.Image
                 if (!File.Exists(ultraFaceModelPath) || !File.Exists(arcFaceModelPath))
                 {
                     LogUtils.Debug("ImageAnalysis", "人脸识别模型文件不存在，将只进行颜色分析和EXIF读取");
-                    return new ImageAnalyzer();
+                    return new ImageAnalyzer(frcConfig);
                 }
 
-                return new ImageAnalyzer(ultraFaceModelPath, arcFaceModelPath);
+                return new ImageAnalyzer(ultraFaceModelPath, arcFaceModelPath, frcConfig);
             });
         }
 
@@ -78,7 +83,7 @@ namespace Com.Scm.Nas.Image
                 return;
             }
 
-            var existing = await _SqlClient.Queryable<NasDocImageAnalysisDao>()
+            var existing = await _SqlClient.Queryable<NasDocImageDao>()
                 .Where(a => a.res_id == resId)
                 .FirstAsync();
 
@@ -90,13 +95,11 @@ namespace Com.Scm.Nas.Image
 
             if (existing == null)
             {
-                existing = new NasDocImageAnalysisDao
+                existing = new NasDocImageDao
                 {
                     res_id = resId,
                     path = imagePath,
                     name = Path.GetFileName(imagePath),
-                    hash = FileUtils.Sha(imagePath),
-                    size = new FileInfo(imagePath).Length
                 };
                 existing.PrepareCreate(ScmEnv.DEFAULT_ID);
                 await _SqlClient.Insertable(existing).ExecuteCommandAsync();
@@ -193,7 +196,7 @@ namespace Com.Scm.Nas.Image
         /// </summary>
         public async Task ReanalyzeAsync(long analysisId, string imagePath)
         {
-            var existing = await _SqlClient.Queryable<NasDocImageAnalysisDao>()
+            var existing = await _SqlClient.Queryable<NasDocImageDao>()
                 .Where(a => a.id == analysisId)
                 .FirstAsync();
 
@@ -210,16 +213,16 @@ namespace Com.Scm.Nas.Image
         /// <summary>
         /// 保存颜色分析结果
         /// </summary>
-        private async Task SaveColorsAsync(long analysisId, List<ColorResult> colors)
+        private async Task SaveColorsAsync(long imageId, List<ColorResult> colors)
         {
             var existingColors = await _SqlClient.Queryable<NasDocImageColorDao>()
-                .Where(c => c.analysis_id == analysisId)
+                .Where(c => c.image_id == imageId)
                 .ToListAsync();
 
             if (existingColors.Count > 0)
             {
                 await _SqlClient.Deleteable<NasDocImageColorDao>()
-                    .Where(c => c.analysis_id == analysisId)
+                    .Where(c => c.image_id == imageId)
                     .ExecuteCommandAsync();
             }
 
@@ -228,8 +231,8 @@ namespace Com.Scm.Nas.Image
             {
                 colorDaos.Add(new NasDocImageColorDao
                 {
-                    analysis_id = analysisId,
-                    sort = i + 1,
+                    image_id = imageId,
+                    od = i + 1,
                     r = colors[i].R,
                     g = colors[i].G,
                     b = colors[i].B,
@@ -252,18 +255,18 @@ namespace Com.Scm.Nas.Image
         private async Task SaveFacesAsync(long analysisId, List<FaceDetectionResult> faces, List<float[]> features, string imagePath)
         {
             var existingFaces = await _SqlClient.Queryable<NasDocImageFaceDao>()
-                .Where(f => f.analysis_id == analysisId)
+                .Where(f => f.image_id == analysisId)
                 .ToListAsync();
 
             if (existingFaces.Count > 0)
             {
                 await _SqlClient.Deleteable<NasDocImageFaceDao>()
-                    .Where(f => f.analysis_id == analysisId)
+                    .Where(f => f.image_id == analysisId)
                     .ExecuteCommandAsync();
             }
 
             // 准备人脸图片保存目录
-            var facesDir = _envConfig.GetDataPath("faces");
+            var facesDir = _frcConfig.FaceFilePath;
             Directory.CreateDirectory(facesDir);
 
             var faceDaos = new List<NasDocImageFaceDao>();
@@ -280,8 +283,8 @@ namespace Com.Scm.Nas.Image
 
                 var faceDao = new NasDocImageFaceDao
                 {
-                    analysis_id = analysisId,
-                    sort = i + 1,
+                    image_id = analysisId,
+                    od = i + 1,
                     confidence = face.Confidence,
                     box_x = face.BoundingBox.X,
                     box_y = face.BoundingBox.Y,
@@ -322,23 +325,23 @@ namespace Com.Scm.Nas.Image
         /// <summary>
         /// 查找匹配的人脸分组，找不到则创建新分组
         /// </summary>
-        private async Task<NasDocFaceGroupDao> FindOrCreateFaceGroupAsync(float[] feature, long faceId)
+        private async Task<NasDocImageFaceGroupDao> FindOrCreateFaceGroupAsync(float[] feature, long faceId)
         {
             if (feature == null || feature.Length == 0)
             {
                 return null;
             }
 
-            var groups = await _SqlClient.Queryable<NasDocFaceGroupDao>()
+            var groups = await _SqlClient.Queryable<NasDocImageFaceGroupDao>()
                 .Where(g => g.row_status == ScmRowStatusEnum.Enabled)
                 .ToListAsync();
 
             foreach (var group in groups)
             {
-                if (group.representative_face_id == 0) continue;
+                if (group.face_id == 0) continue;
 
                 var representativeFace = await _SqlClient.Queryable<NasDocImageFaceDao>()
-                    .Where(f => f.id == group.representative_face_id)
+                    .Where(f => f.id == group.face_id)
                     .FirstAsync();
 
                 if (representativeFace == null || representativeFace.feature_vector == null) continue;
@@ -353,10 +356,9 @@ namespace Com.Scm.Nas.Image
                 }
             }
 
-            var newGroup = new NasDocFaceGroupDao
+            var newGroup = new NasDocImageFaceGroupDao
             {
-                representative_face_id = faceId,
-                face_count = 1
+                face_id = faceId
             };
             newGroup.PrepareCreate(ScmEnv.DEFAULT_ID);
             await _SqlClient.Insertable(newGroup).ExecuteCommandAsync();

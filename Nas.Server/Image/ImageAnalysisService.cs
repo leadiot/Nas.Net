@@ -98,14 +98,14 @@ namespace Com.Scm.Nas.Image
                     hash = FileUtils.Sha(imagePath),
                     size = new FileInfo(imagePath).Length
                 };
-                existing.PrepareCreate(0);
+                existing.PrepareCreate(ScmEnv.DEFAULT_ID);
                 await _SqlClient.Insertable(existing).ExecuteCommandAsync();
             }
             else
             {
                 existing.handle = ScmHandleEnum.Doing;
                 existing.error_message = null;
-                existing.PrepareUpdate(0);
+                existing.PrepareUpdate(ScmEnv.DEFAULT_ID);
                 await _SqlClient.Updateable(existing).ExecuteCommandAsync();
             }
 
@@ -115,8 +115,8 @@ namespace Com.Scm.Nas.Image
 
                 var result = await _analyzer.Value.AnalyzeImageAsync(imagePath);
 
-                existing.width = result.Exif?.ImageWidth ?? 0;
-                existing.height = result.Exif?.ImageHeight ?? 0;
+                existing.width = result.Width;
+                existing.height = result.Height;
                 existing.face_count = result.Faces?.Count ?? 0;
                 existing.color_count = result.Colors?.Count ?? 0;
                 existing.exif_json = result.Exif != null
@@ -136,7 +136,7 @@ namespace Com.Scm.Nas.Image
 
                 existing.handle = ScmHandleEnum.Done;
                 existing.result = ScmResultEnum.Success;
-                existing.PrepareUpdate(0);
+                existing.PrepareUpdate(ScmEnv.DEFAULT_ID);
                 await _SqlClient.Updateable(existing).ExecuteCommandAsync();
 
                 LogUtils.Info("ImageAnalysis", $"图片分析完成: {Path.GetFileName(imagePath)}, " +
@@ -153,7 +153,7 @@ namespace Com.Scm.Nas.Image
                 existing.handle = ScmHandleEnum.Done;
                 existing.result = ScmResultEnum.Failure;
                 existing.error_message = ex.Message;
-                existing.PrepareUpdate(0);
+                existing.PrepareUpdate(ScmEnv.DEFAULT_ID);
                 await _SqlClient.Updateable(existing).ExecuteCommandAsync();
             }
         }
@@ -191,7 +191,7 @@ namespace Com.Scm.Nas.Image
         /// <summary>
         /// 重新分析指定资源的图片
         /// </summary>
-        public async Task ReanalyzeAsync(long analysisId, string imagePath, long userId)
+        public async Task ReanalyzeAsync(long analysisId, string imagePath)
         {
             var existing = await _SqlClient.Queryable<NasDocImageAnalysisDao>()
                 .Where(a => a.id == analysisId)
@@ -201,7 +201,7 @@ namespace Com.Scm.Nas.Image
 
             existing.handle = ScmHandleEnum.Doing;
             existing.error_message = null;
-            existing.PrepareUpdate(userId);
+            existing.PrepareUpdate(ScmEnv.DEFAULT_ID);
             await _SqlClient.Updateable(existing).ExecuteCommandAsync();
 
             _ = AnalyzeAndStoreAsync(imagePath, existing.res_id);
@@ -237,7 +237,7 @@ namespace Com.Scm.Nas.Image
                     name = colors[i].Name,
                     percentage = colors[i].Percentage
                 });
-                colorDaos[i].PrepareCreate(0);
+                colorDaos[i].PrepareCreate(ScmEnv.DEFAULT_ID);
             }
 
             if (colorDaos.Count > 0)
@@ -291,7 +291,7 @@ namespace Com.Scm.Nas.Image
                     feature_vector = FloatArrayToBytes(feature),
                     is_grouped = ScmBoolEnum.False
                 };
-                faceDao.PrepareCreate(0);
+                faceDao.PrepareCreate(ScmEnv.DEFAULT_ID);
 
                 faceDaos.Add(faceDao);
             }
@@ -312,7 +312,7 @@ namespace Com.Scm.Nas.Image
                     faceDaos[i].face_group_id = matchedGroup.id;
                     faceDaos[i].is_grouped = ScmBoolEnum.True;
                     matchedGroup.face_count++;
-                    matchedGroup.PrepareUpdate(0);
+                    matchedGroup.PrepareUpdate(ScmEnv.DEFAULT_ID);
                     await _SqlClient.Updateable(matchedGroup).ExecuteCommandAsync();
                     await _SqlClient.Updateable(faceDaos[i]).ExecuteCommandAsync();
                 }
@@ -358,7 +358,7 @@ namespace Com.Scm.Nas.Image
                 representative_face_id = faceId,
                 face_count = 1
             };
-            newGroup.PrepareCreate(0);
+            newGroup.PrepareCreate(ScmEnv.DEFAULT_ID);
             await _SqlClient.Insertable(newGroup).ExecuteCommandAsync();
 
             return newGroup;

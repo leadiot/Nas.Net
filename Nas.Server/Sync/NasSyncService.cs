@@ -60,15 +60,18 @@ namespace Com.Scm.Nas.Sync
         [AllowAnonymous]
         public async Task<SyncResult> PostTestAsync()
         {
-            var dao = await _SqlClient.Queryable<SyncResFileDao>()
+            var list = await _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.kind == ScmFileKindEnum.Image)
-                .FirstAsync();
+                .ToListAsync();
 
-            await _ImageAnalysisQueue.EnqueueAsync(new ImageAnalysisTask
+            foreach (var dao in list)
             {
-                ImagePath = dao.path,
-                ResId = dao.id
-            });
+                await _ImageAnalysisQueue.EnqueueAsync(new ImageAnalysisTask
+                {
+                    ResId = dao.id,
+                    ImagePath = dao.path,
+                });
+            }
 
             return SyncResult.Success();
         }

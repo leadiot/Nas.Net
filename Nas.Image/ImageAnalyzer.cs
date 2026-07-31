@@ -503,6 +503,9 @@ namespace Com.Scm.Nas
             // 只加载一次图像，三个模块共享使用
             using var image = SixLabors.ImageSharp.Image.Load(imagePath);
 
+            result.Width = image.Width;
+            result.Height = image.Height;
+
             // EXIF 读取：直接从 image.Metadata 读取，无需 Clone
             // 地理位置查询为异步 HTTP 请求
             try

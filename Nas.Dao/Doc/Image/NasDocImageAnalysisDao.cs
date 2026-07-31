@@ -55,10 +55,15 @@ namespace Com.Scm.Nas.Image
         public int height { get; set; }
 
         /// <summary>
-        /// 分析状态（0=待分析，1=分析中，2=已完成，3=失败）
+        /// 分析状态
         /// </summary>
         [SugarColumn(IsNullable = false)]
-        public AnalysisStatusEnum status { get; set; }
+        public ScmHandleEnum handle { get; set; }
+
+        /// <summary>
+        /// 分析结果
+        /// </summary>
+        public ScmResultEnum result { get; set; }
 
         /// <summary>
         /// 人脸数量
@@ -87,7 +92,7 @@ namespace Com.Scm.Nas.Image
         {
             base.PrepareCreate(userId);
 
-            status = AnalysisStatusEnum.Pending;
+            handle = ScmHandleEnum.Todo;
             face_count = 0;
             color_count = 0;
             row_status = ScmRowStatusEnum.Enabled;
@@ -95,28 +100,5 @@ namespace Com.Scm.Nas.Image
             update_time = TimeUtils.GetUnixTime();
             create_time = update_time;
         }
-    }
-
-    /// <summary>
-    /// 图片分析状态枚举
-    /// </summary>
-    public enum AnalysisStatusEnum
-    {
-        /// <summary>
-        /// 待分析
-        /// </summary>
-        Pending = 0,
-        /// <summary>
-        /// 分析中
-        /// </summary>
-        Processing = 1,
-        /// <summary>
-        /// 已完成
-        /// </summary>
-        Completed = 2,
-        /// <summary>
-        /// 失败
-        /// </summary>
-        Failed = 3
     }
 }

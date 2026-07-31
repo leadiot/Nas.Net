@@ -80,7 +80,7 @@ namespace Com.Scm.Nas.Image
                 .Where(a => a.res_id == resId)
                 .FirstAsync();
 
-            if (existing != null && existing.status == AnalysisStatusEnum.Completed)
+            if (existing != null && existing.handle == ScmHandleEnum.Done)
             {
                 LogUtils.Debug("ImageAnalysis", $"图片已分析过，跳过: {imagePath}");
                 return;
@@ -101,7 +101,7 @@ namespace Com.Scm.Nas.Image
             }
             else
             {
-                existing.status = AnalysisStatusEnum.Processing;
+                existing.handle = ScmHandleEnum.Doing;
                 existing.error_message = null;
                 existing.PrepareUpdate(0);
                 await _SqlClient.Updateable(existing).ExecuteCommandAsync();
@@ -132,7 +132,8 @@ namespace Com.Scm.Nas.Image
                     await SaveFacesAsync(existing.id, result.Faces, features);
                 }
 
-                existing.status = AnalysisStatusEnum.Completed;
+                existing.handle = ScmHandleEnum.Done;
+                existing.result = ScmResultEnum.Success;
                 existing.PrepareUpdate(0);
                 await _SqlClient.Updateable(existing).ExecuteCommandAsync();
 
@@ -147,7 +148,8 @@ namespace Com.Scm.Nas.Image
             {
                 LogUtils.Error("ImageAnalysis", $"图片分析失败: {imagePath}", ex.Message);
 
-                existing.status = AnalysisStatusEnum.Failed;
+                existing.handle = ScmHandleEnum.Done;
+                existing.result = ScmResultEnum.Failure;
                 existing.error_message = ex.Message;
                 existing.PrepareUpdate(0);
                 await _SqlClient.Updateable(existing).ExecuteCommandAsync();
@@ -195,7 +197,7 @@ namespace Com.Scm.Nas.Image
 
             if (existing == null) return;
 
-            existing.status = AnalysisStatusEnum.Pending;
+            existing.handle = ScmHandleEnum.Doing;
             existing.error_message = null;
             existing.PrepareUpdate(userId);
             await _SqlClient.Updateable(existing).ExecuteCommandAsync();
@@ -320,10 +322,10 @@ namespace Com.Scm.Nas.Image
 
             foreach (var group in groups)
             {
-                if (!group.representative_face_id.HasValue) continue;
+                if (group.representative_face_id == 0) continue;
 
                 var representativeFace = await _SqlClient.Queryable<NasDocImageFaceDao>()
-                    .Where(f => f.id == group.representative_face_id.Value)
+                    .Where(f => f.id == group.representative_face_id)
                     .FirstAsync();
 
                 if (representativeFace == null || representativeFace.feature_vector == null) continue;

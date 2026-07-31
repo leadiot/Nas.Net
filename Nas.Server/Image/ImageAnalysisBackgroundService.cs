@@ -1,4 +1,5 @@
 using Com.Scm.Config;
+using Com.Scm.Enums;
 using Com.Scm.Utils;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -67,8 +68,7 @@ namespace Com.Scm.Nas.Image
             await _channel.Writer.WriteAsync(task, cancellationToken);
             Interlocked.Increment(ref _queuedCount);
 
-            LogUtils.Debug("ImageAnalysis", $"图片分析任务入队: {Path.GetFileName(task.ImagePath)}, " +
-                $"队列={_queuedCount}");
+            LogUtils.Debug("ImageAnalysis", $"图片分析任务入队: {Path.GetFileName(task.ImagePath)}, 队列={_queuedCount}");
         }
 
         /// <summary>
@@ -187,7 +187,7 @@ namespace Com.Scm.Nas.Image
                     .Where(a => a.res_id == task.ResId)
                     .FirstAsync();
 
-                if (existing != null && existing.status == AnalysisStatusEnum.Completed)
+                if (existing != null && existing.handle == ScmHandleEnum.Done)
                 {
                     LogUtils.Debug("ImageAnalysis", $"图片已分析过，跳过: {task.ImagePath}");
                     return;
@@ -225,7 +225,7 @@ namespace Com.Scm.Nas.Image
             try
             {
                 var pendingList = await _sqlClient.Queryable<NasDocImageAnalysisDao>()
-                    .Where(a => a.status == AnalysisStatusEnum.Pending || a.status == AnalysisStatusEnum.Processing)
+                    .Where(a => a.handle == ScmHandleEnum.Todo || a.handle == ScmHandleEnum.Doing)
                     .ToListAsync();
 
                 if (pendingList.Count == 0) return;
@@ -236,10 +236,9 @@ namespace Com.Scm.Nas.Image
                 {
                     if (cancellationToken.IsCancellationRequested) break;
 
-                    // 将Processing状态重置为Pending
-                    if (item.status == AnalysisStatusEnum.Processing)
+                    if (item.handle == ScmHandleEnum.Doing)
                     {
-                        item.status = AnalysisStatusEnum.Pending;
+                        item.handle = ScmHandleEnum.Todo;
                         item.error_message = "服务重启恢复";
                         await _sqlClient.Updateable(item).ExecuteCommandAsync();
                     }

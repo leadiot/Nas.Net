@@ -7,6 +7,11 @@ namespace Com.Scm.Nas.Doc.Image
     public class NasDocImage : ScmDataDao
     {
         /// <summary>
+        /// 文件ID
+        /// </summary>
+        public long res_id { get; set; }
+
+        /// <summary>
         /// 图像宽度
         /// </summary>
         public int width { get; set; }
@@ -45,5 +50,20 @@ namespace Com.Scm.Nas.Doc.Image
         /// 景点
         /// </summary>
         public string address { get; set; }
+
+        /// <summary>
+        /// 颜色数量
+        /// </summary>
+        public int color_count { get; set; }
+
+        /// <summary>
+        /// 人脸数量
+        /// </summary>
+        public int face_count { get; set; }
+
+        /// <summary>
+        /// EXIF数量
+        /// </summary>
+        public int exif_count { get; set; }
     }
 }

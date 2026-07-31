@@ -20,7 +20,7 @@ namespace Com.Scm.Nas.Image
         /// <summary>
         /// 代表性人脸ID
         /// </summary>
-        public long? representative_face_id { get; set; }
+        public long representative_face_id { get; set; }
 
         /// <summary>
         /// 人脸数量

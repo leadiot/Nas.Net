@@ -53,6 +53,13 @@ namespace Com.Scm.Nas.Image
         public float box_height { get; set; }
 
         /// <summary>
+        /// 裁剪后的人脸图片路径（相对于 data 目录）
+        /// </summary>
+        [StringLength(512)]
+        [SugarColumn(Length = 512, IsNullable = true)]
+        public string face_image { get; set; }
+
+        /// <summary>
         /// 人脸特征向量（512维float，以二进制存储）
         /// </summary>
         [SugarColumn(ColumnDataType = "blob", IsNullable = true)]

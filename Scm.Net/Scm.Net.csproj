@@ -75,6 +75,9 @@
 		<Reference Include="Scm.Common.Log">
 			<HintPath>..\..\Libs\netstandard2.0\Scm.Common.Log.dll</HintPath>
 		</Reference>
+		<Reference Include="Scm.Common.Os">
+		  <HintPath>..\..\Libs\netstandard2.0\Scm.Common.Os.dll</HintPath>
+		</Reference>
 		<Reference Include="Scm.Common.Otp">
 			<HintPath>..\..\Libs\netstandard2.0\Scm.Common.Otp.dll</HintPath>
 		</Reference>

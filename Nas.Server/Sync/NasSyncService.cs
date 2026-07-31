@@ -13,6 +13,7 @@ using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Ur;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -51,18 +52,23 @@ namespace Com.Scm.Nas.Sync
             _ImageAnalysisQueue = imageAnalysisQueue;
         }
 
-        public async Task<SyncResult> PostTestAsync(NasLogFileDto dto)
+        /// <summary>
+        /// 这是一个测试方法
+        /// </summary>
+        /// <param name="dto"></param>
+        /// <returns></returns>
+        [AllowAnonymous]
+        public async Task<SyncResult> PostTestAsync()
         {
-            var token = _JwtHolder.GetToken();
-            var json = token.ToJsonString();
-            LogUtils.Info("PostTest", "TOKEN", json);
+            var dao = await _SqlClient.Queryable<SyncResFileDao>()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.kind == ScmFileKindEnum.Image)
+                .FirstAsync();
 
-            var terminalDao = _ResHolder.GetRes<ScmUrTerminalDao>(token.terminal_id);
-            if (terminalDao == null)
+            await _ImageAnalysisQueue.EnqueueAsync(new ImageAnalysisTask
             {
-                LogUtils.Error("PostSync", "终端信息异常！");
-                return SyncResult.Failure("终端信息异常！");
-            }
+                ImagePath = dao.path,
+                ResId = dao.id
+            });
 
             return SyncResult.Success();
         }

@@ -15,6 +15,7 @@ namespace Com.Scm.Nas.Image
     {
         private readonly EnvConfig _envConfig;
         private readonly Lazy<ImageAnalyzer> _analyzer;
+        private readonly FaceImageSaver _faceImageSaver;
 
         /// <summary>
         /// 人脸相似度阈值，高于此值认为是同一个人
@@ -27,6 +28,7 @@ namespace Com.Scm.Nas.Image
         {
             _SqlClient = sqlClient;
             _envConfig = envConfig;
+            _faceImageSaver = new FaceImageSaver();
 
             _analyzer = new Lazy<ImageAnalyzer>(() =>
             {
@@ -129,7 +131,7 @@ namespace Com.Scm.Nas.Image
                 if (result.Faces != null && result.Faces.Count > 0)
                 {
                     var features = _analyzer.Value.ExtractAllFaceFeatures(imagePath);
-                    await SaveFacesAsync(existing.id, result.Faces, features);
+                    await SaveFacesAsync(existing.id, result.Faces, features, imagePath);
                 }
 
                 existing.handle = ScmHandleEnum.Done;
@@ -247,7 +249,7 @@ namespace Com.Scm.Nas.Image
         /// <summary>
         /// 保存人脸检测结果并进行分组
         /// </summary>
-        private async Task SaveFacesAsync(long analysisId, List<FaceDetectionResult> faces, List<float[]> features)
+        private async Task SaveFacesAsync(long analysisId, List<FaceDetectionResult> faces, List<float[]> features, string imagePath)
         {
             var existingFaces = await _SqlClient.Queryable<NasDocImageFaceDao>()
                 .Where(f => f.analysis_id == analysisId)
@@ -260,11 +262,21 @@ namespace Com.Scm.Nas.Image
                     .ExecuteCommandAsync();
             }
 
+            // 准备人脸图片保存目录
+            var facesDir = _envConfig.GetDataPath("faces");
+            Directory.CreateDirectory(facesDir);
+
             var faceDaos = new List<NasDocImageFaceDao>();
             for (int i = 0; i < faces.Count; i++)
             {
                 var face = faces[i];
                 var feature = i < features.Count ? features[i] : null;
+
+                // 裁剪人脸图片并保存
+                var fileName = $"{analysisId}_{i + 1}.jpg";
+                var faceImagePath = Path.Combine(facesDir, fileName);
+                var saved = await _faceImageSaver.SaveAsync(imagePath, face.BoundingBox, faceImagePath);
+                var faceImageName = saved ? fileName : null;
 
                 var faceDao = new NasDocImageFaceDao
                 {
@@ -275,6 +287,7 @@ namespace Com.Scm.Nas.Image
                     box_y = face.BoundingBox.Y,
                     box_width = face.BoundingBox.Width,
                     box_height = face.BoundingBox.Height,
+                    face_image = faceImageName,
                     feature_vector = FloatArrayToBytes(feature),
                     is_grouped = ScmBoolEnum.False
                 };

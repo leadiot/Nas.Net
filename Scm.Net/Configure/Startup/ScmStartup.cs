@@ -14,6 +14,7 @@ using Com.Scm.Login.Otp;
 using Com.Scm.Mapper;
 using Com.Scm.Mqtt;
 using Com.Scm.Nas.Helper;
+using Com.Scm.Nas.Image;
 using Com.Scm.Phone.Config;
 using Com.Scm.Quartz;
 using Com.Scm.Quartz.Config;
@@ -163,9 +164,10 @@ namespace Com.Scm.Configure.Startup
 
             // 图片分析后台服务
             LogUtils.Info("正在进行图片分析服务配置...");
-            services.AddScoped<Com.Scm.Nas.Image.ImageAnalysisService>();
-            services.AddHostedService<Com.Scm.Nas.Image.ImageAnalysisBackgroundService>();
-            services.AddSingleton<Com.Scm.Nas.Image.IImageAnalysisQueue>(sp => sp.GetRequiredService<Com.Scm.Nas.Image.ImageAnalysisBackgroundService>());
+            services.AddScoped<ImageAnalysisService>();
+            services.AddSingleton<ImageAnalysisBackgroundService>();
+            services.AddHostedService(sp => sp.GetRequiredService<ImageAnalysisBackgroundService>());
+            services.AddSingleton<IImageAnalysisQueue>(sp => sp.GetRequiredService<ImageAnalysisBackgroundService>());
 
             // Quartz
             LogUtils.Info("正在进行Quartz配置...");

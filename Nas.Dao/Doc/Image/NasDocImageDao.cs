@@ -73,11 +73,18 @@ namespace Com.Scm.Nas.Image
         public string city { get; set; }
 
         /// <summary>
-        /// 景点
+        /// 地址
         /// </summary>
-        [StringLength(128)]
-        [SugarColumn(Length = 128, IsNullable = true)]
+        [StringLength(256)]
+        [SugarColumn(Length = 256, IsNullable = true)]
         public string address { get; set; }
+
+        /// <summary>
+        /// 位置
+        /// </summary>
+        [StringLength(256)]
+        [SugarColumn(Length = 256, IsNullable = true)]
+        public string location { get; set; }
 
         /// <summary>
         /// 人脸数量

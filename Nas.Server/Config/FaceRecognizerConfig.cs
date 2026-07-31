@@ -21,6 +21,7 @@ namespace Com.Scm.Nas.Config
             {
                 FaceFilePath = "faces";
             }
+            FaceFilePath = config.GetDataPath(FaceFilePath);
         }
 
         public void LoadDefault()

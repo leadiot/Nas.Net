@@ -1,6 +1,5 @@
 using Com.Scm.Dao;
 using Com.Scm.Enums;
-using Com.Scm.Utils;
 using SqlSugar;
 using System.ComponentModel.DataAnnotations;
 
@@ -58,7 +57,7 @@ namespace Com.Scm.Nas.Image
         /// 分析状态
         /// </summary>
         [SugarColumn(IsNullable = false)]
-        public ScmHandleEnum handle { get; set; }
+        public ScmHandleEnum handle { get; set; } = ScmHandleEnum.Todo;
 
         /// <summary>
         /// 分析结果
@@ -87,18 +86,5 @@ namespace Com.Scm.Nas.Image
         [StringLength(1024)]
         [SugarColumn(Length = 1024, IsNullable = true)]
         public string error_message { get; set; }
-
-        public override void PrepareCreate(long userId)
-        {
-            base.PrepareCreate(userId);
-
-            handle = ScmHandleEnum.Todo;
-            face_count = 0;
-            color_count = 0;
-            row_status = ScmRowStatusEnum.Enabled;
-
-            update_time = TimeUtils.GetUnixTime();
-            create_time = update_time;
-        }
     }
 }

@@ -1,4 +1,4 @@
-﻿using Com.Scm.Utils;
+using Com.Scm.Utils;
 
 namespace Com.Scm.Nas.Image
 {

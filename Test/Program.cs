@@ -1,12 +1,6 @@
 using Com.Scm.Nas;
 using Com.Scm.Nas.Color;
-using Com.Scm.Nas.Exif;
 using Com.Scm.Nas.Face;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Test
 {

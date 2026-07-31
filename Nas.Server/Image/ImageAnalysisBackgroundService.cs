@@ -58,12 +58,15 @@ namespace Com.Scm.Nas.Image
         }
 
         /// <summary>
-        /// 将图片分析任务入队
+        /// 将图片分析任务入队，同时写入数据库 Pending 记录确保重启可恢复
         /// </summary>
         public async ValueTask EnqueueAsync(ImageAnalysisTask task, CancellationToken cancellationToken = default)
         {
             if (task == null || string.IsNullOrEmpty(task.ImagePath))
                 return;
+
+            // 写入数据库 Pending 记录，防止重启后队列丢失无法恢复
+            await EnsurePendingRecordAsync(task);
 
             await _channel.Writer.WriteAsync(task, cancellationToken);
             Interlocked.Increment(ref _queuedCount);
@@ -72,12 +75,15 @@ namespace Com.Scm.Nas.Image
         }
 
         /// <summary>
-        /// 尝试入队（不阻塞）
+        /// 尝试入队（不阻塞，队列满时返回false）
         /// </summary>
         public bool TryEnqueue(ImageAnalysisTask task)
         {
             if (task == null || string.IsNullOrEmpty(task.ImagePath))
                 return false;
+
+            // 同步写入数据库记录
+            EnsurePendingRecordAsync(task).GetAwaiter().GetResult();
 
             if (_channel.Writer.TryWrite(task))
             {
@@ -88,6 +94,48 @@ namespace Com.Scm.Nas.Image
 
             LogUtils.Debug("ImageAnalysis", $"图片分析队列已满，跳过: {Path.GetFileName(task.ImagePath)}");
             return false;
+        }
+
+        /// <summary>
+        /// 确保数据库中有 Todo 记录，已完成的跳过
+        /// </summary>
+        private async Task EnsurePendingRecordAsync(ImageAnalysisTask task)
+        {
+            try
+            {
+                var existing = await _sqlClient.Queryable<NasDocImageAnalysisDao>()
+                    .Where(a => a.res_id == task.ResId)
+                    .FirstAsync();
+
+                if (existing != null)
+                {
+                    // 已完成则跳过
+                    if (existing.handle == ScmHandleEnum.Done)
+                        return;
+
+                    // 重置为 Todo，确保重启后能恢复
+                    existing.handle = ScmHandleEnum.Todo;
+                    existing.error_message = null;
+                    await _sqlClient.Updateable(existing).ExecuteCommandAsync();
+                }
+                else
+                {
+                    var dao = new NasDocImageAnalysisDao
+                    {
+                        res_id = task.ResId,
+                        path = task.ImagePath,
+                        name = Path.GetFileName(task.ImagePath),
+                        hash = FileUtils.Sha(task.ImagePath),
+                        size = new FileInfo(task.ImagePath).Length,
+                        handle = ScmHandleEnum.Todo
+                    };
+                    await _sqlClient.Insertable(dao).ExecuteCommandAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                LogUtils.Error("ImageAnalysis", $"写入待分析记录失败: {task.ImagePath}", ex.Message);
+            }
         }
 
         /// <summary>
@@ -245,11 +293,13 @@ namespace Com.Scm.Nas.Image
 
                     if (!string.IsNullOrEmpty(item.path) && File.Exists(item.path))
                     {
-                        await EnqueueAsync(new ImageAnalysisTask
+                        var task = new ImageAnalysisTask
                         {
                             ImagePath = item.path,
                             ResId = item.res_id,
-                        }, cancellationToken);
+                        };
+                        await _channel.Writer.WriteAsync(task, cancellationToken);
+                        Interlocked.Increment(ref _queuedCount);
                     }
                     else
                     {

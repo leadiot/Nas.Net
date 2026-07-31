@@ -797,7 +797,7 @@ namespace Com.Scm.Nas.Sync
             //await _MessageService.SendMessage(token.user_id, message);
 
             // 执行图像文件分析
-            TryAnalyzeImageAsync(token, docDao);
+            _ = TryAnalyzeImageAsync(token, docDao);
 
             return true;
         }
@@ -1445,7 +1445,7 @@ namespace Com.Scm.Nas.Sync
 
             AddLogFileByDto(token, dto, docDao.id, parentDao.id, parentList);
 
-            TryAnalyzeImageAsync(token, docDao);
+            _ = TryAnalyzeImageAsync(token, docDao);
 
             LogUtils.Info(TAG_CHANGE_FILE, "文档更新完成", dto.path);
             result.SetSuccess(docDao.id, docDao.ver);
@@ -2007,7 +2007,7 @@ namespace Com.Scm.Nas.Sync
         {
             if (dao.kind == ScmFileKindEnum.Image)
             {
-                TryAnalyzeImageAsync(token, dao);
+                _ = TryAnalyzeImageAsync(token, dao);
             }
         }
 
@@ -2016,7 +2016,7 @@ namespace Com.Scm.Nas.Sync
         /// </summary>
         /// <param name="token">终端信息</param>
         /// <param name="dao">同步数据</param>
-        private void TryAnalyzeImageAsync(ScmUrTerminalDao token, SyncResFileDao dao)
+        private async Task TryAnalyzeImageAsync(ScmUrTerminalDao token, SyncResFileDao dao)
         {
             try
             {
@@ -2032,13 +2032,11 @@ namespace Com.Scm.Nas.Sync
                     return;
                 }
 
-                var task = new ImageAnalysisTask
+                await _ImageAnalysisQueue.EnqueueAsync(new ImageAnalysisTask
                 {
                     ImagePath = nativePath,
                     ResId = dao.id
-                };
-
-                _ = _ImageAnalysisQueue.EnqueueAsync(task);
+                });
             }
             catch (Exception ex)
             {

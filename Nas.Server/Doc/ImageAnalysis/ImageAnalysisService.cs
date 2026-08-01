@@ -180,8 +180,7 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                 // 4. 保存人脸识别结果
                 if (result.Faces != null && result.Faces.Count > 0)
                 {
-                    var features = _analyzer.Value.ExtractAllFaceFeatures(imagePath);
-                    await SaveFacesAsync(existing.id, result.Faces, features, imagePath);
+                    await SaveFacesAsync(existing.id, result.Faces, result.FaceFeatures, imagePath);
                 }
 
                 existing.handle = ScmHandleEnum.Done;
@@ -314,7 +313,6 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
 
             // 准备人脸图片保存目录
             var facesDir = _frcConfig.FaceFilePath;
-            Directory.CreateDirectory(facesDir);
 
             var faceDaos = new List<NasDocImageFaceDao>();
             for (int i = 0; i < faces.Count; i++)
@@ -351,20 +349,20 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                 await _SqlClient.Insertable(faceDaos).ExecuteCommandAsync();
             }
 
-            for (int i = 0; i < faceDaos.Count; i++)
+            foreach(var faceDao in faceDaos)
             {
-                if (faceDaos[i].feature_vector == null) continue;
+                if (faceDao.feature_vector == null) continue;
 
-                var feature = BytesToFloatArray(faceDaos[i].feature_vector);
-                var matchedGroup = await FindOrCreateFaceGroupAsync(feature, faceDaos[i].id);
+                var feature = BytesToFloatArray(faceDao.feature_vector);
+                var matchedGroup = await FindOrCreateFaceGroupAsync(feature, faceDao.id);
                 if (matchedGroup != null)
                 {
-                    faceDaos[i].face_group_id = matchedGroup.id;
-                    faceDaos[i].is_grouped = ScmBoolEnum.True;
+                    faceDao.face_group_id = matchedGroup.id;
+                    faceDao.is_grouped = ScmBoolEnum.True;
                     matchedGroup.face_count++;
                     matchedGroup.PrepareUpdate(ScmEnv.DEFAULT_ID);
                     await _SqlClient.Updateable(matchedGroup).ExecuteCommandAsync();
-                    await _SqlClient.Updateable(faceDaos[i]).ExecuteCommandAsync();
+                    await _SqlClient.Updateable(faceDao).ExecuteCommandAsync();
                 }
             }
         }

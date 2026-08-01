@@ -474,9 +474,10 @@ namespace Com.Scm.Nas
         }
 
         /// <summary>
-        /// 对图片进行综合分析，包含人脸识别、颜色分析和EXIF读取。
+        /// 对图片进行综合分析，包含颜色分析、EXIF读取和人脸识别。
         /// </summary>
         /// <param name="imagePath">图片文件路径</param>
+        /// <param name="extractFeatures">是否提取人脸特征向量（用于人脸分组/比对），默认 true</param>
         /// <returns>图像分析结果，包含人脸、颜色和EXIF信息</returns>
         /// <remarks>
         /// 此方法只从磁盘加载一次图像，然后分别传递给三个分析模块，以减少重复解码的开销。
@@ -485,7 +486,7 @@ namespace Com.Scm.Nas
         /// 如颜色分析失败，Colors将返回空列表。
         /// 如EXIF读取失败，Exif将返回null。
         /// </remarks>
-        public async Task<ImageAnalysisResult> AnalyzeImageAsync(string imagePath)
+        public async Task<ImageAnalysisResult> AnalyzeImageAsync(string imagePath, bool extractFeatures = true)
         {
             var result = new ImageAnalysisResult { ImagePath = imagePath };
 
@@ -518,10 +519,15 @@ namespace Com.Scm.Nas
             }
 
             // 人脸识别：CloneAs<Rgba32> 后传入，内部仍会按 MaxImageDimension 自动缩放
+            // 检测完成后根据 extractFeatures 决定是否提取特征，避免不必要的 ArcFace 推理开销
             try
             {
                 using var rgbaForFace = image.CloneAs<Rgba32>();
                 result.Faces = DetectFaces(rgbaForFace);
+                if (extractFeatures && result.Faces.Count > 0)
+                {
+                    result.FaceFeatures = FaceRecognizer.ExtractFeatures(rgbaForFace, result.Faces);
+                }
             }
             catch
             {

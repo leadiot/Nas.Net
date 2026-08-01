@@ -99,14 +99,27 @@ namespace Com.Scm.Nas.Face
         public List<float[]> ExtractAllFaceFeatures(Image<Rgba32> image)
         {
             var faces = DetectFaces(image);
+            return ExtractFeatures(image, faces);
+        }
+
+        /// <summary>
+        /// 基于已检测到的人脸结果提取特征向量（避免重复检测）。
+        /// </summary>
+        /// <param name="image">Image对象</param>
+        /// <param name="faces">已检测到的人脸结果列表</param>
+        /// <returns>每个人脸对应的特征向量列表</returns>
+        public List<float[]> ExtractFeatures(Image<Rgba32> image, List<FaceDetectionResult> faces)
+        {
             var features = new List<float[]>();
-            
+            if (faces == null || faces.Count == 0)
+                return features;
+
             foreach (var face in faces)
             {
                 var feature = _recognizer.ExtractFeature(image, face.BoundingBox);
                 features.Add(feature);
             }
-            
+
             return features;
         }
 

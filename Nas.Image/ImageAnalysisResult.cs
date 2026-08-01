@@ -11,6 +11,12 @@ namespace Com.Scm.Nas
         public int Height { get; set; }
 
         public List<FaceDetectionResult> Faces { get; set; }
+
+        /// <summary>
+        /// 每个人脸对应的特征向量（与 Faces 顺序一致）
+        /// </summary>
+        public List<float[]> FaceFeatures { get; set; }
+
         public List<ColorResult> Colors { get; set; }
         public ExifData Exif { get; set; }
     }

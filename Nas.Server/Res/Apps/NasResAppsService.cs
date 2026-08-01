@@ -1,13 +1,14 @@
 ﻿using Com.Scm.Dsa;
 using Com.Scm.Mqtt;
+using Com.Scm.Nas.Res.File;
 using Com.Scm.Token;
 using SqlSugar;
 
-namespace Com.Scm.Nas.Res
+namespace Com.Scm.Nas.Res.Apps
 {
-    public class NasResSecretService : NasResFileService
+    public class NasResAppsService : NasResFileService
     {
-        public NasResSecretService(SugarRepository<NasResFileDao> thisRepository,
+        public NasResAppsService(SugarRepository<NasResFileDao> thisRepository,
             ISqlSugarClient sqlClient,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
@@ -18,7 +19,7 @@ namespace Com.Scm.Nas.Res
 
         protected override long GetRootDirId()
         {
-            var path = NasEnv.PathSecret;
+            var path = NasEnv.PathApps;
             var dao = _thisRepository.AsQueryable()
                 .Where(a => a.path == path)
                 .First();

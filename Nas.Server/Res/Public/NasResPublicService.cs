@@ -1,9 +1,10 @@
 ﻿using Com.Scm.Dsa;
 using Com.Scm.Mqtt;
+using Com.Scm.Nas.Res.File;
 using Com.Scm.Token;
 using SqlSugar;
 
-namespace Com.Scm.Nas.Res
+namespace Com.Scm.Nas.Res.Public
 {
     public class NasResPublicService : NasResFileService
     {

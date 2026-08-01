@@ -6,14 +6,14 @@ using Com.Scm.Exceptions;
 using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
 using Com.Scm.Nas.Log;
-using Com.Scm.Nas.Res.Dvo;
+using Com.Scm.Nas.Res.File.Dvo;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
-namespace Com.Scm.Nas.Res
+namespace Com.Scm.Nas.Res.File
 {
     /// <summary>
     /// 文档服务接口
@@ -55,7 +55,7 @@ namespace Com.Scm.Nas.Res
             }
 
             var result = await _thisRepository.AsQueryable()
-                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.is_delete == ScmBoolEnum.False)
+                .Where(a => a.is_delete == ScmBoolEnum.False)
                 .WhereIF(request.opt == Dvo.SearchOption.ByDir, a => a.dir_id == request.dir_id)
                 .WhereIF(request.opt == Dvo.SearchOption.ByKind, a => a.kind == request.kind)
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)

@@ -9,7 +9,7 @@ using Com.Scm.Service;
 using Com.Scm.Utils;
 using SqlSugar;
 
-namespace Com.Scm.Nas.Doc.Image
+namespace Com.Scm.Nas.Doc.ImageAnalysis
 {
     /// <summary>
     /// 图片分析服务，负责对图片进行人脸检测、颜色分析和EXIF信息提取，并将结果存储到数据库。

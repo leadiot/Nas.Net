@@ -2,7 +2,7 @@ using Com.Scm.Dvo;
 using Com.Scm.Enums;
 using Com.Scm.Utils;
 
-namespace Com.Scm.Nas.Res.Dvo
+namespace Com.Scm.Nas.Res.File.Dvo
 {
     /// <summary>
     /// 文档

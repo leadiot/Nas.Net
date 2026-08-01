@@ -7,7 +7,7 @@ using Microsoft.Extensions.Hosting;
 using SqlSugar;
 using System.Threading.Channels;
 
-namespace Com.Scm.Nas.Doc.Image
+namespace Com.Scm.Nas.Doc.ImageAnalysis
 {
     /// <summary>
     /// 图片分析后台服务

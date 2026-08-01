@@ -1,4 +1,4 @@
-﻿namespace Com.Scm.Nas.Doc.Image
+﻿namespace Com.Scm.Nas.Doc.ImageAnalysis
 {
     /// <summary>
     /// 图片分析后台任务队列接口

@@ -1,6 +1,6 @@
 ﻿using Com.Scm.Enums;
 
-namespace Com.Scm.Nas.Res.Dvo
+namespace Com.Scm.Nas.Res.File.Dvo
 {
     public class SearchRequest : ScmSearchPageRequest
     {

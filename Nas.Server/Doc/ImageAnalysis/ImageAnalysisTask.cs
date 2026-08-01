@@ -1,6 +1,6 @@
 using Com.Scm.Utils;
 
-namespace Com.Scm.Nas.Doc.Image
+namespace Com.Scm.Nas.Doc.ImageAnalysis
 {
     /// <summary>
     /// 图片分析任务

@@ -194,7 +194,7 @@ namespace Nas.Alipan
             var fileName = fileInfo.Name;
             var fullSavePath = Path.Combine(localSavePath, fileName);
 
-            var task = new NasDownloadTask
+            var task = new NasAppDownloadTask
             {
                 id = DateTime.Now.Ticks,
                 Url = fileId,

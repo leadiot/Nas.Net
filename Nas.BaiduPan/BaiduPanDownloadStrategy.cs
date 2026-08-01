@@ -22,7 +22,7 @@ namespace Nas.BaiduPan
 
         public NasDownloadLinkType LinkType => NasDownloadLinkType.Nas;
 
-        public async Task DownloadAsync(NasDownloadTask task, CancellationToken cancellationToken)
+        public async Task DownloadAsync(NasAppDownloadTask task, CancellationToken cancellationToken)
         {
             Directory.CreateDirectory(task.FilePath);
 
@@ -66,7 +66,7 @@ namespace Nas.BaiduPan
             }
         }
 
-        private async Task DownloadMultiThreadAsync(string url, NasDownloadTask task, long fileSize, CancellationToken cancellationToken)
+        private async Task DownloadMultiThreadAsync(string url, NasAppDownloadTask task, long fileSize, CancellationToken cancellationToken)
         {
             int threads = Math.Clamp(task.Threads, 1, 16);
             long chunkSize = fileSize / threads;
@@ -139,7 +139,7 @@ namespace Nas.BaiduPan
             }
         }
 
-        private async Task DownloadSingleThreadAsync(string url, NasDownloadTask task, CancellationToken cancellationToken)
+        private async Task DownloadSingleThreadAsync(string url, NasAppDownloadTask task, CancellationToken cancellationToken)
         {
             using var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             response.EnsureSuccessStatusCode();

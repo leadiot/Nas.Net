@@ -5,7 +5,7 @@ namespace Com.Scm.Nas.App.Download
     /// <summary>
     /// 下载任务内部运行时模型
     /// </summary>
-    public class NasDownloadTask
+    public class NasAppDownloadTask
     {
         /// <summary>
         /// 任务唯一 ID

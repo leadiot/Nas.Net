@@ -20,7 +20,7 @@ namespace Com.Scm.Nas.App.Download.Strategy
 
         public NasDownloadLinkType LinkType => NasDownloadLinkType.Http;
 
-        public async Task DownloadAsync(NasDownloadTask task, CancellationToken cancellationToken)
+        public async Task DownloadAsync(NasAppDownloadTask task, CancellationToken cancellationToken)
         {
             Directory.CreateDirectory(task.FilePath);
 
@@ -60,7 +60,7 @@ namespace Com.Scm.Nas.App.Download.Strategy
         /// <summary>
         /// 多线程分片下载（支持断点续传）
         /// </summary>
-        private async Task DownloadMultiThreadAsync(NasDownloadTask task, long fileSize, CancellationToken cancellationToken)
+        private async Task DownloadMultiThreadAsync(NasAppDownloadTask task, long fileSize, CancellationToken cancellationToken)
         {
             int threads = Math.Clamp(task.Threads, 1, 16);
             long chunkSize = fileSize / threads;
@@ -170,7 +170,7 @@ namespace Com.Scm.Nas.App.Download.Strategy
         /// <summary>
         /// 单线程流式下载（支持断点续传）
         /// </summary>
-        private async Task DownloadSingleThreadAsync(NasDownloadTask task, CancellationToken cancellationToken)
+        private async Task DownloadSingleThreadAsync(NasAppDownloadTask task, CancellationToken cancellationToken)
         {
             long existingSize = 0;
             if (File.Exists(task.FullPath))

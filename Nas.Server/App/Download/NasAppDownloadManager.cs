@@ -9,7 +9,7 @@ namespace Com.Scm.Nas.App.Download
     /// 下载管理器
     /// 负责任务的生命周期管理：添加、暂停、恢复、删除，以及并发调度执行。
     /// </summary>
-    public class NasDownloadManager : IDisposable
+    public class NasAppDownloadManager : IDisposable
     {
         /// <summary>
         /// 最大并发下载任务数（同时运行的任务数量上限）
@@ -19,14 +19,14 @@ namespace Com.Scm.Nas.App.Download
         /// <summary>
         /// 任务状态变更回调（任务、旧状态、新状态），用于持久化
         /// </summary>
-        public Action<NasDownloadTask, ScmHandleEnum, ScmResultEnum> OnStatusChanged { get; set; }
+        public Action<NasAppDownloadTask, ScmHandleEnum, ScmResultEnum> OnStatusChanged { get; set; }
 
-        private readonly ConcurrentDictionary<long, NasDownloadTask> _tasks = new();
+        private readonly ConcurrentDictionary<long, NasAppDownloadTask> _tasks = new();
         private readonly Dictionary<NasDownloadLinkType, IDownloadStrategy> _strategies = new();
         private readonly SemaphoreSlim _semaphore;
         private bool _disposed;
 
-        public NasDownloadManager()
+        public NasAppDownloadManager()
         {
             _semaphore = new SemaphoreSlim(MaxConcurrent, MaxConcurrent);
             RegisterDefaultStrategies();
@@ -54,7 +54,7 @@ namespace Com.Scm.Nas.App.Download
         /// 添加下载任务并立即启动
         /// </summary>
         /// <returns>任务 ID</returns>
-        public long Add(NasDownloadTask task)
+        public long Add(NasAppDownloadTask task)
         {
             if (!_tasks.ContainsKey(task.id))
             {
@@ -125,7 +125,7 @@ namespace Com.Scm.Nas.App.Download
         /// <summary>
         /// 获取所有任务快照
         /// </summary>
-        public IReadOnlyCollection<NasDownloadTask> GetAll()
+        public IReadOnlyCollection<NasAppDownloadTask> GetAll()
         {
             return _tasks.Values.ToList();
         }
@@ -133,7 +133,7 @@ namespace Com.Scm.Nas.App.Download
         /// <summary>
         /// 获取指定任务
         /// </summary>
-        public NasDownloadTask Get(long taskId)
+        public NasAppDownloadTask Get(long taskId)
         {
             _tasks.TryGetValue(taskId, out var task);
             return task;
@@ -142,7 +142,7 @@ namespace Com.Scm.Nas.App.Download
         /// <summary>
         /// 执行任务下载逻辑（受信号量控制并发）
         /// </summary>
-        private async Task RunTaskAsync(NasDownloadTask task)
+        private async Task RunTaskAsync(NasAppDownloadTask task)
         {
             if (task.Handle == ScmHandleEnum.Done)
             {
@@ -246,7 +246,7 @@ namespace Com.Scm.Nas.App.Download
             return $"download_{DateTime.Now:yyyyMMddHHmmss}";
         }
 
-        private static void CleanupTempFiles(NasDownloadTask task)
+        private static void CleanupTempFiles(NasAppDownloadTask task)
         {
             try
             {

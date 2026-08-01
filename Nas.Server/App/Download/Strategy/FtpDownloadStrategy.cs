@@ -12,7 +12,7 @@ namespace Com.Scm.Nas.App.Download.Strategy
     {
         public NasDownloadLinkType LinkType => NasDownloadLinkType.Ftp;
 
-        public async Task DownloadAsync(NasDownloadTask task, CancellationToken cancellationToken)
+        public async Task DownloadAsync(NasAppDownloadTask task, CancellationToken cancellationToken)
         {
             Directory.CreateDirectory(task.FilePath);
 

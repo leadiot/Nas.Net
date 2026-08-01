@@ -6,7 +6,7 @@ namespace Com.Scm.Nas.Doc.Image
     /// <summary>
     /// 图标标签
     /// </summary>
-    [SugarTable("nas_doc_image_color")]
+    [SugarTable("nas_doc_image_tag")]
     public class NasDocImageTagDao : ScmDataDao
     {
         public long image_id { get; set; }

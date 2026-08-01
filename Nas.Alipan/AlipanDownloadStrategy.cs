@@ -30,7 +30,7 @@ namespace Nas.Alipan
         /// 执行下载任务
         /// task.Url 存储 fileId，task.FtpUser 存储 driveId
         /// </summary>
-        public async Task DownloadAsync(NasDownloadTask task, CancellationToken cancellationToken)
+        public async Task DownloadAsync(NasAppDownloadTask task, CancellationToken cancellationToken)
         {
             Directory.CreateDirectory(task.FilePath);
 
@@ -86,7 +86,7 @@ namespace Nas.Alipan
         /// <summary>
         /// 多线程分片下载
         /// </summary>
-        private async Task DownloadMultiThreadAsync(string url, NasDownloadTask task, long fileSize, CancellationToken cancellationToken)
+        private async Task DownloadMultiThreadAsync(string url, NasAppDownloadTask task, long fileSize, CancellationToken cancellationToken)
         {
             int threads = Math.Clamp(task.Threads, 1, 16);
             long chunkSize = fileSize / threads;
@@ -168,7 +168,7 @@ namespace Nas.Alipan
         /// <summary>
         /// 单线程流式下载
         /// </summary>
-        private async Task DownloadSingleThreadAsync(string url, NasDownloadTask task, CancellationToken cancellationToken)
+        private async Task DownloadSingleThreadAsync(string url, NasAppDownloadTask task, CancellationToken cancellationToken)
         {
             using var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             response.EnsureSuccessStatusCode();

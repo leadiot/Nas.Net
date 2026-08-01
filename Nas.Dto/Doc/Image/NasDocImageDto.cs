@@ -25,6 +25,11 @@ namespace Com.Scm.Nas.Doc.Image
         public string name { get; set; }
 
         /// <summary>
+        /// 文件大小（字节）
+        /// </summary>
+        public long size { get; set; }
+
+        /// <summary>
         /// 图片宽度
         /// </summary>
         public int width { get; set; }
@@ -83,6 +88,16 @@ namespace Com.Scm.Nas.Doc.Image
         /// 颜色数量
         /// </summary>
         public int color_count { get; set; }
+
+        /// <summary>
+        /// 拍摄时间
+        /// </summary>
+        public long shoot_time { get; set; }
+
+        /// <summary>
+        /// 分类ID（关联 nas_doc_image_cat 表）
+        /// </summary>
+        public long cat_id { get; set; }
 
         /// <summary>
         /// EXIF信息（JSON存储）

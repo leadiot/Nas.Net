@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Com.Scm.Nas.Doc.ImageTag
 {
+    [ApiExplorerSettings(GroupName = "v1")]
     public class NasDocImageTagService : ApiService
     {
         protected readonly SugarRepository<NasDocImageTagDao> _thisRepository;

@@ -15,6 +15,6 @@ namespace Com.Scm.Nas.App.Download
         /// </summary>
         /// <param name="task">下载任务</param>
         /// <param name="cancellationToken">取消令牌</param>
-        Task DownloadAsync(NasDownloadTask task, CancellationToken cancellationToken);
+        Task DownloadAsync(NasAppDownloadTask task, CancellationToken cancellationToken);
     }
 }

@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Com.Scm.Nas.Doc.Image
 {
+    [ApiExplorerSettings(GroupName = "v1")]
     public class NasDocImageService : ApiService
     {
         protected readonly SugarRepository<NasDocImageDao> _thisRepository;
@@ -19,9 +20,11 @@ namespace Com.Scm.Nas.Doc.Image
         /// 
         /// </summary>
         /// <param name="thisRepository"></param>
-        public NasDocImageService(SugarRepository<NasDocImageDao> thisRepository)
+        public NasDocImageService(SugarRepository<NasDocImageDao> thisRepository,
+            IResHolder resHolder)
         {
             _thisRepository = thisRepository;
+            _ResHolder = resHolder;
         }
 
         /// <summary>
@@ -29,7 +32,7 @@ namespace Com.Scm.Nas.Doc.Image
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
-        public async Task<ScmPageResultDto<NasDocImageDvo>> GetPagesAsync(ScmSearchPageRequest request)
+        public async Task<ScmPageResultDto<NasDocImageDvo>> GetPagesAsync(SearchRequest request)
         {
             var result = await _thisRepository.AsQueryable()
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
@@ -46,7 +49,7 @@ namespace Com.Scm.Nas.Doc.Image
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
-        public async Task<List<NasDocImageDvo>> GetListAsync(ScmSearchPageRequest request)
+        public async Task<List<NasDocImageDvo>> GetListAsync(SearchRequest request)
         {
             var result = await _thisRepository.AsQueryable()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled)

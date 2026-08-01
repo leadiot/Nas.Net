@@ -13,9 +13,9 @@ namespace Com.Scm.Nas.App.Download
     /// 下载任务对外服务层
     /// 封装 NasDownloadManager，提供面向业务的添加/暂停/删除/查询接口，并通过 NasDownloadDao 持久化任务。
     /// </summary>
-    public class NasDownloadService : ApiService
+    public class NasAppDownloadService : ApiService
     {
-        private static NasDownloadManager _Manager;
+        private static NasAppDownloadManager _Manager;
 
         private readonly IJwtTokenHolder _JwtHolder;
         private readonly SugarRepository<NasDownloadDao> _thisRepository;
@@ -25,7 +25,7 @@ namespace Com.Scm.Nas.App.Download
         /// <param name="envConfig">环境配置</param>
         /// <param name="repository">下载任务仓储</param>
         /// <param name="maxConcurrent">最大并发任务数</param>
-        public NasDownloadService(SugarRepository<NasDownloadDao> repository, EnvConfig envConfig, IJwtTokenHolder jwtHolder)
+        public NasAppDownloadService(SugarRepository<NasDownloadDao> repository, EnvConfig envConfig, IJwtTokenHolder jwtHolder)
         {
             _thisRepository = repository;
             _EnvConfig = envConfig;
@@ -33,7 +33,7 @@ namespace Com.Scm.Nas.App.Download
 
             if (_Manager == null)
             {
-                _Manager = new NasDownloadManager
+                _Manager = new NasAppDownloadManager
                 {
                     MaxConcurrent = 3,
                     // 注册状态变更回调，同步到数据库
@@ -93,7 +93,7 @@ namespace Com.Scm.Nas.App.Download
         {
             var userCodes = _JwtHolder.GetToken().user_codes;
 
-            var linkType = NasDownloadManager.DetectLinkType(request.Url);
+            var linkType = NasAppDownloadManager.DetectLinkType(request.Url);
             if (linkType == NasDownloadLinkType.Unknown)
             {
                 throw new NotSupportedException($"无法识别的下载链接协议: {request.Url}");
@@ -102,7 +102,7 @@ namespace Com.Scm.Nas.App.Download
             var saveDir = _EnvConfig.GetNasDownloadPath(userCodes, request.Path);
 
             var fileName = string.IsNullOrWhiteSpace(request.Name)
-                ? NasDownloadManager.InferFileName(request.Url)
+                ? NasAppDownloadManager.InferFileName(request.Url)
                 : request.Name;
 
             // 先保存到数据库，获取自增 ID
@@ -179,7 +179,7 @@ namespace Com.Scm.Nas.App.Download
         /// <summary>
         /// 任务状态变更时同步更新数据库
         /// </summary>
-        private void OnTaskStatusChanged(NasDownloadTask task, ScmHandleEnum handle, ScmResultEnum result)
+        private void OnTaskStatusChanged(NasAppDownloadTask task, ScmHandleEnum handle, ScmResultEnum result)
         {
             try
             {
@@ -204,7 +204,7 @@ namespace Com.Scm.Nas.App.Download
         /// <summary>
         /// 将运行时任务模型映射为 DTO
         /// </summary>
-        private static NasDownloadDto MapTaskToDto(NasDownloadTask task)
+        private static NasDownloadDto MapTaskToDto(NasAppDownloadTask task)
         {
             return new NasDownloadDto
             {
@@ -251,9 +251,9 @@ namespace Com.Scm.Nas.App.Download
             };
         }
 
-        private static NasDownloadTask MapDaoToTask(NasDownloadDao dao)
+        private static NasAppDownloadTask MapDaoToTask(NasDownloadDao dao)
         {
-            return new NasDownloadTask
+            return new NasAppDownloadTask
             {
                 id = dao.id,
                 Url = dao.url,

@@ -570,6 +570,16 @@ namespace Com.Scm.Configure.Startup
                     }
                     return new BaiduGeocoder(config.BaiduAk) { TimeoutSeconds = timeout };
                 }
+
+                if (string.Equals(provider, "Tencent", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.IsNullOrEmpty(config.TencentKey))
+                    {
+                        LogUtils.Info("Geocoder", "Provider=Tencent 但 TencentKey 未配置，逆地址解析将仅使用本地判定");
+                        return null;
+                    }
+                    return new TencentGeocoder(config.TencentKey) { TimeoutSeconds = timeout };
+                }
             }
             catch (Exception ex)
             {

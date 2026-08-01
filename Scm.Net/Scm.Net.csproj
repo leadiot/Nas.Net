@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
@@ -27,6 +27,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Nas.Server\Nas.Server.csproj" />
+		<ProjectReference Include="..\Nas.Geo\Nas.Geo.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Nas.Geo\Nas.Geo.csproj" />
     <ProjectReference Include="..\Nas.Image\Nas.Image.csproj" />
   </ItemGroup>
 

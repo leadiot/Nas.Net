@@ -3,6 +3,7 @@ using Com.Scm.Enums;
 using Com.Scm.Nas.Color;
 using Com.Scm.Nas.Config;
 using Com.Scm.Nas.Face;
+using Com.Scm.Nas.Geo;
 using Com.Scm.Service;
 using Com.Scm.Utils;
 using SqlSugar;
@@ -18,17 +19,23 @@ namespace Com.Scm.Nas.Image
         private readonly FaceRecognizerConfig _frcConfig;
         private readonly Lazy<ImageAnalyzer> _analyzer;
         private readonly FaceImageSaver _faceImageSaver;
+        private readonly GeocoderService _geocoder;
 
         /// <summary>
         /// 人脸相似度阈值，高于此值认为是同一个人
         /// </summary>
         private readonly float _similarityThreshold = 0.6f;
 
-        public ImageAnalysisService(ISqlSugarClient sqlClient, EnvConfig envConfig, FaceRecognizerConfig frcConfig)
+        public ImageAnalysisService(
+            ISqlSugarClient sqlClient,
+            EnvConfig envConfig,
+            FaceRecognizerConfig frcConfig,
+            GeocoderService geocoder)
         {
             _SqlClient = sqlClient;
             _envConfig = envConfig;
             _frcConfig = frcConfig;
+            _geocoder = geocoder;
 
             _faceImageSaver = new FaceImageSaver();
             _faceImageSaver.OutputSize = _frcConfig.OutputSize;
@@ -117,6 +124,23 @@ namespace Com.Scm.Nas.Image
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var result = await _analyzer.Value.AnalyzeImageAsync(imagePath);
+
+                // 若 EXIF 中含有 GPS 坐标，调用 GeocoderService 进行逆地址解析补充结构化地址
+                if (_geocoder != null && result.Exif?.Gps != null
+                    && result.Exif.Gps.Latitude.HasValue && result.Exif.Gps.Longitude.HasValue)
+                {
+                    try
+                    {
+                        result.Exif.Gps = await _geocoder.GetLocationFromGpsAsync(
+                            result.Exif.Gps.Latitude.Value,
+                            result.Exif.Gps.Longitude.Value,
+                            cancellationToken);
+                    }
+                    catch (Exception geoEx)
+                    {
+                        LogUtils.Debug("ImageAnalysis", $"逆地址解析失败: {geoEx.Message}");
+                    }
+                }
 
                 existing.width = result.Width;
                 existing.height = result.Height;

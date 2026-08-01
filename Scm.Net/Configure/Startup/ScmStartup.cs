@@ -14,6 +14,7 @@ using Com.Scm.Login.Otp;
 using Com.Scm.Mapper;
 using Com.Scm.Mqtt;
 using Com.Scm.Nas.Config;
+using Com.Scm.Nas.Geo;
 using Com.Scm.Nas.Helper;
 using Com.Scm.Nas.Image;
 using Com.Scm.Phone.Config;
@@ -168,6 +169,12 @@ namespace Com.Scm.Configure.Startup
             var frcConfig = AppUtils.GetConfig<FaceRecognizerConfig>(FaceRecognizerConfig.NAME) ?? new FaceRecognizerConfig();
             frcConfig.Prepare(envConfig);
             services.AddSingleton(frcConfig);
+
+            // 逆地理编码服务（根据 GeocoderConfig.Provider 选择 Osm/Amap/Baidu，None 时不启用远程解析）
+            var geocoderConfig = AppUtils.GetConfig<GeocoderConfig>(GeocoderConfig.NAME) ?? new GeocoderConfig();
+            services.AddSingleton(geocoderConfig);
+            services.AddSingleton<IGeocoder>(sp => CreateGeocoder(geocoderConfig));
+            services.AddSingleton<GeocoderService>(sp => new GeocoderService(sp.GetService<IGeocoder>()));
 
             services.AddScoped<ImageAnalysisService>();
             services.AddSingleton<ImageAnalysisBackgroundService>();
@@ -525,6 +532,51 @@ namespace Com.Scm.Configure.Startup
             ImageEngine.LoadFont(envConfig.Fonts);
             LogUtils.Info("默认字体：" + envConfig.DefaultFont);
             ImageEngine.SetDefaultFontName(envConfig.DefaultFont);
+        }
+
+        /// <summary>
+        /// 根据配置创建逆地理编码器；Provider=None 或缺少必要密钥时返回 null（仅使用本地判定）
+        /// </summary>
+        private static IGeocoder CreateGeocoder(GeocoderConfig config)
+        {
+            if (config == null) return null;
+
+            var provider = (config.Provider ?? "None").Trim();
+            var timeout = config.TimeoutSeconds > 0 ? config.TimeoutSeconds : 5;
+
+            try
+            {
+                if (string.Equals(provider, "Osm", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new OsmGeocoder { TimeoutSeconds = timeout };
+                }
+
+                if (string.Equals(provider, "Amap", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.IsNullOrEmpty(config.AmapKey))
+                    {
+                        LogUtils.Info("Geocoder", "Provider=Amap 但 AmapKey 未配置，逆地址解析将仅使用本地判定");
+                        return null;
+                    }
+                    return new AmapGeocoder(config.AmapKey) { TimeoutSeconds = timeout };
+                }
+
+                if (string.Equals(provider, "Baidu", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.IsNullOrEmpty(config.BaiduAk))
+                    {
+                        LogUtils.Info("Geocoder", "Provider=Baidu 但 BaiduAk 未配置，逆地址解析将仅使用本地判定");
+                        return null;
+                    }
+                    return new BaiduGeocoder(config.BaiduAk) { TimeoutSeconds = timeout };
+                }
+            }
+            catch (Exception ex)
+            {
+                LogUtils.Error("Geocoder", $"创建逆地理编码器失败: {ex.Message}");
+            }
+
+            return null;
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace Com.Scm.Nas.Exif
+namespace Com.Scm.Nas.Geo
 {
     public class GpsData
     {

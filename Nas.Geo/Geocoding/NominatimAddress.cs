@@ -1,6 +1,6 @@
-﻿namespace Com.Scm.Nas.Exif
+namespace Com.Scm.Nas.Geo
 {
-    internal class NominatimAddress
+    public class NominatimAddress
     {
         public string Road { get; set; }
         public string City { get; set; }

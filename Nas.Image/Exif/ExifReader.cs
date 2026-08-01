@@ -1,10 +1,17 @@
+using Com.Scm.Nas.Geo;
 using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 using System.Globalization;
 using System.Reflection;
-using System.Text.Json;
 
 namespace Com.Scm.Nas.Exif
 {
+    /// <summary>
+    /// EXIF 信息读取器，从图像中提取相机参数与 GPS 坐标。
+    /// </summary>
+    /// <remarks>
+    /// 注意：逆地址解析（经纬度 → 结构化地址）已迁移至 Com.Scm.Nas.Geo.GeocoderService，
+    /// 本类只负责从 EXIF 中读取原始 GPS 坐标，不再进行远程位置查询。
+    /// </remarks>
     public static class ExifReader
     {
         public static ExifData ReadExif(string imagePath)
@@ -262,98 +269,6 @@ namespace Com.Scm.Nas.Exif
             {
                 return 0;
             }
-        }
-
-        public static async Task<GpsData> GetLocationFromGpsAsync(double latitude, double longitude)
-        {
-            var gps = new GpsData
-            {
-                Latitude = latitude,
-                Longitude = longitude,
-                LatitudeRef = latitude >= 0 ? "N" : "S",
-                LongitudeRef = longitude >= 0 ? "E" : "W"
-            };
-
-            TryLocalLocationLookup(latitude, longitude, gps);
-
-            try
-            {
-                using var client = new HttpClient();
-                client.Timeout = TimeSpan.FromSeconds(5);
-                client.DefaultRequestHeaders.Add("User-Agent", "Nas.Image/1.0");
-
-                var url = $"https://nominatim.openstreetmap.org/reverse?lat={latitude}&lon={longitude}&format=json&addressdetails=1&language=zh";
-                var response = await client.GetAsync(url);
-
-                if (response.IsSuccessStatusCode)
-                {
-                    var json = await response.Content.ReadAsStringAsync();
-                    var result = JsonSerializer.Deserialize<NominatimResult>(json);
-
-                    if (result != null)
-                    {
-                        gps.Location = result.DisplayName;
-                        gps.Address = result.Address?.Road;
-                        gps.City = result.Address?.City ?? result.Address?.Town ?? result.Address?.Village;
-                        gps.Province = result.Address?.State;
-                        gps.Country = result.Address?.Country;
-                    }
-                }
-            }
-            catch { }
-
-            return gps;
-        }
-
-        private static void TryLocalLocationLookup(double latitude, double longitude, GpsData gps)
-        {
-            if (latitude > 39 && latitude < 41 && longitude > 116 && longitude < 117)
-            {
-                gps.Country = "中国";
-                gps.Province = "北京市";
-                gps.City = "北京市";
-                gps.Location = "北京天安门广场附近";
-            }
-            else if (latitude > 31 && latitude < 32 && longitude > 121 && longitude < 122)
-            {
-                gps.Country = "中国";
-                gps.Province = "上海市";
-                gps.City = "上海市";
-                gps.Location = "上海外滩附近";
-            }
-            else if (latitude > 23 && latitude < 24 && longitude > 113 && longitude < 114)
-            {
-                gps.Country = "中国";
-                gps.Province = "广东省";
-                gps.City = "广州市";
-                gps.Location = "广州塔附近";
-            }
-            else if (latitude > 30 && latitude < 31 && longitude > 120 && longitude < 121)
-            {
-                gps.Country = "中国";
-                gps.Province = "浙江省";
-                gps.City = "杭州市";
-                gps.Location = "杭州西湖附近";
-            }
-            else if (latitude > 29 && latitude < 30 && longitude > 106 && longitude < 107)
-            {
-                gps.Country = "中国";
-                gps.Province = "重庆市";
-                gps.City = "重庆市";
-                gps.Location = "重庆解放碑附近";
-            }
-        }
-
-        public static async Task<ExifData> ReadExifWithLocationAsync(string imagePath)
-        {
-            var exif = ReadExif(imagePath);
-
-            if (exif.Gps != null && exif.Gps.Latitude.HasValue && exif.Gps.Longitude.HasValue)
-            {
-                exif.Gps = await GetLocationFromGpsAsync(exif.Gps.Latitude.Value, exif.Gps.Longitude.Value);
-            }
-
-            return exif;
         }
     }
 }

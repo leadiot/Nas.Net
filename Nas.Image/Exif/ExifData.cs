@@ -1,4 +1,6 @@
-﻿namespace Com.Scm.Nas.Exif
+using Com.Scm.Nas.Geo;
+
+namespace Com.Scm.Nas.Exif
 {
     public class ExifData
     {

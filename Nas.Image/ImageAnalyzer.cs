@@ -1,6 +1,7 @@
 using Com.Scm.Nas.Color;
 using Com.Scm.Nas.Exif;
 using Com.Scm.Nas.Face;
+using Com.Scm.Nas.Geo;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -417,29 +418,6 @@ namespace Com.Scm.Nas
         }
 
         /// <summary>
-        /// 根据GPS坐标获取具体位置信息。
-        /// </summary>
-        /// <param name="latitude">纬度（十进制度数）</param>
-        /// <param name="longitude">经度（十进制度数）</param>
-        /// <returns>包含位置信息的GPS数据对象</returns>
-        /// <remarks>使用OpenStreetMap Nominatim API进行地理编码</remarks>
-        public async Task<GpsData> GetLocationFromGpsAsync(double latitude, double longitude)
-        {
-            return await ExifReader.GetLocationFromGpsAsync(latitude, longitude);
-        }
-
-        /// <summary>
-        /// 从图片文件中读取EXIF信息并获取GPS位置。
-        /// </summary>
-        /// <param name="imagePath">图片文件路径</param>
-        /// <returns>EXIF数据对象，包含相机信息和GPS位置</returns>
-        /// <exception cref="FileNotFoundException">当指定的图片文件不存在时抛出</exception>
-        public async Task<ExifData> ReadExifWithLocationAsync(string imagePath)
-        {
-            return await ExifReader.ReadExifWithLocationAsync(imagePath);
-        }
-
-        /// <summary>
         /// 判断文件是否为可解码的图像格式（可读）。
         /// </summary>
         /// <param name="imagePath">文件路径</param>
@@ -516,15 +494,10 @@ namespace Com.Scm.Nas
             result.Height = image.Height;
 
             // EXIF 读取：直接从 image.Metadata 读取，无需 Clone
-            // 地理位置查询为异步 HTTP 请求
+            // 注意：仅读取原始 GPS 坐标，逆地址解析由调用方（ImageAnalysisService）通过 GeocoderService 完成
             try
             {
-                var exif = ExifReader.ReadExif(image);
-                if (exif.Gps != null && exif.Gps.Latitude.HasValue && exif.Gps.Longitude.HasValue)
-                {
-                    exif.Gps = await ExifReader.GetLocationFromGpsAsync(exif.Gps.Latitude.Value, exif.Gps.Longitude.Value);
-                }
-                result.Exif = exif;
+                result.Exif = ExifReader.ReadExif(image);
             }
             catch
             {

@@ -1,5 +1,6 @@
 using Com.Scm.Nas.Color;
 using Com.Scm.Nas.Face;
+using Com.Scm.Nas.Geo;
 
 namespace Com.Scm.Nas.Image
 {
@@ -261,18 +262,7 @@ namespace Com.Scm.Nas.Image
                     if (exif.Gps != null && exif.Gps.Latitude.HasValue && exif.Gps.Longitude.HasValue)
                     {
                         Console.WriteLine($"  GPS坐标: {exif.Gps.Latitude.Value:F6}, {exif.Gps.Longitude.Value:F6}");
-                        Console.WriteLine($"  正在获取位置信息...");
-                        
-                        exif.Gps = await analyzer.GetLocationFromGpsAsync(exif.Gps.Latitude.Value, exif.Gps.Longitude.Value);
-                        
-                        if (!string.IsNullOrEmpty(exif.Gps.Country))
-                            Console.WriteLine($"  国家: {exif.Gps.Country}");
-                        if (!string.IsNullOrEmpty(exif.Gps.Province))
-                            Console.WriteLine($"  省份: {exif.Gps.Province}");
-                        if (!string.IsNullOrEmpty(exif.Gps.City))
-                            Console.WriteLine($"  城市: {exif.Gps.City}");
-                        if (!string.IsNullOrEmpty(exif.Gps.Address))
-                            Console.WriteLine($"  地址: {exif.Gps.Address}");
+                        // 逆地址解析已迁移至 Com.Scm.Nas.Geo.GeocoderService，此处仅读取原始坐标
                     }
                     else
                     {
@@ -423,18 +413,7 @@ namespace Com.Scm.Nas.Image
                 if (exif.Gps != null && exif.Gps.Latitude.HasValue && exif.Gps.Longitude.HasValue)
                 {
                     Console.WriteLine($"  GPS坐标: {exif.Gps.Latitude.Value:F6}, {exif.Gps.Longitude.Value:F6}");
-                    Console.WriteLine($"  正在获取位置信息...");
-
-                    exif.Gps = await analyzer.GetLocationFromGpsAsync(exif.Gps.Latitude.Value, exif.Gps.Longitude.Value);
-
-                    if (!string.IsNullOrEmpty(exif.Gps.Country))
-                        Console.WriteLine($"  国家: {exif.Gps.Country}");
-                    if (!string.IsNullOrEmpty(exif.Gps.Province))
-                        Console.WriteLine($"  省份: {exif.Gps.Province}");
-                    if (!string.IsNullOrEmpty(exif.Gps.City))
-                        Console.WriteLine($"  城市: {exif.Gps.City}");
-                    if (!string.IsNullOrEmpty(exif.Gps.Address))
-                        Console.WriteLine($"  地址: {exif.Gps.Address}");
+                    // 逆地址解析已迁移至 Com.Scm.Nas.Geo.GeocoderService，此处仅读取原始坐标
                 }
                 else
                 {

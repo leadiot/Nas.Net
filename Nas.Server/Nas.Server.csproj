@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Nas.Common\Nas.Common.csproj" />
     <ProjectReference Include="..\Nas.Dao\Nas.Dao.csproj" />
     <ProjectReference Include="..\Nas.Dto\Nas.Dto.csproj" />
+    <ProjectReference Include="..\Nas.Geo\Nas.Geo.csproj" />
     <ProjectReference Include="..\Nas.Image\Nas.Image.csproj" />
   </ItemGroup>
 

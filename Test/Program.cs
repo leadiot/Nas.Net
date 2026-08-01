@@ -321,8 +321,9 @@ namespace Test
 
             Test(() =>
             {
-                using var analyzer = new ImageAnalyzer();
-                var gps = analyzer.GetLocationFromGpsAsync(39.9042, 116.4074).Result;
+                // 逆地址解析已迁移至 Com.Scm.Nas.Geo.GeocoderService
+                var geocoder = new Com.Scm.Nas.Geo.GeocoderService();
+                var gps = geocoder.GetLocationFromGpsAsync(39.9042, 116.4074).Result;
                 AssertNotNull(gps);
                 AssertEqual(39.9042, gps.Latitude);
                 AssertEqual(116.4074, gps.Longitude);
@@ -335,11 +336,11 @@ namespace Test
             {
                 if (!CanRunImageTests) return Skip("测试图片不存在");
                 using var analyzer = new ImageAnalyzer();
-                var exif = analyzer.ReadExifWithLocationAsync(TestImagePath).Result;
+                var exif = analyzer.ReadExif(TestImagePath);
                 AssertNotNull(exif);
                 AssertNotNull(exif.Gps);
                 AssertNotNull(exif.Gps.Latitude);
-                return "ReadExifWithLocationAsync_SingleImage_ReturnsDataWithLocation";
+                return "ReadExif_SingleImage_ReturnsDataWithGps";
             });
 
             Test(() =>

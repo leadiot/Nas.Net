@@ -2,19 +2,14 @@
 
 namespace Com.Scm.Nas.Config
 {
-    public class ThumbConfig
+    public class ThumbnailConfig
     {
-        public const string NAME = "Thumb";
+        public const string NAME = "Thumbnail";
 
         /// <summary>
         /// 缩略图最大尺寸（宽或高不超过此值），按比例缩放
         /// </summary>
-        public int ThumbSize = 160;
-
-        /// <summary>
-        /// JPEG 保存质量（1-100）
-        /// </summary>
-        public int JpegQuality = 80;
+        public int ThumbSize = 200;
 
         /// <summary>
         /// 缩略图存储路径（相对于数据目录）
@@ -27,7 +22,8 @@ namespace Com.Scm.Nas.Config
             {
                 ThumbPath = "thumbs";
             }
-            ThumbPath = config.GetDataPath(ThumbPath);
+            ThumbPath = config.GetNasPath(ThumbPath);
+            Directory.CreateDirectory(ThumbPath);
         }
     }
 }

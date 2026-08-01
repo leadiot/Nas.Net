@@ -134,5 +134,10 @@ namespace Com.Scm.Nas.Image
         [StringLength(1024)]
         [SugarColumn(Length = 1024, IsNullable = true)]
         public string error_message { get; set; }
+
+        /// <summary>
+        /// 缩略图数量
+        /// </summary>
+        public int thumb_count { get; set; }
     }
 }

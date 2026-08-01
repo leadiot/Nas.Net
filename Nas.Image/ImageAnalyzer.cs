@@ -3,7 +3,7 @@ using Com.Scm.Nas.Exif;
 using Com.Scm.Nas.Face;
 using Com.Scm.Nas.Geo;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.Formats.Png;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 
@@ -495,17 +495,6 @@ namespace Com.Scm.Nas
             result.Width = image.Width;
             result.Height = image.Height;
 
-            // EXIF 读取：直接从 image.Metadata 读取，无需 Clone
-            // 注意：仅读取原始 GPS 坐标，逆地址解析由调用方（ImageAnalysisService）通过 GeocoderService 完成
-            try
-            {
-                result.Exif = ExifReader.ReadExif(image);
-            }
-            catch
-            {
-                result.Exif = null;
-            }
-
             // 颜色分析：CloneAs<Rgba32> 后传入
             try
             {
@@ -515,6 +504,17 @@ namespace Com.Scm.Nas
             catch
             {
                 result.Colors = new List<ColorResult>();
+            }
+
+            // EXIF 读取：直接从 image.Metadata 读取，无需 Clone
+            // 注意：仅读取原始 GPS 坐标，逆地址解析由调用方（ImageAnalysisService）通过 GeocoderService 完成
+            try
+            {
+                result.Exif = ExifReader.ReadExif(image);
+            }
+            catch
+            {
+                result.Exif = null;
             }
 
             // 人脸识别：CloneAs<Rgba32> 后传入，内部仍会按 MaxImageDimension 自动缩放
@@ -605,15 +605,14 @@ namespace Com.Scm.Nas
         #region 缩略图生成
 
         /// <summary>
-        /// 生成缩略图并保存到指定路径。
+        /// 生成缩略图并保存到指定路径（PNG 格式，支持透明通道）。
         /// 缩略图的最大尺寸（宽或高）不超过 maxSize，并按原始比例缩放。
         /// </summary>
         /// <param name="imagePath">源图片文件路径</param>
         /// <param name="outputPath">缩略图输出文件路径</param>
         /// <param name="maxSize">最大尺寸（宽或高），默认 160</param>
-        /// <param name="jpegQuality">JPEG 保存质量（1-100），默认 80</param>
         /// <returns>是否生成成功</returns>
-        public bool GenerateThumbnail(string imagePath, string outputPath, int maxSize = 160, int jpegQuality = 80)
+        public bool GenerateThumbnail(string imagePath, string outputPath, int maxSize = 160)
         {
             if (string.IsNullOrEmpty(imagePath) || !File.Exists(imagePath))
                 return false;
@@ -621,7 +620,7 @@ namespace Com.Scm.Nas
             try
             {
                 using var image = SixLabors.ImageSharp.Image.Load(imagePath);
-                return GenerateThumbnailInternal(image, outputPath, maxSize, jpegQuality);
+                return GenerateThumbnailInternal(image, outputPath, maxSize);
             }
             catch
             {
@@ -630,22 +629,21 @@ namespace Com.Scm.Nas
         }
 
         /// <summary>
-        /// 从已加载的 Image 对象生成缩略图并保存到指定路径。
+        /// 从已加载的 Image 对象生成缩略图并保存到指定路径（PNG 格式）。
         /// 缩略图的最大尺寸（宽或高）不超过 maxSize，并按原始比例缩放。
         /// </summary>
         /// <param name="image">源 Image 对象</param>
         /// <param name="outputPath">缩略图输出文件路径</param>
         /// <param name="maxSize">最大尺寸（宽或高），默认 160</param>
-        /// <param name="jpegQuality">JPEG 保存质量（1-100），默认 80</param>
         /// <returns>是否生成成功</returns>
-        public bool GenerateThumbnail(SixLabors.ImageSharp.Image image, string outputPath, int maxSize = 160, int jpegQuality = 80)
+        public bool GenerateThumbnail(SixLabors.ImageSharp.Image image, string outputPath, int maxSize = 160)
         {
             if (image == null)
                 return false;
 
             try
             {
-                return GenerateThumbnailInternal(image, outputPath, maxSize, jpegQuality);
+                return GenerateThumbnailInternal(image, outputPath, maxSize);
             }
             catch
             {
@@ -654,14 +652,13 @@ namespace Com.Scm.Nas
         }
 
         /// <summary>
-        /// 异步生成缩略图并保存到指定路径。
+        /// 异步生成缩略图并保存到指定路径（PNG 格式）。
         /// </summary>
         /// <param name="imagePath">源图片文件路径</param>
         /// <param name="outputPath">缩略图输出文件路径</param>
         /// <param name="maxSize">最大尺寸（宽或高），默认 160</param>
-        /// <param name="jpegQuality">JPEG 保存质量（1-100），默认 80</param>
         /// <returns>是否生成成功</returns>
-        public async Task<bool> GenerateThumbnailAsync(string imagePath, string outputPath, int maxSize = 160, int jpegQuality = 80)
+        public async Task<bool> GenerateThumbnailAsync(string imagePath, string outputPath, int maxSize = 160)
         {
             if (string.IsNullOrEmpty(imagePath) || !File.Exists(imagePath))
                 return false;
@@ -669,7 +666,7 @@ namespace Com.Scm.Nas
             try
             {
                 using var image = await SixLabors.ImageSharp.Image.LoadAsync(imagePath);
-                return GenerateThumbnailInternal(image, outputPath, maxSize, jpegQuality);
+                return GenerateThumbnailInternal(image, outputPath, maxSize);
             }
             catch
             {
@@ -678,15 +675,20 @@ namespace Com.Scm.Nas
         }
 
         /// <summary>
-        /// 缩略图生成核心逻辑：按比例缩放，使最大边不超过 maxSize
+        /// 缩略图生成核心逻辑：按比例缩放，使最大边不超过 maxSize，保存为 PNG
         /// </summary>
-        private static bool GenerateThumbnailInternal(SixLabors.ImageSharp.Image image, string outputPath, int maxSize, int jpegQuality)
+        private static bool GenerateThumbnailInternal(SixLabors.ImageSharp.Image image, string outputPath, int maxSize)
         {
             int srcWidth = image.Width;
             int srcHeight = image.Height;
 
             if (srcWidth <= 0 || srcHeight <= 0)
                 return false;
+                
+            if (srcWidth <= maxSize && srcHeight <= maxSize){
+                image.Save(outputPath, new PngEncoder());
+                return true;
+            }
 
             // 计算缩放比例，使最大边不超过 maxSize
             double ratio = Math.Min((double)maxSize / srcWidth, (double)maxSize / srcHeight);
@@ -702,19 +704,12 @@ namespace Com.Scm.Nas
             newWidth = Math.Max(1, newWidth);
             newHeight = Math.Max(1, newHeight);
 
-            // 确保输出目录存在
-            var dir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
             using var thumbnail = image.Clone(ctx =>
             {
                 ctx.Resize(newWidth, newHeight);
             });
 
-            thumbnail.Save(outputPath, new JpegEncoder { Quality = jpegQuality });
+            thumbnail.Save(outputPath, new PngEncoder());
             return true;
         }
 

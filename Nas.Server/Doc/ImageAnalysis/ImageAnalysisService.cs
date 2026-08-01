@@ -18,6 +18,7 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
     {
         private readonly EnvConfig _envConfig;
         private readonly FaceRecognizerConfig _frcConfig;
+        private readonly ThumbnailConfig _thumbConfig;
         private readonly Lazy<ImageAnalyzer> _analyzer;
         private readonly FaceImageSaver _faceImageSaver;
         private readonly GeocoderService _geocoder;
@@ -31,11 +32,13 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
             ISqlSugarClient sqlClient,
             EnvConfig envConfig,
             FaceRecognizerConfig frcConfig,
+            ThumbnailConfig thumbConfig,
             GeocoderService geocoder)
         {
             _SqlClient = sqlClient;
             _envConfig = envConfig;
             _frcConfig = frcConfig;
+            _thumbConfig = thumbConfig;
             _geocoder = geocoder;
 
             _faceImageSaver = new FaceImageSaver();
@@ -124,6 +127,25 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
+                // 1. 生成缩略图
+                if (_thumbConfig != null)
+                {
+                    try
+                    {
+                        var thumbFilePath = Path.Combine(_thumbConfig.ThumbPath, $"{existing.res_id}.png");
+                        var thumbOk = _analyzer.Value.GenerateThumbnail(imagePath, thumbFilePath, _thumbConfig.ThumbSize);
+                        if (thumbOk)
+                        {
+                            existing.thumb_count = 1;
+                        }
+                    }
+                    catch (Exception thumbEx)
+                    {
+                        LogUtils.Debug("ImageAnalysis", $"缩略图生成失败: {thumbEx.Message}");
+                    }
+                }
+
+                // 2. 图片分析（主色彩 → EXIF → 人脸识别）
                 var result = await _analyzer.Value.AnalyzeImageAsync(imagePath);
 
                 // 若 EXIF 中含有 GPS 坐标，调用 GeocoderService 进行逆地址解析补充结构化地址
@@ -147,15 +169,15 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                 existing.height = result.Height;
                 existing.face_count = result.Faces?.Count ?? 0;
                 existing.color_count = result.Colors?.Count ?? 0;
-                existing.exif_json = result.Exif != null
-                    ? System.Text.Json.JsonSerializer.Serialize(result.Exif)
-                    : null;
+                existing.exif_json = result.Exif?.ToJsonString();
 
+                // 3. 保存颜色分析结果
                 if (result.Colors != null && result.Colors.Count > 0)
                 {
                     await SaveColorsAsync(existing.id, result.Colors);
                 }
 
+                // 4. 保存人脸识别结果
                 if (result.Faces != null && result.Faces.Count > 0)
                 {
                     var features = _analyzer.Value.ExtractAllFaceFeatures(imagePath);
@@ -167,8 +189,8 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                 existing.PrepareUpdate(ScmEnv.DEFAULT_ID);
                 await _SqlClient.Updateable(existing).ExecuteCommandAsync();
 
-                LogUtils.Info("ImageAnalysis", $"图片分析完成: {Path.GetFileName(imagePath)}, " +
-                    $"人脸={existing.face_count}, 颜色={existing.color_count}");
+                LogUtils.Info("ImageAnalysis", $"图片分析完成：{Path.GetFileName(imagePath)}，" +
+                    $"颜色={existing.color_count}，人脸={existing.face_count}");
             }
             catch (OperationCanceledException)
             {

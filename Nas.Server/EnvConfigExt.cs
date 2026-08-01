@@ -4,6 +4,11 @@ namespace Com.Scm.Nas
 {
     public static class EnvConfigExt
     {
+        public static string GetNasPath(this EnvConfig config, string path)
+        {
+            return config.GetDataPath($"/{NasEnv.DEF_NAS_DIR}" + path);
+        }
+
         public static string GetNasPath(this EnvConfig config, string userCodes, string path)
         {
             return config.GetDataPath($"/{NasEnv.DEF_NAS_DIR}/{userCodes}" + path);

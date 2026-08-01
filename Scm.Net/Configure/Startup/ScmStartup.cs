@@ -171,6 +171,10 @@ namespace Com.Scm.Configure.Startup
             frcConfig.Prepare(envConfig);
             services.AddSingleton(frcConfig);
 
+            var thumbConfig = AppUtils.GetConfig<ThumbnailConfig>(ThumbnailConfig.NAME) ?? new ThumbnailConfig();
+            thumbConfig.Prepare(envConfig);
+            services.AddSingleton(thumbConfig);
+
             // 逆地理编码服务（根据 GeocoderConfig.Provider 选择 Osm/Amap/Baidu，None 时不启用远程解析）
             var geocoderConfig = AppUtils.GetConfig<GeocoderConfig>(GeocoderConfig.NAME) ?? new GeocoderConfig();
             services.AddSingleton(geocoderConfig);

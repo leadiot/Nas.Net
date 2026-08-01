@@ -1,5 +1,5 @@
 using Com.Scm.Enums;
-using Com.Scm.Nas.Download.Strategy;
+using Com.Scm.Nas.App.Download.Strategy;
 using Com.Scm.Utils;
 using System.Collections.Concurrent;
 

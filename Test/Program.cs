@@ -1,4 +1,5 @@
 using Com.Scm.Nas.Geo;
+using Com.Scm.Nas.Geo.Tencent;
 
 namespace Test
 {

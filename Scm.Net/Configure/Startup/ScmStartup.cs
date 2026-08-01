@@ -16,6 +16,7 @@ using Com.Scm.Mqtt;
 using Com.Scm.Nas.Config;
 using Com.Scm.Nas.Doc.ImageAnalysis;
 using Com.Scm.Nas.Geo;
+using Com.Scm.Nas.Geo.Tencent;
 using Com.Scm.Nas.Helper;
 using Com.Scm.Phone.Config;
 using Com.Scm.Quartz;

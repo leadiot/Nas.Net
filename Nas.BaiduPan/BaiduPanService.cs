@@ -1,5 +1,5 @@
 using Com.Scm.Nas;
-using Com.Scm.Nas.Download;
+using Com.Scm.Nas.App.Download;
 
 namespace Nas.BaiduPan
 {
@@ -48,7 +48,7 @@ namespace Nas.BaiduPan
             return response.Info;
         }
 
-        public async Task DownloadFileAsync(string remotePath, string localSavePath, 
+        public async Task DownloadFileAsync(string remotePath, string localSavePath,
             Action<double>? progressCallback = null, CancellationToken cancellationToken = default)
         {
             var fileInfo = await GetFileInfoAsync(remotePath);
@@ -72,7 +72,7 @@ namespace Nas.BaiduPan
             };
 
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            
+
             var progressTask = Task.Run(async () =>
             {
                 while (!cts.Token.IsCancellationRequested)
@@ -97,16 +97,16 @@ namespace Nas.BaiduPan
         public async Task<BaiduPanApi.UploadResponse> UploadFileAsync(string localFilePath, string remotePath)
         {
             var fileInfo = new FileInfo(localFilePath);
-            
+
             if (fileInfo.Length > 4 * 1024 * 1024)
             {
                 return await _api.UploadLargeFileAsync(localFilePath, remotePath);
             }
-            
+
             return await _api.UploadFileAsync(localFilePath, remotePath);
         }
 
-        public async Task<BaiduPanApi.UploadResponse> UploadLargeFileAsync(string localFilePath, string remotePath, 
+        public async Task<BaiduPanApi.UploadResponse> UploadLargeFileAsync(string localFilePath, string remotePath,
             int chunkSize = 4 * 1024 * 1024)
         {
             return await _api.UploadLargeFileAsync(localFilePath, remotePath, chunkSize);
@@ -126,16 +126,16 @@ namespace Nas.BaiduPan
             Action<string, double>? progressCallback = null, CancellationToken cancellationToken = default)
         {
             var files = await ListFilesAsync(remoteFolderPath);
-            
+
             foreach (var file in files)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var fullRemotePath = file.Path;
-                var relativePath = fullRemotePath.StartsWith(remoteFolderPath) 
-                    ? fullRemotePath.Substring(remoteFolderPath.Length).TrimStart('/') 
+                var relativePath = fullRemotePath.StartsWith(remoteFolderPath)
+                    ? fullRemotePath.Substring(remoteFolderPath.Length).TrimStart('/')
                     : file.ServerFilename;
-                
+
                 var localPath = Path.Combine(localSavePath, relativePath);
 
                 if (file.IsDir == 1)

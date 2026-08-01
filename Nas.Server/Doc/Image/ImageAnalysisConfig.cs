@@ -1,4 +1,4 @@
-﻿namespace Com.Scm.Nas.Image
+﻿namespace Com.Scm.Nas.Doc.Image
 {
     /// <summary>
     /// 图片分析配置

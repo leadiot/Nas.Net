@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Com.Scm.Nas.Download.Dvo
+namespace Com.Scm.Nas.App.Download.Dvo
 {
     /// <summary>
     /// 添加下载任务请求

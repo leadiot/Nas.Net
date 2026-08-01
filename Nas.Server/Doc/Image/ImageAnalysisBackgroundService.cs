@@ -1,12 +1,13 @@
 using Com.Scm.Config;
 using Com.Scm.Enums;
+using Com.Scm.Nas.Image;
 using Com.Scm.Utils;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SqlSugar;
 using System.Threading.Channels;
 
-namespace Com.Scm.Nas.Image
+namespace Com.Scm.Nas.Doc.Image
 {
     /// <summary>
     /// 图片分析后台服务

@@ -3,7 +3,7 @@ using Com.Scm.Nas.Download.Strategy;
 using Com.Scm.Utils;
 using System.Collections.Concurrent;
 
-namespace Com.Scm.Nas.Download
+namespace Com.Scm.Nas.App.Download
 {
     /// <summary>
     /// 下载管理器

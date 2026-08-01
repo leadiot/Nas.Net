@@ -1,6 +1,6 @@
 ﻿using Com.Scm.Nas.App.Download;
 
-namespace Com.Scm.Nas.Download.Dvo
+namespace Com.Scm.Nas.App.Download.Dvo
 {
     /// <summary>
     /// 下载任务列表响应

@@ -1,14 +1,13 @@
 using Com.Scm.Config;
 using Com.Scm.Dsa;
 using Com.Scm.Enums;
-using Com.Scm.Nas.App.Download;
-using Com.Scm.Nas.Download.Dvo;
+using Com.Scm.Nas.App.Download.Dvo;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Com.Scm.Nas.Download
+namespace Com.Scm.Nas.App.Download
 {
     /// <summary>
     /// 下载任务对外服务层

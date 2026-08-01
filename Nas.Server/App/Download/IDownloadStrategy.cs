@@ -1,4 +1,4 @@
-namespace Com.Scm.Nas.Download
+namespace Com.Scm.Nas.App.Download
 {
     /// <summary>
     /// 下载策略接口，每种协议对应一个实现

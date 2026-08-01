@@ -1,6 +1,6 @@
 using Com.Scm.Enums;
 
-namespace Com.Scm.Nas.Download
+namespace Com.Scm.Nas.App.Download
 {
     /// <summary>
     /// 下载任务内部运行时模型

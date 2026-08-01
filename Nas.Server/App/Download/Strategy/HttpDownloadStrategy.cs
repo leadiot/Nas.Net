@@ -1,4 +1,6 @@
-namespace Com.Scm.Nas.Download.Strategy
+using Com.Scm.Nas.App.Download;
+
+namespace Com.Scm.Nas.App.Download.Strategy
 {
     /// <summary>
     /// HTTP/HTTPS 多线程分片下载策略

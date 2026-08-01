@@ -1,4 +1,6 @@
-namespace Com.Scm.Nas.Download.Strategy
+using Com.Scm.Nas.App.Download;
+
+namespace Com.Scm.Nas.App.Download.Strategy
 {
     /// <summary>
     /// 本地文件路径复制策略（file:// 或绝对路径）

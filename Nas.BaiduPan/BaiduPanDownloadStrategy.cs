@@ -1,5 +1,5 @@
 using Com.Scm.Nas;
-using Com.Scm.Nas.Download;
+using Com.Scm.Nas.App.Download;
 
 namespace Nas.BaiduPan
 {

@@ -1,6 +1,7 @@
+using Com.Scm.Nas.App.Download;
 using System.Net;
 
-namespace Com.Scm.Nas.Download.Strategy
+namespace Com.Scm.Nas.App.Download.Strategy
 {
     /// <summary>
     /// FTP 下载策略

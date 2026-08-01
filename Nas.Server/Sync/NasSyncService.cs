@@ -4,6 +4,7 @@ using Com.Scm.Enums;
 using Com.Scm.Filters;
 using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
+using Com.Scm.Nas.Doc.Image;
 using Com.Scm.Nas.Image;
 using Com.Scm.Nas.Log;
 using Com.Scm.Nas.Res;

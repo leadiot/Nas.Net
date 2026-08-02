@@ -6,7 +6,6 @@ using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
 using Com.Scm.Nas.Doc.Image;
 using Com.Scm.Nas.Doc.ImageAnalysis;
-using Com.Scm.Nas.Image;
 using Com.Scm.Nas.Log;
 using Com.Scm.Nas.Res;
 using Com.Scm.Nas.Sync.Dvo;
@@ -808,7 +807,9 @@ namespace Com.Scm.Nas.Sync
             //await _MessageService.SendMessage(token.user_id, message);
 
             // 执行图像文件分析
-            _ = TryAnalyzeImageAsync(token, docDao);
+            IncreaseImageDateAsync(NasImageDateEnum.CreateDate);
+            IncreaseImageDateAsync(NasImageDateEnum.ChangeDate);
+            TryAnalyzeImageAsync(token, docDao);
 
             return true;
         }
@@ -1456,7 +1457,8 @@ namespace Com.Scm.Nas.Sync
 
             AddLogFileByDto(token, dto, docDao.id, parentDao.id, parentList);
 
-            _ = TryAnalyzeImageAsync(token, docDao);
+            IncreaseImageDateAsync(NasImageDateEnum.ChangeDate);
+            TryAnalyzeImageAsync(token, docDao);
 
             LogUtils.Info(TAG_CHANGE_FILE, "文档更新完成", dto.path);
             result.SetSuccess(docDao.id, docDao.ver);
@@ -2018,8 +2020,28 @@ namespace Com.Scm.Nas.Sync
         {
             if (dao.kind == ScmFileKindEnum.Image)
             {
-                _ = TryAnalyzeImageAsync(token, dao);
+                TryAnalyzeImageAsync(token, dao);
             }
+        }
+
+        private void IncreaseImageDateAsync(NasImageDateEnum type)
+        {
+            var date = DateTime.Now.ToString("yyyy-MM");
+            var qty = _SqlClient.Updateable<NasDocImageDateDao>()
+                .SetColumns(a => a.qty == a.qty + 1)
+                .Where(a => a.type == type && a.date == date)
+                .ExecuteCommand();
+            if (qty > 0)
+            {
+                return;
+            }
+
+            var dao = new NasDocImageDateDao();
+            dao.type = type;
+            dao.date = date;
+            dao.qty = 1;
+            dao.PrepareCreate(ScmEnv.DEFAULT_ID);
+            _SqlClient.Insert(dao);
         }
 
         /// <summary>
@@ -2027,7 +2049,7 @@ namespace Com.Scm.Nas.Sync
         /// </summary>
         /// <param name="token">终端信息</param>
         /// <param name="dao">同步数据</param>
-        private async Task TryAnalyzeImageAsync(ScmUrTerminalDao token, SyncResFileDao dao)
+        private async void TryAnalyzeImageAsync(ScmUrTerminalDao token, SyncResFileDao dao)
         {
             try
             {

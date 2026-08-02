@@ -73,22 +73,22 @@
             return a;
         }
 
-        public static NasImageRatioEnums GetAspectRatioEnum(int width, int height)
+        public static NasImageRatioEnum GetAspectRatioEnum(int width, int height)
         {
             if (width <= 0 || height <= 0)
             {
-                return NasImageRatioEnums.None;
+                return NasImageRatioEnum.None;
             }
 
             var ratio = (double)width / height;
             return ratio switch
             {
-                > 3.0 => NasImageRatioEnums.OverWidth,
-                > 1.5 and <= 3.0 => NasImageRatioEnums.NormalWidth,
-                > 0.66 and <= 1.5 => NasImageRatioEnums.Squared,
-                > 0.33 and <= 0.66 => NasImageRatioEnums.NormalHeight,
-                < 0.33 => NasImageRatioEnums.OverHeight,
-                _ => NasImageRatioEnums.Other,
+                > 3.0 => NasImageRatioEnum.OverWidth,
+                > 1.5 and <= 3.0 => NasImageRatioEnum.NormalWidth,
+                > 0.66 and <= 1.5 => NasImageRatioEnum.Squared,
+                > 0.33 and <= 0.66 => NasImageRatioEnum.NormalHeight,
+                < 0.33 => NasImageRatioEnum.OverHeight,
+                _ => NasImageRatioEnum.Other,
             };
         }
     }

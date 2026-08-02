@@ -1,6 +1,6 @@
 ﻿namespace Com.Scm.Nas
 {
-    public enum NasImageRatioEnums
+    public enum NasImageRatioEnum
     {
         None = 0,
         /// <summary>
@@ -27,5 +27,39 @@
         /// 其它
         /// </summary>
         Other = 6,
+    }
+
+    public enum NasImageSizeEnum
+    {
+        None = 0,
+        /// <summary>
+        /// 小图
+        /// </summary>
+        Small = 1,
+        /// <summary>
+        /// 中图
+        /// </summary>
+        Medium = 2,
+        /// <summary>
+        /// 大图
+        /// </summary>
+        Large = 3,
+    }
+
+    public enum NasImageDateEnum
+    {
+        None = 0,
+        /// <summary>
+        /// 拍摄日期
+        /// </summary>
+        ShootDate = 1,
+        /// <summary>
+        /// 上传日期
+        /// </summary>
+        CreateDate = 2,
+        /// <summary>
+        /// 修改日期
+        /// </summary>
+        ChangeDate = 3,
     }
 }

@@ -2,6 +2,8 @@ using Com.Scm.Config;
 using Com.Scm.Enums;
 using Com.Scm.Nas.Color;
 using Com.Scm.Nas.Config;
+using Com.Scm.Nas.Doc.Image;
+using Com.Scm.Nas.Exif;
 using Com.Scm.Nas.Face;
 using Com.Scm.Nas.Geo;
 using Com.Scm.Nas.Image;
@@ -139,66 +141,34 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                     thumbnailSize: _thumbConfig?.ThumbSize ?? 160,
                     fitWidth: _thumbConfig?.FitWidth ?? false);
 
+                // 1. 保存图片基础信息（格式、宽高和宽高比）
                 imageDao.format = ext;
+
+                // 保存图片宽高信息
                 imageDao.width = result.Width;
                 imageDao.height = result.Height;
-                imageDao.face_count = result.Faces?.Count ?? 0;
-                imageDao.color_count = result.Colors?.Count ?? 0;
 
                 // 计算宽高比并保存
                 var ratio = NasUtils.GetAspectRatio(result.Width, result.Height);
                 imageDao.ratio = ratio.ToString();
 
-                // 若 EXIF 中含有 GPS 坐标，调用 GeocoderService 进行逆地址解析补充结构化地址
-                var exif = result.Exif;
-                if (exif != null)
+                // 2. 若 EXIF 中含有 GPS 坐标，调用 GeocoderService 进行逆地址解析补充结构化地址
+                if (result.Exif != null)
                 {
-                    imageDao.exif_json = exif.ToJsonString();
-
-                    if (TextUtils.IsDateTime(exif.DateTimeOriginal))
-                    {
-                        var time = Convert.ToDateTime(exif.DateTimeOriginal);
-                        imageDao.shoot_time = TimeUtils.GetUnixTime(time);
-                    }
-
-                    if (_geocoder != null)
-                    {
-                        var gps = exif.Gps;
-                        if (gps != null && gps.Latitude.HasValue && gps.Longitude.HasValue)
-                        {
-                            try
-                            {
-                                gps = await _geocoder.GetLocationFromGpsAsync(
-                                    gps.Latitude.Value,
-                                    gps.Longitude.Value,
-                                    cancellationToken);
-
-                                exif.Gps = gps;
-                                imageDao.lat = gps.Latitude ?? 0;
-                                imageDao.lng = gps.Longitude ?? 0;
-                                imageDao.country = gps.Country;
-                                imageDao.province = gps.Province;
-                                imageDao.city = gps.City;
-                                imageDao.address = gps.Address;
-                                imageDao.location = exif.Gps.Location;
-                            }
-                            catch (Exception geoEx)
-                            {
-                                LogUtils.Debug("ImageAnalysis", $"逆地址解析失败: {geoEx.Message}");
-                            }
-                        }
-                    }
+                    await SaveExifAsync(imageDao, result.Exif, cancellationToken);
                 }
 
                 // 3. 保存颜色分析结果
                 if (result.Colors != null && result.Colors.Count > 0)
                 {
+                    imageDao.color_count = result.Colors.Count;
                     await SaveColorsAsync(imageDao.id, result.Colors);
                 }
 
                 // 4. 保存人脸识别结果
                 if (result.Faces != null && result.Faces.Count > 0)
                 {
+                    imageDao.face_count = result.Faces.Count;
                     await SaveFacesAsync(imageDao.id, result.Faces, result.FaceFeatures, imagePath);
                 }
 
@@ -428,6 +398,87 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
             await _SqlClient.Insertable(newGroup).ExecuteCommandAsync();
 
             return newGroup;
+        }
+
+        /// <summary>
+        /// 保存EXIF信息并进行逆地址解析
+        /// </summary>
+        /// <param name="imageDao"></param>
+        /// <param name="exif"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        private async Task SaveExifAsync(NasDocImageDao imageDao, ExifData exif, CancellationToken cancellationToken = default)
+        {
+            imageDao.exif_json = exif.ToJsonString();
+
+            if (TextUtils.IsDateTime(exif.DateTimeOriginal))
+            {
+                var time = Convert.ToDateTime(exif.DateTimeOriginal);
+                imageDao.shoot_time = TimeUtils.GetUnixTime(time);
+                await FindOrCreateShootDateAsync(time);
+            }
+
+            if (_geocoder == null)
+            {
+                return;
+            }
+
+            var gps = exif.Gps;
+            if (gps == null || !gps.Latitude.HasValue || !gps.Longitude.HasValue)
+            {
+                return;
+            }
+
+            try
+            {
+                gps = await _geocoder.GetLocationFromGpsAsync(
+                    gps.Latitude.Value,
+                    gps.Longitude.Value,
+                    cancellationToken);
+
+                exif.Gps = gps;
+                imageDao.lat = gps.Latitude ?? 0;
+                imageDao.lng = gps.Longitude ?? 0;
+                imageDao.country = gps.Country;
+                imageDao.province = gps.Province;
+                imageDao.city = gps.City;
+                imageDao.address = gps.Address;
+                imageDao.location = exif.Gps.Location;
+            }
+            catch (Exception geoEx)
+            {
+                LogUtils.Debug("ImageAnalysis", $"逆地址解析失败: {geoEx.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 查找或创建拍摄日期记录
+        /// </summary>
+        /// <param name="shootTime"></param>
+        /// <returns></returns>
+        private async Task<NasDocImageDateDao> FindOrCreateShootDateAsync(DateTime shootTime)
+        {
+            var date = shootTime.ToString("yyyy-MM");
+
+            var dao = await _SqlClient.Queryable<NasDocImageDateDao>()
+                .Where(a => a.date == date && a.row_status == ScmRowStatusEnum.Enabled)
+                .FirstAsync();
+
+            if (dao == null)
+            {
+                dao = new NasDocImageDateDao();
+                dao.date = date;
+                dao.qty = 1;
+                dao.PrepareCreate(ScmEnv.DEFAULT_ID);
+                await _SqlClient.Insertable(dao).ExecuteCommandAsync();
+                return dao;
+            }
+
+            dao.qty += 1;
+            dao.PrepareUpdate(ScmEnv.DEFAULT_ID);
+            await _SqlClient.Updateable(dao).ExecuteCommandAsync();
+
+            return dao;
         }
 
         /// <summary>

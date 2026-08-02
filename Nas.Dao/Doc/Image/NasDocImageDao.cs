@@ -37,6 +37,11 @@ namespace Com.Scm.Nas.Image
         public long size { get; set; }
 
         /// <summary>
+        /// 文件格式（jpg、png、gif等）
+        /// </summary>
+        public string format { get; set; }
+
+        /// <summary>
         /// 图片宽度
         /// </summary>
         public int width { get; set; }
@@ -47,14 +52,21 @@ namespace Com.Scm.Nas.Image
         public int height { get; set; }
 
         /// <summary>
-        /// 
+        /// 缩放比例X
         /// </summary>
-        public float lng { get; set; }
+        [StringLength(16)]
+        [SugarColumn(Length = 16)]
+        public string ratio { get; set; }
 
         /// <summary>
         /// 
         /// </summary>
-        public float lat { get; set; }
+        public double lng { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public double lat { get; set; }
 
         /// <summary>
         /// 国家
@@ -134,5 +146,25 @@ namespace Com.Scm.Nas.Image
         [StringLength(1024)]
         [SugarColumn(Length = 1024, IsNullable = true)]
         public string error_message { get; set; }
+
+        public override void PrepareCreate(long userId)
+        {
+            base.PrepareCreate(userId);
+
+            if (string.IsNullOrEmpty(this.ratio))
+            {
+                this.ratio = "";
+            }
+        }
+
+        public override void PrepareUpdate(long userId)
+        {
+            base.PrepareUpdate(userId);
+
+            if (string.IsNullOrEmpty(this.ratio))
+            {
+                this.ratio = "";
+            }
+        }
     }
 }

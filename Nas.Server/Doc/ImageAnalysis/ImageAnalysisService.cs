@@ -94,33 +94,33 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                 return;
             }
 
-            var existing = await _SqlClient.Queryable<NasDocImageDao>()
+            var imageDao = await _SqlClient.Queryable<NasDocImageDao>()
                 .Where(a => a.res_id == resId)
                 .FirstAsync();
 
-            if (existing != null && existing.handle == ScmHandleEnum.Done)
+            if (imageDao != null && imageDao.handle == ScmHandleEnum.Done)
             {
                 LogUtils.Debug("ImageAnalysis", $"图片已分析过，跳过: {imagePath}");
                 return;
             }
 
-            if (existing == null)
+            if (imageDao == null)
             {
-                existing = new NasDocImageDao
+                imageDao = new NasDocImageDao
                 {
                     res_id = resId,
                     path = imagePath,
                     name = Path.GetFileName(imagePath),
                 };
-                existing.PrepareCreate(ScmEnv.DEFAULT_ID);
-                await _SqlClient.Insertable(existing).ExecuteCommandAsync();
+                imageDao.PrepareCreate(ScmEnv.DEFAULT_ID);
+                await _SqlClient.Insertable(imageDao).ExecuteCommandAsync();
             }
             else
             {
-                existing.handle = ScmHandleEnum.Doing;
-                existing.error_message = null;
-                existing.PrepareUpdate(ScmEnv.DEFAULT_ID);
-                await _SqlClient.Updateable(existing).ExecuteCommandAsync();
+                imageDao.handle = ScmHandleEnum.Doing;
+                imageDao.error_message = null;
+                imageDao.PrepareUpdate(ScmEnv.DEFAULT_ID);
+                await _SqlClient.Updateable(imageDao).ExecuteCommandAsync();
             }
 
             try
@@ -129,57 +129,86 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
 
                 // 图片分析（缩略图 → 主色彩 → EXIF → 人脸识别），只加载一次图片
                 var thumbPath = _thumbConfig != null
-                    ? Path.Combine(_thumbConfig.ThumbPath, $"{existing.res_id}.png")
+                    ? Path.Combine(_thumbConfig.ThumbPath, $"{imageDao.res_id}.png")
                     : null;
 
                 var result = await _analyzer.Value.AnalyzeImageAsync(
                     imagePath,
                     extractFeatures: true,
                     thumbnailPath: thumbPath,
-                    thumbnailSize: _thumbConfig?.ThumbSize ?? 160);
+                    thumbnailSize: _thumbConfig?.ThumbSize ?? 160,
+                    fitWidth: _thumbConfig?.FitWidth ?? false);
+
+                imageDao.format = ext;
+                imageDao.width = result.Width;
+                imageDao.height = result.Height;
+                imageDao.face_count = result.Faces?.Count ?? 0;
+                imageDao.color_count = result.Colors?.Count ?? 0;
+
+                // 计算宽高比并保存
+                var ratio = NasUtils.GetAspectRatio(result.Width, result.Height);
+                imageDao.ratio = ratio.ToString();
 
                 // 若 EXIF 中含有 GPS 坐标，调用 GeocoderService 进行逆地址解析补充结构化地址
-                if (_geocoder != null && result.Exif?.Gps != null
-                    && result.Exif.Gps.Latitude.HasValue && result.Exif.Gps.Longitude.HasValue)
+                var exif = result.Exif;
+                if (exif != null)
                 {
-                    try
+                    imageDao.exif_json = exif.ToJsonString();
+
+                    if (TextUtils.IsDateTime(exif.DateTimeOriginal))
                     {
-                        result.Exif.Gps = await _geocoder.GetLocationFromGpsAsync(
-                            result.Exif.Gps.Latitude.Value,
-                            result.Exif.Gps.Longitude.Value,
-                            cancellationToken);
+                        var time = Convert.ToDateTime(exif.DateTimeOriginal);
+                        imageDao.shoot_time = TimeUtils.GetUnixTime(time);
                     }
-                    catch (Exception geoEx)
+
+                    if (_geocoder != null)
                     {
-                        LogUtils.Debug("ImageAnalysis", $"逆地址解析失败: {geoEx.Message}");
+                        var gps = exif.Gps;
+                        if (gps != null && gps.Latitude.HasValue && gps.Longitude.HasValue)
+                        {
+                            try
+                            {
+                                gps = await _geocoder.GetLocationFromGpsAsync(
+                                    gps.Latitude.Value,
+                                    gps.Longitude.Value,
+                                    cancellationToken);
+
+                                exif.Gps = gps;
+                                imageDao.lat = gps.Latitude ?? 0;
+                                imageDao.lng = gps.Longitude ?? 0;
+                                imageDao.country = gps.Country;
+                                imageDao.province = gps.Province;
+                                imageDao.city = gps.City;
+                                imageDao.address = gps.Address;
+                                imageDao.location = exif.Gps.Location;
+                            }
+                            catch (Exception geoEx)
+                            {
+                                LogUtils.Debug("ImageAnalysis", $"逆地址解析失败: {geoEx.Message}");
+                            }
+                        }
                     }
                 }
-
-                existing.width = result.Width;
-                existing.height = result.Height;
-                existing.face_count = result.Faces?.Count ?? 0;
-                existing.color_count = result.Colors?.Count ?? 0;
-                existing.exif_json = result.Exif?.ToJsonString();
 
                 // 3. 保存颜色分析结果
                 if (result.Colors != null && result.Colors.Count > 0)
                 {
-                    await SaveColorsAsync(existing.id, result.Colors);
+                    await SaveColorsAsync(imageDao.id, result.Colors);
                 }
 
                 // 4. 保存人脸识别结果
                 if (result.Faces != null && result.Faces.Count > 0)
                 {
-                    await SaveFacesAsync(existing.id, result.Faces, result.FaceFeatures, imagePath);
+                    await SaveFacesAsync(imageDao.id, result.Faces, result.FaceFeatures, imagePath);
                 }
 
-                existing.handle = ScmHandleEnum.Done;
-                existing.result = ScmResultEnum.Success;
-                existing.PrepareUpdate(ScmEnv.DEFAULT_ID);
-                await _SqlClient.Updateable(existing).ExecuteCommandAsync();
+                imageDao.handle = ScmHandleEnum.Done;
+                imageDao.result = ScmResultEnum.Success;
+                imageDao.PrepareUpdate(ScmEnv.DEFAULT_ID);
+                await _SqlClient.Updateable(imageDao).ExecuteCommandAsync();
 
                 LogUtils.Info("ImageAnalysis", $"图片分析完成：{Path.GetFileName(imagePath)}，" +
-                    $"颜色={existing.color_count}，人脸={existing.face_count}");
+                    $"颜色={imageDao.color_count}，人脸={imageDao.face_count}");
             }
             catch (OperationCanceledException)
             {
@@ -189,11 +218,11 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
             {
                 LogUtils.Error("ImageAnalysis", $"图片分析失败: {imagePath}", ex.Message);
 
-                existing.handle = ScmHandleEnum.Done;
-                existing.result = ScmResultEnum.Failure;
-                existing.error_message = ex.Message;
-                existing.PrepareUpdate(ScmEnv.DEFAULT_ID);
-                await _SqlClient.Updateable(existing).ExecuteCommandAsync();
+                imageDao.handle = ScmHandleEnum.Done;
+                imageDao.result = ScmResultEnum.Failure;
+                imageDao.error_message = ex.Message;
+                imageDao.PrepareUpdate(ScmEnv.DEFAULT_ID);
+                await _SqlClient.Updateable(imageDao).ExecuteCommandAsync();
             }
         }
 
@@ -339,7 +368,7 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                 await _SqlClient.Insertable(faceDaos).ExecuteCommandAsync();
             }
 
-            foreach(var faceDao in faceDaos)
+            foreach (var faceDao in faceDaos)
             {
                 if (faceDao.feature_vector == null) continue;
 

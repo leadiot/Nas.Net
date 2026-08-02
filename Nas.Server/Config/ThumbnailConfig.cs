@@ -9,12 +9,17 @@ namespace Com.Scm.Nas.Config
         /// <summary>
         /// 缩略图最大尺寸（宽或高不超过此值），按比例缩放
         /// </summary>
-        public int ThumbSize = 200;
+        public int ThumbSize { get; set; } = 200;
 
         /// <summary>
         /// 缩略图存储路径（相对于数据目录）
         /// </summary>
-        public string ThumbPath;
+        public string ThumbPath { get; set; }
+
+        /// <summary>
+        /// 是否按宽度缩放（否则按高度缩放）
+        /// </summary>
+        public bool FitWidth { get; set; }
 
         public void Prepare(EnvConfig config)
         {

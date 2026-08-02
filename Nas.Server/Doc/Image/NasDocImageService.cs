@@ -34,9 +34,32 @@ namespace Com.Scm.Nas.Doc.Image
         /// <returns></returns>
         public async Task<ScmPageResultDto<NasDocImageDvo>> GetPagesAsync(SearchRequest request)
         {
+            var time = TextUtils.IsDate(request.start_date) ? Convert.ToDateTime(request.start_date) : DateTime.Now.AddDays(-30);
+            var startTime = TimeUtils.GetUnixTime(time.ToUniversalTime());
+
+            var endTime = 0L;
+            if (TextUtils.IsDate(request.end_date))
+            {
+                time = Convert.ToDateTime(request.end_date);
+                endTime = TimeUtils.GetUnixTime(time.ToUniversalTime());
+            }
+
+            var prop = request.prop?.ToLower();
+            var orderBy = request.order?.ToLower() == "asc" ? SqlSugar.OrderByType.Asc : SqlSugar.OrderByType.Desc;
+
             var result = await _thisRepository.AsQueryable()
+                .Where(a => a.create_time >= startTime)
+                .WhereIF(endTime > 0, a => a.create_time <= endTime)
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.name.Contains(request.key))
+                .WhereIF(request.formats != null && request.formats.Count > 0, a => request.formats.Contains(a.format))
+                .WhereIF(request.ratios != null && request.ratios.Count > 0, a => request.ratios.Contains(a.ratio))
+                .WhereIF(request.from_size > 0, a => a.size >= request.from_size)
+                .WhereIF(request.to_size > request.from_size, a => a.size <= request.to_size)
+                .OrderByIF(prop == "create_time", a => a.create_time, orderBy)
+                .OrderByIF(prop == "shoot_time", a => a.shoot_time, orderBy)
+                .OrderByIF(prop == "name", a => a.name, orderBy)
+                .OrderByIF(prop == "size", a => a.size, orderBy)
                 .Select<NasDocImageDvo>()
                 .ToPageAsyncV2(request.page, request.limit);
 

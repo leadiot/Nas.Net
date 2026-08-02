@@ -489,7 +489,8 @@ namespace Com.Scm.Nas
             string imagePath,
             bool extractFeatures = true,
             string thumbnailPath = null,
-            int thumbnailSize = 160)
+            int thumbnailSize = 160,
+            bool fitWidth = false)
         {
             var result = new ImageAnalysisResult { ImagePath = imagePath };
 
@@ -504,7 +505,7 @@ namespace Com.Scm.Nas
             {
                 try
                 {
-                    GenerateThumbnailInternal(image, thumbnailPath, thumbnailSize);
+                    GenerateThumbnailInternal(image, thumbnailPath, thumbnailSize, fitWidth);
                 }
                 catch
                 {
@@ -633,8 +634,9 @@ namespace Com.Scm.Nas
         /// <param name="imagePath">源图片文件路径</param>
         /// <param name="outputPath">缩略图输出文件路径</param>
         /// <param name="maxSize">最大尺寸（宽或高），默认 160</param>
+        /// <param name="fitWidth">是否按宽度缩放（否则按高度缩放）</param>
         /// <returns>是否生成成功</returns>
-        public bool GenerateThumbnail(string imagePath, string outputPath, int maxSize = 160)
+        public bool GenerateThumbnail(string imagePath, string outputPath, int maxSize = 160, bool fitWidth = false)
         {
             if (string.IsNullOrEmpty(imagePath) || !File.Exists(imagePath))
                 return false;
@@ -642,7 +644,7 @@ namespace Com.Scm.Nas
             try
             {
                 using var image = SixLabors.ImageSharp.Image.Load(imagePath);
-                return GenerateThumbnailInternal(image, outputPath, maxSize);
+                return GenerateThumbnailInternal(image, outputPath, maxSize, fitWidth);
             }
             catch
             {
@@ -658,14 +660,14 @@ namespace Com.Scm.Nas
         /// <param name="outputPath">缩略图输出文件路径</param>
         /// <param name="maxSize">最大尺寸（宽或高），默认 160</param>
         /// <returns>是否生成成功</returns>
-        public bool GenerateThumbnail(SixLabors.ImageSharp.Image image, string outputPath, int maxSize = 160)
+        public bool GenerateThumbnail(SixLabors.ImageSharp.Image image, string outputPath, int maxSize = 160, bool fitWidth = false)
         {
             if (image == null)
                 return false;
 
             try
             {
-                return GenerateThumbnailInternal(image, outputPath, maxSize);
+                return GenerateThumbnailInternal(image, outputPath, maxSize, fitWidth);
             }
             catch
             {
@@ -680,7 +682,7 @@ namespace Com.Scm.Nas
         /// <param name="outputPath">缩略图输出文件路径</param>
         /// <param name="maxSize">最大尺寸（宽或高），默认 160</param>
         /// <returns>是否生成成功</returns>
-        public async Task<bool> GenerateThumbnailAsync(string imagePath, string outputPath, int maxSize = 160)
+        public async Task<bool> GenerateThumbnailAsync(string imagePath, string outputPath, int maxSize = 160, bool fitWidth = false)
         {
             if (string.IsNullOrEmpty(imagePath) || !File.Exists(imagePath))
                 return false;
@@ -688,7 +690,7 @@ namespace Com.Scm.Nas
             try
             {
                 using var image = await SixLabors.ImageSharp.Image.LoadAsync(imagePath);
-                return GenerateThumbnailInternal(image, outputPath, maxSize);
+                return GenerateThumbnailInternal(image, outputPath, maxSize, fitWidth);
             }
             catch
             {
@@ -699,27 +701,30 @@ namespace Com.Scm.Nas
         /// <summary>
         /// 缩略图生成核心逻辑：按比例缩放，使最大边不超过 maxSize，保存为 PNG
         /// </summary>
-        private static bool GenerateThumbnailInternal(SixLabors.ImageSharp.Image image, string outputPath, int maxSize)
+        private static bool GenerateThumbnailInternal(SixLabors.ImageSharp.Image image, string outputPath, int maxSize, bool fitWidth)
         {
             int srcWidth = image.Width;
             int srcHeight = image.Height;
 
             if (srcWidth <= 0 || srcHeight <= 0)
                 return false;
-                
-            if (srcWidth <= maxSize && srcHeight <= maxSize){
+
+            if (srcWidth <= maxSize && srcHeight <= maxSize)
+            {
                 image.Save(outputPath, new PngEncoder());
                 return true;
             }
 
             // 计算缩放比例，使最大边不超过 maxSize
-            double ratio = Math.Min((double)maxSize / srcWidth, (double)maxSize / srcHeight);
+            double ratio = fitWidth ? (double)maxSize / srcWidth : Math.Min((double)maxSize / srcWidth, (double)maxSize / srcHeight);
 
             // 如果图片本身已经小于等于 maxSize，则不放大
             if (ratio >= 1.0)
+            {
                 ratio = 1.0;
+            }
 
-            int newWidth = (int)Math.Round(srcWidth * ratio);
+            int newWidth = fitWidth ? maxSize : (int)Math.Round(srcWidth * ratio);
             int newHeight = (int)Math.Round(srcHeight * ratio);
 
             // 确保至少 1 像素

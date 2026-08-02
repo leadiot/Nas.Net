@@ -127,26 +127,16 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                // 1. 生成缩略图
-                if (_thumbConfig != null)
-                {
-                    try
-                    {
-                        var thumbFilePath = Path.Combine(_thumbConfig.ThumbPath, $"{existing.res_id}.png");
-                        var thumbOk = _analyzer.Value.GenerateThumbnail(imagePath, thumbFilePath, _thumbConfig.ThumbSize);
-                        if (thumbOk)
-                        {
-                            existing.thumb_count = 1;
-                        }
-                    }
-                    catch (Exception thumbEx)
-                    {
-                        LogUtils.Debug("ImageAnalysis", $"缩略图生成失败: {thumbEx.Message}");
-                    }
-                }
+                // 图片分析（缩略图 → 主色彩 → EXIF → 人脸识别），只加载一次图片
+                var thumbPath = _thumbConfig != null
+                    ? Path.Combine(_thumbConfig.ThumbPath, $"{existing.res_id}.png")
+                    : null;
 
-                // 2. 图片分析（主色彩 → EXIF → 人脸识别）
-                var result = await _analyzer.Value.AnalyzeImageAsync(imagePath);
+                var result = await _analyzer.Value.AnalyzeImageAsync(
+                    imagePath,
+                    extractFeatures: true,
+                    thumbnailPath: thumbPath,
+                    thumbnailSize: _thumbConfig?.ThumbSize ?? 160);
 
                 // 若 EXIF 中含有 GPS 坐标，调用 GeocoderService 进行逆地址解析补充结构化地址
                 if (_geocoder != null && result.Exif?.Gps != null

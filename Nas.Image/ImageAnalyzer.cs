@@ -474,27 +474,43 @@ namespace Com.Scm.Nas
         }
 
         /// <summary>
-        /// 对图片进行综合分析，包含颜色分析、EXIF读取和人脸识别。
+        /// 对图片进行综合分析，包含缩略图生成、颜色分析、EXIF读取和人脸识别。
         /// </summary>
         /// <param name="imagePath">图片文件路径</param>
         /// <param name="extractFeatures">是否提取人脸特征向量（用于人脸分组/比对），默认 true</param>
+        /// <param name="thumbnailPath">缩略图输出路径，为 null 时不生成缩略图</param>
+        /// <param name="thumbnailSize">缩略图最大尺寸（宽或高），默认 160</param>
         /// <returns>图像分析结果，包含人脸、颜色和EXIF信息</returns>
         /// <remarks>
-        /// 此方法只从磁盘加载一次图像，然后分别传递给三个分析模块，以减少重复解码的开销。
-        /// 单个模块失败不会影响其他模块：
-        /// 如人脸识别未初始化或失败，Faces将返回空列表。
-        /// 如颜色分析失败，Colors将返回空列表。
-        /// 如EXIF读取失败，Exif将返回null。
+        /// 此方法只从磁盘加载一次图像，所有模块共享使用，避免重复解码。
+        /// 单个模块失败不会影响其他模块。
         /// </remarks>
-        public async Task<ImageAnalysisResult> AnalyzeImageAsync(string imagePath, bool extractFeatures = true)
+        public async Task<ImageAnalysisResult> AnalyzeImageAsync(
+            string imagePath,
+            bool extractFeatures = true,
+            string thumbnailPath = null,
+            int thumbnailSize = 160)
         {
             var result = new ImageAnalysisResult { ImagePath = imagePath };
 
-            // 只加载一次图像，三个模块共享使用
+            // 只加载一次图像，所有模块共享使用
             using var image = SixLabors.ImageSharp.Image.Load(imagePath);
 
             result.Width = image.Width;
             result.Height = image.Height;
+
+            // 缩略图生成：直接使用已加载的 image，无需二次 Load
+            if (!string.IsNullOrEmpty(thumbnailPath))
+            {
+                try
+                {
+                    GenerateThumbnailInternal(image, thumbnailPath, thumbnailSize);
+                }
+                catch
+                {
+                    // 缩略图失败不影响后续分析
+                }
+            }
 
             // 颜色分析：CloneAs<Rgba32> 后传入
             try

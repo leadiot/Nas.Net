@@ -119,9 +119,24 @@ namespace Com.Scm.Nas.Image
         public long shoot_time { get; set; }
 
         /// <summary>
+        /// 拍摄日期
+        /// </summary>
+        public long shoot_date { get; set; }
+
+        /// <summary>
         /// 分类ID（关联 nas_doc_image_cat 表）
         /// </summary>
         public long cat_id { get; set; }
+
+        /// <summary>
+        /// 修改日期
+        /// </summary>
+        public long change_date { get; set; }
+
+        /// <summary>
+        /// 创建日期
+        /// </summary>
+        public long create_date { get; set; }
 
         /// <summary>
         /// EXIF信息（JSON存储）

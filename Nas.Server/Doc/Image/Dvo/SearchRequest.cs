@@ -2,9 +2,9 @@
 {
     public class SearchRequest : ScmSearchPageRequest
     {
-        public const string SEARCH_CAT_SHOOT_DATE = "sd";
         public const string SEARCH_CAT_CREATE_DATE = "cd";
         public const string SEARCH_CAT_CHANGE_DATE = "md";
+        public const string SEARCH_CAT_SHOOT_DATE = "sd";
         public const string SEARCH_CAT_TAG = "tag";
         public const string SEARCH_CAT_ALL = "all";
 
@@ -12,6 +12,8 @@
         /// 过滤分类，支持shoot_date、create_date、change_date、tag
         /// </summary>
         public string cat { get; set; }
+
+        public long cat_id { get; set; }
 
         /// <summary>
         /// 起始文件大小，单位字节

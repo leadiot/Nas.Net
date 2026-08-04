@@ -52,12 +52,15 @@ namespace Com.Scm.Nas.Doc.Image
             var orderBy = request.order?.ToLower() == "asc" ? SqlSugar.OrderByType.Asc : SqlSugar.OrderByType.Desc;
 
             var result = await _SqlClient.Queryable<NasDocImageDao>()
-                .Where(a => a.create_time >= startTime)
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
-                .WhereIF(endTime > 0, a => a.create_time <= endTime)
+                .WhereIF(request.cat != SearchRequest.SEARCH_CAT_ALL, a => a.create_time >= startTime)
+                .WhereIF(request.cat != SearchRequest.SEARCH_CAT_ALL && endTime > 0, a => a.create_time <= endTime)
+                .WhereIF(request.cat == SearchRequest.SEARCH_CAT_CREATE_DATE, a => a.create_date == request.cat_id)
+                .WhereIF(request.cat == SearchRequest.SEARCH_CAT_CHANGE_DATE, a => a.change_date == request.cat_id)
+                .WhereIF(request.cat == SearchRequest.SEARCH_CAT_SHOOT_DATE, a => a.shoot_date == request.cat_id)
+                .WhereIF(request.ratios != null && request.ratios.Count > 0, a => request.ratios.Contains(a.ratio))
                 .WhereIF(request.from_size > 0, a => a.size >= request.from_size)
                 .WhereIF(request.to_size > request.from_size, a => a.size <= request.to_size)
-                .WhereIF(request.ratios != null && request.ratios.Count > 0, a => request.ratios.Contains(a.ratio))
                 .WhereIF(request.formats != null && request.formats.Count > 0, a => request.formats.Contains(a.format))
                 .WhereIF(request.colors != null && request.colors.Count > 0, a => SqlFunc.Subqueryable<NasDocImageColorDao>()
                     .Where(s => s.image_id == a.id && request.colors.Contains(s.hex)).Any())
@@ -183,12 +186,12 @@ namespace Com.Scm.Nas.Doc.Image
             catList.Add(new NasDocImageCatDvo() { id = 2, code = SearchRequest.SEARCH_CAT_CREATE_DATE, name = "上传日期", icon = "ms-upload", qty = createTimeList.Sum(a => a.qty), children = createTimeList });
 
             // 修改日期
-            var changeTimeList = await _SqlClient.Queryable<NasDocImageDateDao>()
-                .Where(a => a.type == NasImageDateEnum.ChangeDate && a.row_status == ScmRowStatusEnum.Enabled)
-                .OrderBy(a => a.date, OrderByType.Desc)
-                .Select(a => new NasDocImageCatDvo() { id = a.id, name = a.date, qty = a.qty, code = SearchRequest.SEARCH_CAT_CHANGE_DATE })
-                .ToListAsync();
-            catList.Add(new NasDocImageCatDvo() { id = 3, code = SearchRequest.SEARCH_CAT_CHANGE_DATE, name = "修改日期", icon = "ms-edit", qty = changeTimeList.Sum(a => a.qty), children = changeTimeList });
+            //var changeTimeList = await _SqlClient.Queryable<NasDocImageDateDao>()
+            //    .Where(a => a.type == NasImageDateEnum.ChangeDate && a.row_status == ScmRowStatusEnum.Enabled)
+            //    .OrderBy(a => a.date, OrderByType.Desc)
+            //    .Select(a => new NasDocImageCatDvo() { id = a.id, name = a.date, qty = a.qty, code = SearchRequest.SEARCH_CAT_CHANGE_DATE })
+            //    .ToListAsync();
+            //catList.Add(new NasDocImageCatDvo() { id = 3, code = SearchRequest.SEARCH_CAT_CHANGE_DATE, name = "修改日期", icon = "ms-edit", qty = changeTimeList.Sum(a => a.qty), children = changeTimeList });
 
             // 标签
             var tagList = await _SqlClient.Queryable<NasDocImageTagDao>()
@@ -197,7 +200,7 @@ namespace Com.Scm.Nas.Doc.Image
                 .Take(10)
                 .Select(a => new NasDocImageCatDvo { id = a.id, name = a.namec, qty = 0, code = SearchRequest.SEARCH_CAT_TAG })
                 .ToListAsync();
-            catList.Add(new NasDocImageCatDvo() { id = 4, code = SearchRequest.SEARCH_CAT_TAG, name = "标签", icon = "ms-label", qty = changeTimeList.Sum(a => a.qty), children = tagList });
+            catList.Add(new NasDocImageCatDvo() { id = 4, code = SearchRequest.SEARCH_CAT_TAG, name = "标签", icon = "ms-label", qty = tagList.Sum(a => a.qty), children = tagList });
 
             return catList;
         }

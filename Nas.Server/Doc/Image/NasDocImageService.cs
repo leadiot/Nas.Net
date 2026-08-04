@@ -3,6 +3,7 @@ using Com.Scm.Dvo;
 using Com.Scm.Enums;
 using Com.Scm.Exceptions;
 using Com.Scm.Nas.Doc.Image.Dvo;
+using Com.Scm.Nas.Doc.ImageDate;
 using Com.Scm.Nas.Image;
 using Com.Scm.Service;
 using Com.Scm.Utils;
@@ -14,6 +15,8 @@ namespace Com.Scm.Nas.Doc.Image
     [ApiExplorerSettings(GroupName = "v1")]
     public class NasDocImageService : ApiService
     {
+        private readonly NasDocImageDateHelper _dateHelper;
+
         /// <summary>
         /// 
         /// </summary>
@@ -23,6 +26,7 @@ namespace Com.Scm.Nas.Doc.Image
         {
             _SqlClient = sqlClient;
             _ResHolder = resHolder;
+            _dateHelper = new NasDocImageDateHelper(sqlClient);
         }
 
         /// <summary>
@@ -128,6 +132,29 @@ namespace Com.Scm.Nas.Doc.Image
                 .ToListAsync();
 
             return result;
+        }
+
+        /// <summary>
+        /// 拍摄月度统计：按拍摄月份分组展示照片数量，并返回照片总数
+        /// </summary>
+        /// <returns>月度分组列表（按月份倒序）及照片总数</returns>
+        /// <remarks>
+        /// 直接查询预聚合的月度统计表（nas_doc_image_date），该表在图片分析时实时维护，
+        /// 行数仅为月份数量级，避免每次全量扫描图片表。
+        /// </remarks>
+        public async Task<NasDocImageMonthResultDvo> GetMonthStatAsync()
+        {
+            var months = await _SqlClient.Queryable<NasDocImageDateDao>()
+                .Where(a => a.type == NasImageDateEnum.ShootDate && a.qty > 0 && a.row_status == ScmRowStatusEnum.Enabled)
+                .OrderBy(a => a.date, OrderByType.Desc)
+                .Select(a => new NasDocImageMonthDvo { month = a.date, qty = a.qty })
+                .ToListAsync();
+
+            return new NasDocImageMonthResultDvo
+            {
+                total = months.Sum(a => a.qty),
+                months = months
+            };
         }
 
         /// <summary>
@@ -237,17 +264,38 @@ namespace Com.Scm.Nas.Doc.Image
         }
 
         /// <summary>
-        /// 批量更新状态
+        /// 批量更新状态（启用/禁用时同步调整月度计数）
         /// </summary>
         /// <param name="param">逗号分隔</param>
         /// <returns></returns>
         public async Task<int> StatusAsync(ScmChangeStatusRequest param)
         {
-            return await UpdateStatus<NasDocImageDao>(_SqlClient, param.ids, param.status);
+            var idList = param.ids;
+
+            // 只取状态实际会变化的图片，避免重复调整
+            var images = await _SqlClient.Queryable<NasDocImageDao>()
+                .Where(a => idList.Contains(a.id) && a.row_status != param.status)
+                .ToListAsync();
+
+            var result = await UpdateStatus<NasDocImageDao>(_SqlClient, param.ids, param.status);
+
+            if (images.Count > 0)
+            {
+                if (param.status == ScmRowStatusEnum.Enabled)
+                {
+                    await _dateHelper.IncrementBatchAsync(images.Select(a => a.shoot_date));
+                }
+                else
+                {
+                    await _dateHelper.DecrementBatchAsync(images.Select(a => a.shoot_date));
+                }
+            }
+
+            return result;
         }
 
         /// <summary>
-        /// 批量删除记录
+        /// 批量删除记录（同步递减月度计数）
         /// </summary>
         /// <param name="ids">逗号分隔</param>
         /// <returns></returns>
@@ -259,7 +307,12 @@ namespace Com.Scm.Nas.Doc.Image
                 .Where(a => idList.Contains(a.id))
                 .ToListAsync();
 
-            return await DeleteRecord<NasDocImageDao>(_SqlClient, ids.ToListLong());
+            var result = await DeleteRecord<NasDocImageDao>(_SqlClient, idList);
+
+            // 递减被删除图片对应的拍摄月度计数
+            await _dateHelper.DecrementBatchAsync(daoList.Select(a => a.shoot_date));
+
+            return result;
         }
     }
 }

@@ -16,6 +16,18 @@
         bool TryEnqueue(ImageAnalysisTask task);
 
         /// <summary>
+        /// 重建日期统计
+        /// </summary>
+        /// <returns></returns>
+        Task RebuildDateAsync();
+
+        /// <summary>
+        /// 尝试重建日期统计（不阻塞，队列满时返回false）
+        /// </summary>
+        /// <returns></returns>
+        //bool TryRebuildDate();
+
+        /// <summary>
         /// 获取队列中待处理任务数量
         /// </summary>
         int QueuedCount { get; }

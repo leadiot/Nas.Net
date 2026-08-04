@@ -3,6 +3,7 @@ using Com.Scm.Enums;
 using Com.Scm.Nas.Color;
 using Com.Scm.Nas.Config;
 using Com.Scm.Nas.Doc.Image;
+using Com.Scm.Nas.Doc.ImageDate;
 using Com.Scm.Nas.Exif;
 using Com.Scm.Nas.Face;
 using Com.Scm.Nas.Geo;
@@ -10,6 +11,7 @@ using Com.Scm.Nas.Image;
 using Com.Scm.Service;
 using Com.Scm.Utils;
 using SqlSugar;
+using System.Text.RegularExpressions;
 
 namespace Com.Scm.Nas.Doc.ImageAnalysis
 {
@@ -29,6 +31,8 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
         /// 人脸相似度阈值，高于此值认为是同一个人
         /// </summary>
         private readonly float _similarityThreshold = 0.6f;
+
+        private NasDocImageDateHelper _DateHelper;
 
         public ImageAnalysisService(
             ISqlSugarClient sqlClient,
@@ -100,12 +104,6 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                 .Where(a => a.res_id == resId)
                 .FirstAsync();
 
-            if (imageDao != null && imageDao.handle == ScmHandleEnum.Done)
-            {
-                LogUtils.Debug("ImageAnalysis", $"图片已分析过，跳过: {imagePath}");
-                return;
-            }
-
             if (imageDao == null)
             {
                 imageDao = new NasDocImageDao
@@ -119,11 +117,24 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
             }
             else
             {
+                if (imageDao.handle == ScmHandleEnum.Done)
+                {
+                    LogUtils.Debug("ImageAnalysis", $"图片已分析过，跳过: {imagePath}");
+                    return;
+                }
+
                 imageDao.handle = ScmHandleEnum.Doing;
                 imageDao.error_message = null;
                 imageDao.PrepareUpdate(ScmEnv.DEFAULT_ID);
                 await _SqlClient.Updateable(imageDao).ExecuteCommandAsync();
             }
+
+            if (_DateHelper == null)
+            {
+                _DateHelper = new NasDocImageDateHelper(_SqlClient);
+            }
+            var createDate = _DateHelper.GetFileDate(imageDao.create_time);
+            imageDao.create_date = await _DateHelper.IncrementAsync(NasImageDateEnum.CreateDate, createDate);
 
             try
             {
@@ -411,11 +422,12 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
         {
             imageDao.exif_json = exif.ToJsonString();
 
-            if (TextUtils.IsDateTime(exif.DateTimeOriginal))
+            if (IsDateTime(exif.DateTimeOriginal))
             {
-                var time = Convert.ToDateTime(exif.DateTimeOriginal);
+                var time = ParseDateTime(exif.DateTimeOriginal);
                 imageDao.shoot_time = TimeUtils.GetUnixTime(time);
-                await FindOrCreateShootDateAsync(time);
+                var shootDate = _DateHelper.GetFileDate(time);
+                imageDao.shoot_date = await _DateHelper.IncrementAsync(NasImageDateEnum.ShootDate, shootDate);
             }
 
             if (_geocoder == null)
@@ -452,6 +464,29 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
         }
 
         /// <summary>
+        /// EXIF专用日期时间格式
+        /// </summary>
+        /// <param name="s"></param>
+        /// <returns></returns>
+        public static bool IsDateTime(string s)
+        {
+            if (s == null)
+            {
+                return false;
+            }
+
+            return Regex.IsMatch(s, "^\\d{4}[:]\\d{1,2}[:]\\d{1,2}\\s\\d{2}[-:]\\d{1,2}[-:]\\d{1,2}$");
+        }
+
+        public static DateTime ParseDateTime(string time)
+        {
+            var arr = time.Split(' ');
+
+            var date = arr[0].Replace(':', '-');
+            return DateTime.ParseExact(date + ' ' + arr[1], "yyyy-MM-dd HH:mm:ss", null);
+        }
+
+        /// <summary>
         /// 查找或创建拍摄日期记录
         /// </summary>
         /// <param name="shootTime"></param>
@@ -461,12 +496,13 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
             var date = shootTime.ToString("yyyy-MM");
 
             var dao = await _SqlClient.Queryable<NasDocImageDateDao>()
-                .Where(a => a.date == date && a.row_status == ScmRowStatusEnum.Enabled)
+                .Where(a => a.type == NasImageDateEnum.ShootDate && a.date == date && a.row_status == ScmRowStatusEnum.Enabled)
                 .FirstAsync();
 
             if (dao == null)
             {
                 dao = new NasDocImageDateDao();
+                dao.type = NasImageDateEnum.ShootDate;
                 dao.date = date;
                 dao.qty = 1;
                 dao.PrepareCreate(ScmEnv.DEFAULT_ID);
@@ -533,6 +569,106 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
             {
                 _analyzer.Value.Dispose();
             }
+        }
+
+        private bool _Rebuinding = false;
+        public async Task RebuildImageDateAsync()
+        {
+            if (_Rebuinding) return;
+
+            _Rebuinding = true;
+
+            try
+            {
+                await RebuildImageShootDateAsync();
+                await RebuildImageChangeDateAsync();
+                await RebuildImageCreateDateAsync();
+            }
+            finally
+            {
+                _Rebuinding = false;
+            }
+        }
+
+        private async Task RebuildImageChangeDateAsync()
+        {
+            var dateList = await _SqlClient.Queryable<NasDocImageDateDao>()
+                .Where(a => a.type == NasImageDateEnum.ChangeDate)
+                .ToListAsync();
+            foreach (var date in dateList)
+            {
+                date.qty = 0;
+            }
+
+            var dataList = await _SqlClient.Queryable<NasDocImageDao>()
+                .GroupBy(a => a.change_date)
+                .Select(a => new { a.change_date, qty = SqlFunc.AggregateCount(a.id) })
+                .ToListAsync();
+
+            foreach (var data in dataList)
+            {
+                var dao = dateList.Find(a => a.id == data.change_date);
+                if (dao != null)
+                {
+                    dao.qty = data.qty;
+                }
+            }
+
+            _SqlClient.Updateable(dateList).ExecuteCommand();
+        }
+
+        private async Task RebuildImageCreateDateAsync()
+        {
+            var dateList = await _SqlClient.Queryable<NasDocImageDateDao>()
+                .Where(a => a.type == NasImageDateEnum.CreateDate)
+                .ToListAsync();
+            foreach (var date in dateList)
+            {
+                date.qty = 0;
+            }
+
+            var dataList = await _SqlClient.Queryable<NasDocImageDao>()
+                .GroupBy(a => a.create_date)
+                .Select(a => new { a.create_date, qty = SqlFunc.AggregateCount(a.id) })
+                .ToListAsync();
+
+            foreach (var data in dataList)
+            {
+                var dao = dateList.Find(a => a.id == data.create_date);
+                if (dao != null)
+                {
+                    dao.qty = data.qty;
+                }
+            }
+
+            _SqlClient.Updateable(dateList).ExecuteCommand();
+        }
+
+        private async Task RebuildImageShootDateAsync()
+        {
+            var dateList = await _SqlClient.Queryable<NasDocImageDateDao>()
+                .Where(a => a.type == NasImageDateEnum.ShootDate)
+                .ToListAsync();
+            foreach (var date in dateList)
+            {
+                date.qty = 0;
+            }
+
+            var dataList = await _SqlClient.Queryable<NasDocImageDao>()
+                .GroupBy(a => a.shoot_date)
+                .Select(a => new { a.shoot_date, qty = SqlFunc.AggregateCount(a.id) })
+                .ToListAsync();
+
+            foreach (var data in dataList)
+            {
+                var dao = dateList.Find(a => a.id == data.shoot_date);
+                if (dao != null)
+                {
+                    dao.qty = data.qty;
+                }
+            }
+
+            _SqlClient.Updateable(dateList).ExecuteCommand();
         }
     }
 }

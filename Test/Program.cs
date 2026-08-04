@@ -1,5 +1,6 @@
 using Com.Scm.Nas.Geo;
 using Com.Scm.Nas.Geo.Tencent;
+using System.Text.RegularExpressions;
 
 namespace Test
 {
@@ -7,12 +8,25 @@ namespace Test
     {
         static void Main(string[] args)
         {
-            //var coder = new BaiduGeocoder("CCae7e2ca4c52a6972b29f07ca8cde9d");
-            //var coder = new AmapGeocoder("058f1c8cc248da835dc6439e1e20ee26");
-            var coder = new TencentGeocoder("3OGBZ-2XNC3-VQZ3J-RIDBN-TKH4O-P3BJX");
-            var service = new GeocoderService(coder);
-            var result = service.GetLocationFromGpsAsync(32.10719680777778, 118.82814025861111).Result;
-            Console.WriteLine(result.Location);
+            var time = "2026:08:04 15:30:22";
+            var isDate = IsDateTime(time);
+            Console.WriteLine(isDate);
+            //var date = Convert.ToDateTime(time);
+            //Console.WriteLine(date);
+            var date = ParseDateTime(time);
+            Console.WriteLine(date);
+        }
+
+        public static bool IsDateTime(string s)
+        {
+            return Regex.IsMatch(s, "^\\d{4}[:]\\d{1,2}[:]\\d{1,2}\\s\\d{2}[-:]\\d{1,2}[-:]\\d{1,2}$");
+        }
+
+        public static DateTime ParseDateTime(string time)
+        {
+            var arr = time.Split(' ');
+            var date = arr[0].Replace(':', '-');
+            return DateTime.ParseExact(date + ' ' + arr[1], "yyyy-MM-dd HH:mm:ss", null);
         }
     }
 }

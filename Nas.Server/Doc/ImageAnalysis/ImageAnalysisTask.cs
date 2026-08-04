@@ -18,6 +18,11 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
         public long ResId { get; set; }
 
         /// <summary>
+        /// 操作类型
+        /// </summary>
+        public NasOptEnums Opt { get; set; }
+
+        /// <summary>
         /// 创建时间
         /// </summary>
         public long CreateTime { get; set; } = TimeUtils.GetUnixTime();

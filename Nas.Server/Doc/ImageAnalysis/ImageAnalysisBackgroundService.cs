@@ -208,6 +208,20 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
             }
         }
 
+        public async Task RebuildDateAsync()
+        {
+            try
+            {
+                using var scope = _serviceProvider.CreateScope();
+                var analyzer = scope.ServiceProvider.GetRequiredService<ImageAnalysisService>();
+                await analyzer.RebuildImageDateAsync();
+            }
+            catch (Exception ex)
+            {
+                LogUtils.Error("ImageAnalysis", $"重建日期统计异常: {ex.Message}");
+            }
+        }
+
         /// <summary>
         /// 任务核心处理逻辑
         /// </summary>

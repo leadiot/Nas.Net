@@ -63,21 +63,13 @@
         public const string InitUrl = "/NasSync/Init";
 
         /// <summary>
-        /// 小文件下载
+        /// 文件预览
         /// </summary>
-        public const string DsUrl = "/Nas/Ds/";
+        public const string VsUrl = "/Nas/Vf/";
         /// <summary>
-        /// 大文件下载
+        /// 文件下载
         /// </summary>
-        public const string DlUrl = "/Nas/Dl/";
-        /// <summary>
-        /// 小文件预览
-        /// </summary>
-        public const string VsUrl = "/Nas/Vs/";
-        /// <summary>
-        /// 大文件预览
-        /// </summary>
-        public const string VlUrl = "/Nas/Vl/";
+        public const string DsUrl = "/Nas/Df/";
 
         /// <summary>
         /// 文件信息

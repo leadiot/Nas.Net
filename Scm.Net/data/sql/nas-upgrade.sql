@@ -17,7 +17,17 @@ CREATE INDEX [IDX_nas_res_file_dir_id_name] ON [nas_res_file] ([dir_id], [name])
 
 /*
  * Ver:3
- * Date: 2026-07-23
+ * Date: XXX
+ */
+
+/*
+ * Ver:4
+ * Date: XXX
+ */
+
+/*
+ * Ver:5
+ * Date: TODO
  */
 ALTER TABLE [nas_res_file] ADD COLUMN [label] varchar(256);
 UPDATE [nas_res_file] SET [label] = [name];

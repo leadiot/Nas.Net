@@ -9,7 +9,7 @@ namespace Com.Scm.Nas.Helper
     public class NasDbHelper : ScmDbHelper
     {
         private const string KEY = "Nas.Net";
-        private const int VER = 4;
+        private const int VER = 5;
         private const string DATE = "2026-07-31";
 
         public NasDbHelper()
@@ -37,17 +37,9 @@ namespace Com.Scm.Nas.Helper
         #region 数据库创建
         protected override void OnCreate(ScmVerDao verDao)
         {
-            InitDdl(verDao);
-            InitDml(verDao);
-        }
-        private void InitDdl(ScmVerDao verDao)
-        {
             // 表格处理
             CreateTable(Assembly.GetExecutingAssembly());
-        }
 
-        private void InitDml(ScmVerDao verDao)
-        {
             CreateApp(1000000000000002002, 10, 3, "nas.net", "私有云盘", "<p>Nas.Net是一款针对个人、家庭以及小团队的私有云存储软件，可以直接运行于已有的多种设备上，让您的老旧设备再次焕发新的机会。</p><img src=\"/images/loginbg.svg\" alt=\"logo\"/>");
 
             var roleId = 1000000000000001030L;

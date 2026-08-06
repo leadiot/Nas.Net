@@ -1,5 +1,6 @@
 ﻿using Com.Scm.Config;
 using Com.Scm.Dto;
+using Com.Scm.Enums;
 using Com.Scm.Exceptions;
 using Com.Scm.Filters;
 using Com.Scm.Http;
@@ -19,9 +20,8 @@ namespace Com.Scm.Controllers
 {
     /// <summary>
     /// Nas服务器相关文件服务
-    /// /Api/Nas/ds/id，小文件下载
-    /// /Api/Nas/dl/id，大文件下载
-    /// /Api/Nas/vs/id，文件查看
+    /// /Api/Nas/df/id，文件下载
+    /// /Api/Nas/vf/id，文件查看
     /// /Api/Nas/info，获取文件信息
     /// /Api/Nas/file，小文件上传
     /// /Api/Nas/chunk，分块上传
@@ -47,7 +47,7 @@ namespace Com.Scm.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet("info/{id}")]
-        public async Task<ScmFileDto> FileInfo(long id)
+        public async Task<ScmFileDto> FileInfoAsync(long id)
         {
             LogUtils.Debug("获取文件信息：" + id);
 
@@ -90,22 +90,24 @@ namespace Com.Scm.Controllers
 
         #region 文件查看
         /// <summary>
-        /// 查看文件
+        /// 文件预览（自动根据文件类型选择最佳响应方式）
+        /// 文本/代码文件：小文件直接返回UTF-8内容，大文件流式输出
+        /// 音视频/图片等：流式输出 + HTTP Range 支持（边下边播、进度拖拽）
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
         [NoJsonResult]
-        [HttpGet("vs/{id}")]
-        public async Task<IActionResult> ViewSmallFile(long id)
+        [HttpGet("vf/{id}")]
+        public async Task<IActionResult> ViewFileAsync(long id)
         {
-            LogUtils.Debug("文件查看：" + id);
+            LogUtils.Debug("文件预览：" + id);
 
             var docDao = await _SqlClient.Queryable<SyncResFileDao>()
-                .Where(a => a.id == id)
+                .Where(a => a.id == id && a.is_delete == ScmBoolEnum.False && a.row_status == ScmRowStatusEnum.Enabled)
                 .FirstAsync();
             if (docDao == null)
             {
-                return Empty;
+                throw new FileNotFoundException("文件不存在！");
             }
 
             var userDao = await _SqlClient.Queryable<UserDao>()
@@ -113,32 +115,27 @@ namespace Com.Scm.Controllers
                 .FirstAsync();
             if (userDao == null)
             {
-                return Empty;
+                throw new FileNotFoundException("文件不存在！");
             }
 
-            // 1. 定义文件存储的根路径
             var filePath = _EnvConfig.GetDataPath($"/Nas/{userDao.codes}" + docDao.path);
-
-            // 2. 校验文件是否存在
             if (!System.IO.File.Exists(filePath))
             {
-                return Empty;
+                throw new FileNotFoundException("文件不存在！");
             }
 
-            var fileInfo = new FileInfo(filePath);
-            if (fileInfo.Length >= NasEnv.MAX_CHUNK_SIZE)
+            // 文本/代码文件：较小时直接读取返回（确保UTF-8编码正确）
+            if (docDao.kind == ScmFileKindEnum.Text || docDao.kind == ScmFileKindEnum.Code)
             {
-                return Content("文件过大，无法预览！");
+                var fileInfo = new FileInfo(filePath);
+                if (fileInfo.Length <= NasEnv.MAX_CHUNK_SIZE)
+                {
+                    Response.Headers.Append("Content-Encoding", Encoding.UTF8.WebName);
+                    return Content(FileUtils.ReadText(filePath));
+                }
             }
 
-            if (docDao.kind == Enums.ScmFileKindEnum.Text || docDao.kind == Enums.ScmFileKindEnum.Code)
-            {
-                // 3. 关键：设置响应头（编码+不下载+预览）
-                Response.Headers.Append("Content-Encoding", Encoding.UTF8.WebName);
-
-                return Content(FileUtils.ReadText(filePath));
-            }
-
+            // 其他所有文件（音视频、图片、大文本等）：流式输出 + Range 支持
             var contentDisposition = new ContentDispositionHeaderValue("inline")
             {
                 FileName = docDao.name,
@@ -146,83 +143,26 @@ namespace Com.Scm.Controllers
             };
             Response.Headers[HeaderNames.ContentDisposition] = contentDisposition.ToString();
 
-            // 5. 获取文件的MIME类型
             var contentType = MimeTypes.GetMimeType(filePath);
-
-            return PhysicalFile(filePath, contentType);
+            return PhysicalFile(filePath, contentType, enableRangeProcessing: true);
         }
         #endregion
 
         #region 文件下载
         /// <summary>
-        /// 小文件下载
-        /// </summary>
-        /// <param name="path">要下载的文件名（含扩展名）</param>
-        /// <returns>文件流</returns>
-        [NoJsonResult]
-        [HttpGet("ds/{id}")]
-        public async Task<IActionResult> DownloadSmallFile(long id)
-        {
-            LogUtils.Debug("小文件下载：" + id);
-
-            var docDao = await _SqlClient.Queryable<SyncResFileDao>()
-                .Where(a => a.id == id)
-                .FirstAsync();
-            if (docDao == null)
-            {
-                return Empty;
-            }
-
-            var userDao = await _SqlClient.Queryable<UserDao>()
-                .Where(a => a.id == docDao.user_id)
-                .FirstAsync();
-            if (userDao == null)
-            {
-                return Empty;
-            }
-
-            // 1. 定义文件存储的根路径
-            var filePath = _EnvConfig.GetDataPath($"/Nas/{userDao.codes}" + docDao.path);
-
-            // 2. 校验文件是否存在
-            if (!System.IO.File.Exists(filePath))
-            {
-                return Empty;
-            }
-            var fileInfo = new FileInfo(filePath);
-            if (fileInfo.Length >= NasEnv.MAX_CHUNK_SIZE)
-            {
-                return Content("文件过大，无法下载！");
-            }
-
-            // 3. 获取文件的MIME类型
-            var contentType = HttpContentType.APPLICATION_OCTET_STREAM;
-
-            var contentDisposition = new ContentDispositionHeaderValue("attachment")
-            {
-                FileName = docDao.name,
-                FileNameStar = docDao.name
-            };
-            Response.Headers[HeaderNames.ContentDisposition] = contentDisposition.ToString();
-
-            // Response.Headers.Append("Content-Length", fileLength.ToString());
-            return PhysicalFile(filePath, contentType, docDao.name);
-
-        }
-
-        /// <summary>
-        /// 大文件下载，支持断点续传
+        /// 文件下载（支持断点续传）
+        /// 通过 HTTP Range + PhysicalFile 流式输出，任意大小文件均可安全下载
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
         [NoJsonResult]
-        [HttpGet("dl/{id}")]
-        public async Task<IActionResult> DownloadLargeFile(long id)
+        [HttpGet("df/{id}")]
+        public async Task<IActionResult> DownloadFileAsync(long id)
         {
-            LogUtils.Debug("大文件下载：" + id);
+            LogUtils.Debug("文件下载：" + id);
 
             var docDao = await _SqlClient.Queryable<SyncResFileDao>()
-                .Where(a => a.id == id)
+                .Where(a => a.id == id && a.is_delete == ScmBoolEnum.False && a.row_status == ScmRowStatusEnum.Enabled)
                 .FirstAsync();
             if (docDao == null)
             {
@@ -237,61 +177,14 @@ namespace Com.Scm.Controllers
                 return Empty;
             }
 
-            // 1. 定义文件存储的根路径
             var filePath = _EnvConfig.GetDataPath($"/Nas/{userDao.codes}" + docDao.path);
-
-            // 2. 校验文件是否存在
             if (!System.IO.File.Exists(filePath))
             {
                 return Empty;
             }
 
-            // 3. 获取文件的MIME类型
-            var contentType = HttpContentType.APPLICATION_OCTET_STREAM;
-
-            var fileInfo = new FileInfo(filePath);
-            var fileLength = fileInfo.Length;
-            var rangeHeader = Request.Headers.Range.ToString();
-
-            // 处理断点续传
-            if (!string.IsNullOrEmpty(rangeHeader))
-            {
-                var range = rangeHeader.Replace("bytes=", "").Split('-');
-                var start = long.Parse(range[0]);
-                var end = string.IsNullOrEmpty(range[1]) ? fileLength : long.Parse(range[1]);
-                if (end > fileLength)
-                {
-                    end = fileLength;
-                }
-                var length = end - start;
-
-                Response.StatusCode = StatusCodes.Status206PartialContent;
-                Response.Headers.Append("Content-Length", length.ToString());
-                Response.Headers.Append("Content-Range", $"bytes {start}-{end}/{fileLength}");
-                var contentDisposition = new ContentDispositionHeaderValue("attachment")
-                {
-                    FileName = docDao.name,
-                    FileNameStar = docDao.name
-                };
-                Response.Headers[HeaderNames.ContentDisposition] = contentDisposition.ToString();
-                //Response.Headers.Append("Content-Disposition", $"attachment; filename={docDao.name}");
-                Response.Headers.Append("Accept-Ranges", "bytes");
-
-                using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-                {
-                    using (var buffer = new BufferedStream(stream))
-                    {
-                        buffer.Seek(start, SeekOrigin.Begin);
-                        var bytes = new byte[length];
-                        await stream.ReadExactlyAsync(bytes, 0, (int)length);
-                        return File(bytes, contentType, docDao.name);
-                    }
-                }
-            }
-
-            // 正常下载
-            Response.Headers.Append("Content-Length", fileLength.ToString());
-            return PhysicalFile(filePath, contentType, docDao.name);
+            // attachment 触发浏览器下载，Range 支持断点续传
+            return PhysicalFile(filePath, HttpContentType.APPLICATION_OCTET_STREAM, docDao.name, enableRangeProcessing: true);
         }
         #endregion
 

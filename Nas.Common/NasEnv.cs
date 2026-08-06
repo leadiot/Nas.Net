@@ -62,12 +62,12 @@
         /// 文件预览
         /// Method:GET
         /// </summary>
-        public const string VsUrl = "/NasFile/Vf/";
+        public const string VfUrl = "/NasFile/Vf/";
         /// <summary>
         /// 文件下载
         /// Method:GET
         /// </summary>
-        public const string DsUrl = "/NasFile/Df/";
+        public const string DfUrl = "/NasFile/Df/";
 
         /// <summary>
         /// 文件信息

@@ -39,6 +39,14 @@ namespace Com.Scm.Nas.Res
         public string name { get; set; }
 
         /// <summary>
+        /// 展示名称
+        /// </summary>
+        [Required]
+        [StringLength(256)]
+        [SugarColumn(Length = 256)]
+        public string label { get; set; }
+
+        /// <summary>
         /// 路径
         /// </summary>
         [Required]
@@ -85,6 +93,11 @@ namespace Com.Scm.Nas.Res
         {
             base.PrepareCreate(userId);
 
+            if (string.IsNullOrEmpty(label))
+            {
+                label = name;
+            }
+
             p_delete = ScmBoolEnum.False;
             s_delete = ScmBoolEnum.False;
             is_delete = ScmBoolEnum.False;
@@ -101,6 +114,11 @@ namespace Com.Scm.Nas.Res
         public override void PrepareUpdate(long userId)
         {
             base.PrepareUpdate(userId);
+
+            if (string.IsNullOrEmpty(label))
+            {
+                label = name;
+            }
 
             ver += 1;
             update_time = TimeUtils.GetUnixTime();

@@ -35,6 +35,11 @@ namespace Com.Scm.Nas.Res.File.Dvo
         public string name { get; set; }
 
         /// <summary>
+        /// 展示名称
+        /// </summary>
+        public string label { get; set; }
+
+        /// <summary>
         /// 路径
         /// </summary>
         public string path { get; set; }

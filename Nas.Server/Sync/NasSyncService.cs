@@ -98,17 +98,17 @@ namespace Com.Scm.Nas.Sync
             }
 
             var dirList = new List<SyncResFileDao>();
-            var dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDevices, NasEnv.PathDevices, ScmFileKindEnum.Folder);
+            var dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDevices, "设备", NasEnv.PathDevices, ScmFileKindEnum.Folder);
             dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodePublic, NasEnv.PathPublic, ScmFileKindEnum.Folder);
+            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodePublic, "公开", NasEnv.PathPublic, ScmFileKindEnum.Folder);
             dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeSecret, NasEnv.PathSecret, ScmFileKindEnum.Folder);
+            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeSecret, "私密", NasEnv.PathSecret, ScmFileKindEnum.Folder);
             dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDownloads, NasEnv.PathDownloads, ScmFileKindEnum.Folder);
+            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDownloads, "下载", NasEnv.PathDownloads, ScmFileKindEnum.Folder);
             dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeApps, NasEnv.PathApps, ScmFileKindEnum.Folder);
+            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeApps, "应用", NasEnv.PathApps, ScmFileKindEnum.Folder);
             dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeTrash, NasEnv.PathTrash, ScmFileKindEnum.Folder);
+            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeTrash, "回收站", NasEnv.PathTrash, ScmFileKindEnum.Folder);
             dirList.Add(dao);
 
             return dirList;
@@ -1697,7 +1697,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="path"></param>
         /// <param name="kind"></param>
         /// <returns></returns>
-        private SyncResFileDao CreateSpecialDirDao(ScmUrTerminalDao token, string name, string path, ScmFileKindEnum kind)
+        private SyncResFileDao CreateSpecialDirDao(ScmUrTerminalDao token, string name, string label, string path, ScmFileKindEnum kind)
         {
             var dao = _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.path == path && a.user_id == token.user_id)
@@ -1710,6 +1710,7 @@ namespace Com.Scm.Nas.Sync
                 dao.type = ScmFileTypeEnum.Dir;
                 dao.kind = kind;
                 dao.name = name;
+                dao.label = label;
                 dao.path = path;
                 dao.dir_id = NasEnv.DEF_SERVER_DIR_ID;
                 dao.PrepareCreate(token.user_id);

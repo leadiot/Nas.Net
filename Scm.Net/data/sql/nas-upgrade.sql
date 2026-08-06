@@ -14,3 +14,10 @@ UPDATE [scm_sys_menu] SET [row_status] = 2 WHERE [id] = 2055889266013245440;
 
 CREATE INDEX [IDX_nas_res_file_path] ON [nas_res_file] ([path]);
 CREATE INDEX [IDX_nas_res_file_dir_id_name] ON [nas_res_file] ([dir_id], [name]);
+
+/*
+ * Ver:3
+ * Date: 2026-07-23
+ */
+ALTER TABLE [nas_res_file] ADD COLUMN [label] varchar(256);
+UPDATE [nas_res_file] SET [label] = [name];

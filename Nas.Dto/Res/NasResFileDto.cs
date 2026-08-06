@@ -30,6 +30,13 @@ namespace Com.Scm.Nas.Res
         public string name { get; set; }
 
         /// <summary>
+        /// 展示名称
+        /// </summary>
+        [Required]
+        [StringLength(256)]
+        public string label { get; set; }
+
+        /// <summary>
         /// 路径
         /// </summary>
         [StringLength(2048)]

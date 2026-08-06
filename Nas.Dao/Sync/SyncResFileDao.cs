@@ -45,6 +45,14 @@ namespace Com.Scm.Nas.Sync
         public string name { get; set; }
 
         /// <summary>
+        /// 展示名称
+        /// </summary>
+        [Required]
+        [StringLength(256)]
+        [SugarColumn(Length = 256)]
+        public string label { get; set; }
+
+        /// <summary>
         /// 路径
         /// </summary>
         [Required]

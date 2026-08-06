@@ -7,6 +7,8 @@ using Com.Scm.Request;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
+using MimeKit;
 using System.Security.Cryptography;
 
 namespace Com.Scm.Controllers
@@ -22,6 +24,81 @@ namespace Com.Scm.Controllers
         public ComputerController()
         {
         }
+
+        #region 文件详情
+        /// <summary>
+        /// 获取文件或目录的详细信息
+        /// </summary>
+        /// <param name="path">文件或目录路径</param>
+        /// <returns></returns>
+        [HttpGet("info")]
+        public FileDvo GetInfoAsync(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                Error("路径不能为空！");
+            }
+
+            path = GetNativePath(path);
+            if (Directory.Exists(path))
+            {
+                var dir = new DirectoryInfo(path);
+                var dvo = FromDir(dir);
+                dvo.size = CalcDirSize(dir);
+                return dvo;
+            }
+
+            if (System.IO.File.Exists(path))
+            {
+                var doc = new FileInfo(path);
+                var dvo = FromDoc(doc);
+                dvo.hash = CalcFileHash(path);
+                return dvo;
+            }
+
+            Error($"路径不存在：{path}");
+            return null;
+        }
+        #endregion
+
+        #region 文件查看
+        /// <summary>
+        /// 文件预览（自动根据文件类型选择最佳响应方式）
+        /// 文本/代码文件：小文件直接返回UTF-8内容，大文件流式输出
+        /// 音视频/图片等：流式输出 + HTTP Range 支持（边下边播、进度拖拽）
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [NoJsonResult]
+        [HttpGet("view")]
+        public async Task<IActionResult> ViewFileAsync(string path)
+        {
+            LogUtils.Debug("文件预览：" + path);
+
+            if (string.IsNullOrEmpty(path))
+            {
+                return Empty;
+            }
+
+            var filePath = GetNativePath(path);
+            var info = new FileInfo(filePath);
+            if (!info.Exists)
+            {
+                throw new FileNotFoundException("文件不存在！");
+            }
+
+            // 其他所有文件（音视频、图片、大文本等）：流式输出 + Range 支持
+            var contentDisposition = new ContentDispositionHeaderValue("inline")
+            {
+                FileName = info.Name,
+                FileNameStar = info.Name
+            };
+            Response.Headers[HeaderNames.ContentDisposition] = contentDisposition.ToString();
+
+            var contentType = MimeTypes.GetMimeType(filePath);
+            return PhysicalFile(filePath, contentType, enableRangeProcessing: true);
+        }
+        #endregion
 
         #region 文件列表
         /// <summary>
@@ -154,42 +231,6 @@ namespace Com.Scm.Controllers
             dvo.Items = fileList;
 
             return dvo;
-        }
-        #endregion
-
-        #region 文件详情
-        /// <summary>
-        /// 获取文件或目录的详细信息
-        /// </summary>
-        /// <param name="path">文件或目录路径</param>
-        /// <returns></returns>
-        [HttpGet("info")]
-        public FileDvo GetInfoAsync(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                Error("路径不能为空！");
-            }
-
-            path = GetNativePath(path);
-            if (Directory.Exists(path))
-            {
-                var dir = new DirectoryInfo(path);
-                var dvo = FromDir(dir);
-                dvo.size = CalcDirSize(dir);
-                return dvo;
-            }
-
-            if (System.IO.File.Exists(path))
-            {
-                var doc = new FileInfo(path);
-                var dvo = FromDoc(doc);
-                dvo.hash = CalcFileHash(path);
-                return dvo;
-            }
-
-            Error($"路径不存在：{path}");
-            return null;
         }
         #endregion
 

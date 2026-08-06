@@ -133,6 +133,9 @@
 		<Reference Include="Scm.Server.Dao">
 			<HintPath>..\..\Libs\net10.0\Scm.Server.Dao.dll</HintPath>
 		</Reference>
+		<Reference Include="Scm.Server.Dvo">
+			<HintPath>..\..\Libs\net10.0\Scm.Server.Dvo.dll</HintPath>
+		</Reference>
 		<Reference Include="Scm.Server.MQTT">
 		  <HintPath>..\..\Libs\net10.0\Scm.Server.MQTT.dll</HintPath>
 		</Reference>

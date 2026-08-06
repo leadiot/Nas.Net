@@ -30,12 +30,12 @@ namespace Com.Scm.Controllers
     /// </summary>
     [AllowAnonymous]
     [ApiExplorerSettings(GroupName = "Scm")]
-    public class NasController : ApiController
+    public class NasFileController : ApiController
     {
         private EnvConfig _EnvConfig;
         private ISqlSugarClient _SqlClient;
 
-        public NasController(EnvConfig envConfig, ISqlSugarClient sqlClient)
+        public NasFileController(EnvConfig envConfig, ISqlSugarClient sqlClient)
         {
             _EnvConfig = envConfig;
             _SqlClient = sqlClient;

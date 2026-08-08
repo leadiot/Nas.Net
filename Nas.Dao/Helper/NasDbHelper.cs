@@ -42,6 +42,16 @@ namespace Com.Scm.Nas.Helper
 
             CreateApp(1000000000000002002, 10, 3, "nas.net", "私有云盘", "<p>Nas.Net是一款针对个人、家庭以及小团队的私有云存储软件，可以直接运行于已有的多种设备上，让您的老旧设备再次焕发新的机会。</p><img src=\"/images/loginbg.svg\" alt=\"logo\"/>");
 
+            InitRoleAuth();
+
+            InitConfig();
+
+            var ddlFile = Path.Combine(_SqlDir, "nas-init.sql");
+            ExecuteSql(ddlFile, verDao.ver);
+        }
+
+        private void InitRoleAuth()
+        {
             var roleId = 1000000000000001030L;
             var roleAdminList = new List<RoleAuthDao>();
 
@@ -126,7 +136,10 @@ namespace Com.Scm.Nas.Helper
             //roleAdminList.Add(new RoleAuthDao { role_id = roleId, auth_id = nasShareDao.id, types = ScmRoleAuthTypesEnum.RoleMenu });
 
             _SqlClient.Insertable(roleAdminList).ExecuteCommand();
+        }
 
+        private void InitConfig()
+        {
             var config = new ConfigDao();
             config.user_id = 1000000000000001030L;
             config.client = ScmClientTypeEnum.Web;
@@ -142,9 +155,6 @@ namespace Com.Scm.Nas.Helper
             config.value = "/images/01.jpg";
             config.PrepareCreate(1000000000000001030L);
             _SqlClient.Insertable(config).ExecuteCommand();
-
-            var ddlFile = Path.Combine(_SqlDir, "nas-init.sql");
-            ExecuteSql(ddlFile, verDao.ver);
         }
         #endregion
 

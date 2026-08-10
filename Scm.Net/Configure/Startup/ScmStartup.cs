@@ -525,11 +525,13 @@ namespace Com.Scm.Configure.Startup
                 };
             });
 
+            // SCM 数据库初始化
             var sqlDir = envConfig.GetDataPath("sql");
             IModelDbHelper dbHelper = new ScmDbHelper();
             dbHelper.Init(sugarScope, sqlDir);
             dbHelper.InitDb();
 
+            // NAS 数据库初始化
             dbHelper = new NasDbHelper();
             dbHelper.Init(sugarScope, sqlDir);
             dbHelper.InitDb();

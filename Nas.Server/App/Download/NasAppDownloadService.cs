@@ -18,14 +18,14 @@ namespace Com.Scm.Nas.App.Download
         private static NasAppDownloadManager _Manager;
 
         private readonly IJwtTokenHolder _JwtHolder;
-        private readonly SugarRepository<NasDownloadDao> _thisRepository;
+        private readonly SugarRepository<NasAppDownloadDao> _thisRepository;
 
         /// <summary>
         /// </summary>
         /// <param name="envConfig">环境配置</param>
         /// <param name="repository">下载任务仓储</param>
         /// <param name="maxConcurrent">最大并发任务数</param>
-        public NasAppDownloadService(SugarRepository<NasDownloadDao> repository, EnvConfig envConfig, IJwtTokenHolder jwtHolder)
+        public NasAppDownloadService(SugarRepository<NasAppDownloadDao> repository, EnvConfig envConfig, IJwtTokenHolder jwtHolder)
         {
             _thisRepository = repository;
             _EnvConfig = envConfig;
@@ -45,13 +45,13 @@ namespace Com.Scm.Nas.App.Download
         /// <summary>
         /// 获取所有下载任务列表（优先内存，再补充数据库已完成任务）
         /// </summary>
-        public async Task<List<NasDownloadDto>> GetListAsync()
+        public async Task<List<NasAppDownloadDto>> GetListAsync()
         {
             var daoList = await _thisRepository.AsQueryable()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
                 .OrderByDescending(d => d.id)
                 .ToListAsync();
-            var dtoList = new List<NasDownloadDto>();
+            var dtoList = new List<NasAppDownloadDto>();
             foreach (var dao in daoList)
             {
                 dtoList.Add(MapDaoToDto(dao));
@@ -74,7 +74,7 @@ namespace Com.Scm.Nas.App.Download
         /// 获取单个下载任务（优先内存，次选数据库）
         /// </summary>
         [HttpGet("{id}")]
-        public async Task<NasDownloadDto> GetAsync(long id)
+        public async Task<NasAppDownloadDto> GetAsync(long id)
         {
             var task = _Manager.Get(id);
             if (task != null)
@@ -106,7 +106,7 @@ namespace Com.Scm.Nas.App.Download
                 : request.Name;
 
             // 先保存到数据库，获取自增 ID
-            var dao = new NasDownloadDao
+            var dao = new NasAppDownloadDao
             {
                 url = request.Url,
                 link_type = linkType,
@@ -204,9 +204,9 @@ namespace Com.Scm.Nas.App.Download
         /// <summary>
         /// 将运行时任务模型映射为 DTO
         /// </summary>
-        private static NasDownloadDto MapTaskToDto(NasAppDownloadTask task)
+        private static NasAppDownloadDto MapTaskToDto(NasAppDownloadTask task)
         {
-            return new NasDownloadDto
+            return new NasAppDownloadDto
             {
                 id = task.id,
                 url = task.Url,
@@ -229,9 +229,9 @@ namespace Com.Scm.Nas.App.Download
         /// <summary>
         /// 将数据库 Dao 映射为 DTO
         /// </summary>
-        private static NasDownloadDto MapDaoToDto(NasDownloadDao dao)
+        private static NasAppDownloadDto MapDaoToDto(NasAppDownloadDao dao)
         {
-            return new NasDownloadDto
+            return new NasAppDownloadDto
             {
                 id = dao.id,
                 url = dao.url,
@@ -251,7 +251,7 @@ namespace Com.Scm.Nas.App.Download
             };
         }
 
-        private static NasAppDownloadTask MapDaoToTask(NasDownloadDao dao)
+        private static NasAppDownloadTask MapDaoToTask(NasAppDownloadDao dao)
         {
             return new NasAppDownloadTask
             {

@@ -1,4 +1,4 @@
-﻿namespace Com.Scm.Nas.Sync.Dvo
+﻿namespace Com.Scm.Nas.Sync.Folder.Rnr
 {
     public class GetDirRequest : ScmSearchPageRequest
     {

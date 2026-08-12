@@ -8,6 +8,7 @@ using Com.Scm.Nas.Doc.ImageAnalysis;
 using Com.Scm.Nas.Log;
 using Com.Scm.Nas.Res;
 using Com.Scm.Nas.Sync.Dvo;
+using Com.Scm.Nas.Sync.Folder.Rnr;
 using Com.Scm.Response;
 using Com.Scm.Service;
 using Com.Scm.Token;
@@ -17,7 +18,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
-namespace Com.Scm.Nas.Sync
+namespace Com.Scm.Nas.Sync.Folder
 {
     /// <summary>
     /// 终端文件同步服务
@@ -201,7 +202,7 @@ namespace Com.Scm.Nas.Sync
         [HttpGet("{hash}")]
         public async Task<bool> GetQueryAsync(string hash)
         {
-            var exists = await _SqlClient.Queryable<Sync.SyncResFileDao>()
+            var exists = await _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.hash == hash)
                 .AnyAsync();
 
@@ -291,7 +292,7 @@ namespace Com.Scm.Nas.Sync
 
             var byPath = request.by_path;// !string.IsNullOrEmpty(request.path);
 
-            var response = await _SqlClient.Queryable<Sync.SyncResFileDao>()
+            var response = await _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.user_id == terminalDao.user_id &&
                     a.type == ScmFileTypeEnum.Dir &&
                     a.row_status == Enums.ScmRowStatusEnum.Enabled &&
@@ -326,7 +327,7 @@ namespace Com.Scm.Nas.Sync
 
             var byPath = request.by_path;// !string.IsNullOrEmpty(request.path);
 
-            var response = await _SqlClient.Queryable<Sync.SyncResFileDao>()
+            var response = await _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.user_id == terminalDao.user_id &&
                     a.type == ScmFileTypeEnum.Doc &&
                     a.row_status == Enums.ScmRowStatusEnum.Enabled &&
@@ -362,7 +363,7 @@ namespace Com.Scm.Nas.Sync
 
             var byPath = request.by_path;// !string.IsNullOrEmpty(request.path);
 
-            var response = await _SqlClient.Queryable<Sync.SyncResFileDao>()
+            var response = await _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.user_id == terminalDao.user_id &&
                     a.row_status == Enums.ScmRowStatusEnum.Enabled)
                 .WhereIF(byPath, a => a.path == request.path)
@@ -567,7 +568,7 @@ namespace Com.Scm.Nas.Sync
         /// 删除文档数据
         /// </summary>
         /// <param name="dao"></param>
-        private void DoDeleteDocDao(Sync.SyncResFileDao dao, bool flag)
+        private void DoDeleteDocDao(SyncResFileDao dao, bool flag)
         {
             if (flag)
             {
@@ -644,7 +645,7 @@ namespace Com.Scm.Nas.Sync
         /// 删除目录数据
         /// </summary>
         /// <param name="dao"></param>
-        private void DoDeleteDirDao(Sync.SyncResFileDao dao, bool isDelete)
+        private void DoDeleteDirDao(SyncResFileDao dao, bool isDelete)
         {
             DoDeleteDirSubDao(dao, isDelete);
 
@@ -666,9 +667,9 @@ namespace Com.Scm.Nas.Sync
         /// </summary>
         /// <param name="parent"></param>
         /// <param name="isDelete"></param>
-        private void DoDeleteDirSubDao(Sync.SyncResFileDao parent, bool isDelete)
+        private void DoDeleteDirSubDao(SyncResFileDao parent, bool isDelete)
         {
-            var dirList = _SqlClient.Queryable<Sync.SyncResFileDao>()
+            var dirList = _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.type == ScmFileTypeEnum.Dir && a.dir_id == parent.id)
                 .ToList();
             foreach (var dir in dirList)
@@ -678,13 +679,13 @@ namespace Com.Scm.Nas.Sync
 
             if (isDelete)
             {
-                _SqlClient.Deleteable<Sync.SyncResFileDao>()
+                _SqlClient.Deleteable<SyncResFileDao>()
                     .Where(a => a.dir_id == parent.id)
                     .ExecuteCommand();
             }
             else
             {
-                _SqlClient.Updateable<Sync.SyncResFileDao>()
+                _SqlClient.Updateable<SyncResFileDao>()
                     .SetColumns(a => a.p_delete == ScmBoolEnum.True)
                     .SetColumns(a => a.is_delete == ScmBoolEnum.True)
                     .Where(a => a.dir_id == parent.id)
@@ -811,12 +812,12 @@ namespace Com.Scm.Nas.Sync
             return true;
         }
 
-        private Sync.SyncResFileDao AddCreateFile(ScmUrTerminalDao token, NasLogFileDto logDto, long dirId)
+        private SyncResFileDao AddCreateFile(ScmUrTerminalDao token, NasLogFileDto logDto, long dirId)
         {
             var resDao = GetResFileDaoByPath(token.user_id, logDto.path, logDto.type);
             if (resDao == null)
             {
-                resDao = logDto.Adapt<Sync.SyncResFileDao>();
+                resDao = logDto.Adapt<SyncResFileDao>();
                 resDao.user_id = token.user_id;
                 resDao.dir_id = dirId;
                 resDao.PrepareCreate(token.user_id);
@@ -1502,14 +1503,14 @@ namespace Com.Scm.Nas.Sync
                 .ToList();
         }
 
-        private Sync.SyncResFileDao GetResFileDaoByName(long userId, long dirId, string name, ScmFileTypeEnum type)
+        private SyncResFileDao GetResFileDaoByName(long userId, long dirId, string name, ScmFileTypeEnum type)
         {
-            return _SqlClient.Queryable<Sync.SyncResFileDao>()
+            return _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.user_id == userId && a.dir_id == dirId && a.name == name && a.type == type && a.is_delete == ScmBoolEnum.False)
                 .First();
         }
 
-        private Sync.SyncResFileDao GetDirDaoByName(long userId, long dirId, string name)
+        private SyncResFileDao GetDirDaoByName(long userId, long dirId, string name)
         {
             return GetResFileDaoByName(userId, dirId, name, ScmFileTypeEnum.Dir);
         }
@@ -1519,9 +1520,9 @@ namespace Com.Scm.Nas.Sync
         /// </summary>
         /// <param name="path">虚拟绝对路径</param>
         /// <returns></returns>
-        private Sync.SyncResFileDao GetResFileDaoByPath(long userId, string path, ScmFileTypeEnum type)
+        private SyncResFileDao GetResFileDaoByPath(long userId, string path, ScmFileTypeEnum type)
         {
-            return _SqlClient.Queryable<Sync.SyncResFileDao>()
+            return _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.user_id == userId && a.path == path && a.type == type && a.is_delete == ScmBoolEnum.False)
                 .First();
         }
@@ -1532,7 +1533,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="userId"></param>
         /// <param name="path"></param>
         /// <returns></returns>
-        private Sync.SyncResFileDao GetDirDaoByPath(long userId, string path)
+        private SyncResFileDao GetDirDaoByPath(long userId, string path)
         {
             return GetResFileDaoByPath(userId, path, ScmFileTypeEnum.Dir);
         }
@@ -1543,7 +1544,7 @@ namespace Com.Scm.Nas.Sync
         /// <param name="userId"></param>
         /// <param name="path"></param>
         /// <returns></returns>
-        private Sync.SyncResFileDao GetDocDaoByPath(long userId, string path)
+        private SyncResFileDao GetDocDaoByPath(long userId, string path)
         {
             return GetResFileDaoByPath(userId, path, ScmFileTypeEnum.Doc);
         }
@@ -1575,25 +1576,25 @@ namespace Com.Scm.Nas.Sync
             return dao;
         }
 
-        private void UpdateResFileDao(ScmUrTerminalDao token, Sync.SyncResFileDao dao)
+        private void UpdateResFileDao(ScmUrTerminalDao token, SyncResFileDao dao)
         {
             dao.PrepareUpdate(token.user_id);
             _SqlClient.Updateable(dao).ExecuteCommand();
         }
 
-        private List<Sync.SyncResFileDao> ListResFileDaoByParent(long dirId, ScmFileTypeEnum type)
+        private List<SyncResFileDao> ListResFileDaoByParent(long dirId, ScmFileTypeEnum type)
         {
-            return _SqlClient.Queryable<Sync.SyncResFileDao>()
+            return _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.dir_id == dirId && a.type == type)
                 .ToList();
         }
 
-        private List<Sync.SyncResFileDao> ListDirDaoByParent(long dirId)
+        private List<SyncResFileDao> ListDirDaoByParent(long dirId)
         {
             return ListResFileDaoByParent(dirId, ScmFileTypeEnum.Dir);
         }
 
-        private List<Sync.SyncResFileDao> ListDocDaoByParent(long dirId)
+        private List<SyncResFileDao> ListDocDaoByParent(long dirId)
         {
             return ListResFileDaoByParent(dirId, ScmFileTypeEnum.Doc);
         }
@@ -1705,7 +1706,7 @@ namespace Com.Scm.Nas.Sync
 
             if (dao == null)
             {
-                dao = new Sync.SyncResFileDao();
+                dao = new SyncResFileDao();
                 dao.user_id = token.user_id;
                 dao.type = ScmFileTypeEnum.Dir;
                 dao.kind = kind;
@@ -1810,7 +1811,7 @@ namespace Com.Scm.Nas.Sync
         /// <returns></returns>
         private SyncResFileDao AddResDirDao(ScmUrTerminalDao token, long dirId, string name, string path)
         {
-            var dao = new Sync.SyncResFileDao
+            var dao = new SyncResFileDao
             {
                 user_id = token.user_id,
                 type = ScmFileTypeEnum.Dir,
@@ -1831,9 +1832,9 @@ namespace Com.Scm.Nas.Sync
         /// <param name="dto"></param>
         /// <param name="dirId"></param>
         /// <returns></returns>
-        private Sync.SyncResFileDao AddResDirDao(ScmUrTerminalDao token, NasLogFileDto dto, long dirId)
+        private SyncResFileDao AddResDirDao(ScmUrTerminalDao token, NasLogFileDto dto, long dirId)
         {
-            var dirDao = new Sync.SyncResFileDao
+            var dirDao = new SyncResFileDao
             {
                 user_id = token.user_id,
                 type = ScmFileTypeEnum.Dir,
@@ -1878,10 +1879,10 @@ namespace Com.Scm.Nas.Sync
         /// <param name="hash"></param>
         /// <param name="size"></param>
         /// <returns></returns>
-        private Sync.SyncResFileDao AddResDocDao(ScmUrTerminalDao token, long dirId, string path, string name, string hash, long size, long time)
+        private SyncResFileDao AddResDocDao(ScmUrTerminalDao token, long dirId, string path, string name, string hash, long size, long time)
         {
             var kind = GetFileKind(name);
-            var dirDao = new Sync.SyncResFileDao
+            var dirDao = new SyncResFileDao
             {
                 user_id = token.user_id,
                 type = ScmFileTypeEnum.Doc,
@@ -1908,7 +1909,7 @@ namespace Com.Scm.Nas.Sync
         {
             LogUtils.Debug("添加文件记录" + logDto.path);
 
-            var docDao = logDto.Adapt<Sync.SyncResFileDao>();
+            var docDao = logDto.Adapt<SyncResFileDao>();
             docDao.user_id = token.user_id;
             docDao.dir_id = dirId;
             docDao.PrepareCreate(token.user_id);
@@ -1924,7 +1925,7 @@ namespace Com.Scm.Nas.Sync
         /// <returns></returns>
         private void AddLogFileByDto(ScmUrTerminalDao token, NasLogFileDto logDto, long resId, long dirId, List<SyncResFileDao> parentList)
         {
-            var logDao = logDto.Adapt<Sync.SyncLogFileDao>();
+            var logDao = logDto.Adapt<SyncLogFileDao>();
             logDao.user_id = token.user_id;
             logDao.terminal_id = token.id;
             logDao.folder_id = logDto.folder_id;

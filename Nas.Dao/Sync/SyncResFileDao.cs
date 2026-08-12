@@ -104,6 +104,11 @@ namespace Com.Scm.Nas.Sync
                 hash = "";
             }
 
+            if (string.IsNullOrEmpty(label))
+            {
+                label = name;
+            }
+
             p_delete = ScmBoolEnum.False;
             s_delete = ScmBoolEnum.False;
             is_delete = ScmBoolEnum.False;
@@ -122,6 +127,11 @@ namespace Com.Scm.Nas.Sync
             if (string.IsNullOrEmpty(hash))
             {
                 hash = "";
+            }
+
+            if (string.IsNullOrEmpty(label))
+            {
+                label = name;
             }
 
             ver += 1;

@@ -1,5 +1,7 @@
 ﻿using Com.Scm.Config;
 using Com.Scm.Dto;
+using Com.Scm.Enums;
+using Com.Scm.Nas.Sync.Notes.Rnr;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
@@ -26,9 +28,17 @@ namespace Com.Scm.Nas.Sync.Notes
         /// 分页下载
         /// </summary>
         /// <returns></returns>
-        public async Task<ScmPageResultDto<string>> GetPagesAsync()
+        public async Task<ScmPageResultDto<SyncAppNotesDto>> GetPagesAsync(SearchRequest request)
         {
-            return null;
+            var result = await _SqlClient.Queryable<SyncAppNotesDao>()
+                .Where(a => a.row_delete == ScmRowDeleteEnum.No)
+                .WhereIF(request.time > 0, a => a.update_time > request.time)
+                .OrderBy(a => a.update_time, OrderByType.Desc)
+                .OrderBy(a => a.id, OrderByType.Asc)
+                .Select<SyncAppNotesDto>()
+                .ToPageAsyncV2(request.page, request.limit);
+
+            return result;
         }
 
         /// <summary>
@@ -44,7 +54,7 @@ namespace Com.Scm.Nas.Sync.Notes
                 await _SqlClient.InsertAsync(notesDao);
                 dto.nas_id = notesDao.id;
                 dto.last_sync_time = notesDao.update_time;
-                return NasSyncResult.Accepted(notesDao);
+                return NasSyncResult.Accepted(dto);
             }
 
             var dao = await _SqlClient.Queryable<SyncAppNotesDao>().FirstAsync(a => a.id == dto.nas_id);
@@ -59,19 +69,23 @@ namespace Com.Scm.Nas.Sync.Notes
             {
                 dao = dto.Adapt(dao);
                 await _SqlClient.UpdateAsync(dao);
-                return NasSyncResult.Accepted(dao);
+                dto.last_sync_time = dao.update_time;
+                return NasSyncResult.Accepted(dto);
             }
 
             // 情况3：基线不一致 → 整体 LWW
-            if (dto.modify_time > dao.modify_time)
+            if (dto.update_time > dao.update_time)
             {
                 dao = dto.Adapt(dao);
                 await _SqlClient.UpdateAsync(dao);
-                return NasSyncResult.Accepted(dao);
+                dto.last_sync_time = dao.update_time;
+                return NasSyncResult.Accepted(dto);
             }
 
             // 服务端更新 → 拒绝客户端，下发服务端版本
-            return NasSyncResult.Rejected(dao);
+            dto = dao.Adapt(dto);
+            dto.last_sync_time = dao.update_time;
+            return NasSyncResult.Rejected(dto);
         }
     }
 }

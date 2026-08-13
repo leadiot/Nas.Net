@@ -67,8 +67,4 @@
     </Reference>
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Sync\Notes\NewFolder\" />
-  </ItemGroup>
-
 </Project>

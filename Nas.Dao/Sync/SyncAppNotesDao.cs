@@ -1,4 +1,6 @@
-﻿using SqlSugar;
+﻿using Com.Scm.Dao;
+using Com.Scm.Enums;
+using SqlSugar;
 using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
@@ -7,7 +9,7 @@ namespace Com.Scm.Nas.Sync
     /// 便签
     /// </summary>
     [SugarTable("nas_app_notes")]
-    public class SyncAppNotesDao : NasSyncDataDao
+    public class SyncAppNotesDao : ScmDataDao, IDeleteDao
     {
         /// <summary>
         /// 标题
@@ -69,5 +71,10 @@ namespace Com.Scm.Nas.Sync
         /// 优先级 (0=普通, 1=重要, 2=紧急)
         /// </summary>
         public int priority { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public ScmRowDeleteEnum row_delete { get; set; }
     }
 }

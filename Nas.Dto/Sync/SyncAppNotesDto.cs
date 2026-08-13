@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
-    public class SyncAppNotesDto : ScmDataDto
+    public class SyncAppNotesDto : ScmDataDto, NasSyncDataDto
     {
         /// <summary>
         /// 标题

@@ -27,7 +27,7 @@ namespace Com.Scm.Nas.Sync
         /// 来源应用（如 MIUI Notes、Huawei Notes）
         /// </summary>
         [StringLength(64)]
-        public string sourceApp { get; set; }
+        public string source { get; set; }
 
         /// <summary>
         /// 颜色

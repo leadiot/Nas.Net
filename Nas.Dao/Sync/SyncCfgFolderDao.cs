@@ -7,6 +7,7 @@ namespace Com.Scm.Nas.Cfg
     /// <summary>
     /// 驱动
     /// </summary>
+    [ScmTable(IsIgnore = true)]
     [SugarTable("nas_cfg_folder")]
     public class SyncCfgFolderDao : ScmDataDao
     {

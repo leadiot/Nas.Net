@@ -8,6 +8,7 @@ namespace Com.Scm.Nas.Sync
     /// <summary>
     /// 便签
     /// </summary>
+    [ScmTable(IsIgnore = true)]
     [SugarTable("nas_app_notes")]
     public class SyncAppNotesDao : ScmDataDao, IDeleteDao, INasSyncDao
     {

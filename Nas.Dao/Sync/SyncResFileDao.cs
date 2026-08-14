@@ -9,6 +9,7 @@ namespace Com.Scm.Nas.Sync
     /// <summary>
     /// 文件信息
     /// </summary>
+    [ScmTable(IsIgnore = true)]
     [SugarTable("nas_res_file")]
     public class SyncResFileDao : ScmDataDao
     {

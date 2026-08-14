@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
+    [ScmTable(IsIgnore = true)]
     [SugarTable("nas_log_folder")]
     public class SyncLogFolderDao : ScmDataDao
     {

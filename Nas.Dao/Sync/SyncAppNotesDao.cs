@@ -9,8 +9,13 @@ namespace Com.Scm.Nas.Sync
     /// 便签
     /// </summary>
     [SugarTable("nas_app_notes")]
-    public class SyncAppNotesDao : ScmDataDao, IDeleteDao
+    public class SyncAppNotesDao : ScmDataDao, IDeleteDao, INasSyncDao
     {
+        /// <summary>
+        /// 用户ID
+        /// </summary>
+        public long user_id { get; set; }
+
         /// <summary>
         /// 标题
         /// </summary>
@@ -35,7 +40,7 @@ namespace Com.Scm.Nas.Sync
         /// </summary>
         [StringLength(64)]
         [SugarColumn(Length = 64, IsNullable = false)]
-        public string sourceApp { get; set; }
+        public string source { get; set; }
 
         /// <summary>
         /// 颜色
@@ -43,12 +48,12 @@ namespace Com.Scm.Nas.Sync
         public int color { get; set; }
 
         /// <summary>
-        /// 便签创建时间
+        /// 便签创建时间（外部）
         /// </summary>
         public long date_created { get; set; }
 
         /// <summary>
-        /// 便签修改时间
+        /// 便签修改时间（外部）
         /// </summary>
         public long date_modified { get; set; }
 
@@ -73,8 +78,20 @@ namespace Com.Scm.Nas.Sync
         public int priority { get; set; }
 
         /// <summary>
+        /// 应用生成的ID
+        /// </summary>
+        [StringLength(64)]
+        [SugarColumn(Length = 64, IsNullable = true)]
+        public string res_id { get; set; }
+
+        /// <summary>
         /// 
         /// </summary>
         public ScmRowDeleteEnum row_delete { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public long modify_time { get; set; }
     }
 }

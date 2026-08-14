@@ -84,5 +84,10 @@ namespace Com.Scm.Nas.Sync
         /// 修改时间
         /// </summary>
         public long modify_time { get; set; }
+
+        /// <summary>
+        /// 同步结果
+        /// </summary>
+        public NasSyncResultEnum sync_result { get; set; }
     }
 }

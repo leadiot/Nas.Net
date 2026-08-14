@@ -9,8 +9,12 @@
 
         /// <summary>
         /// 本地更新时间（客户端）
-        /// TODO:有待商议，是否同update_time
         /// </summary>
         public long modify_time { get; set; }
+
+        /// <summary>
+        /// 同步结果
+        /// </summary>
+        public NasSyncResultEnum sync_result { get; set; }
     }
 }

@@ -55,6 +55,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Reference Include="Scm.Ai">
+		  <HintPath>..\..\Libs\net10.0\Scm.Ai.dll</HintPath>
+		</Reference>
 		<Reference Include="Scm.Aiml">
 			<HintPath>..\..\Libs\net10.0\Scm.Aiml.dll</HintPath>
 		</Reference>

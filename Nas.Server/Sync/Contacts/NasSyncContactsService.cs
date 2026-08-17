@@ -4,10 +4,13 @@ using Com.Scm.Enums;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
 namespace Com.Scm.Nas.Sync.Contacts
 {
+    [ApiExplorerSettings(GroupName = "nas")]
     public class NasSyncContactsService : AppService
     {
         private IJwtTokenHolder _JwtHolder;
@@ -44,6 +47,7 @@ namespace Com.Scm.Nas.Sync.Contacts
         /// 增量上传
         /// </summary>
         /// <returns></returns>
+        [AllowAnonymous]
         public async Task<SyncAppContactsDto> PostPushAsync(SyncAppContactsDto dto)
         {
             var token = _JwtHolder.GetToken();

@@ -108,32 +108,27 @@ namespace Com.Scm.Nas.Sync
         /// <summary>
         /// 电话列表（JSON 序列化：List<Map<String,String>> phones）
         /// </summary>
-        [StringLength(1024)]
-        public string phones { get; set; }
+        public List<Dictionary<string, string>> phones { get; set; }
 
         /// <summary>
         /// 邮箱列表（JSON 序列化）
         /// </summary>
-        [StringLength(1024)]
-        public string emails { get; set; }
+        public List<Dictionary<string, string>> emails { get; set; }
 
         /// <summary>
         /// 地址列表（JSON 序列化）
         /// </summary>
-        [StringLength(1024)]
-        public string addresses { get; set; }
+        public List<Dictionary<string, string>> addresses { get; set; }
 
         /// <summary>
         /// 即时消息列表（JSON 序列化）
         /// </summary>
-        [StringLength(1024)]
-        public string im_addresses { get; set; }
+        public List<Dictionary<string, string>> im_addresses { get; set; }
 
         /// <summary>
         /// 日期列表（生日/农历生日/纪念日等，JSON 序列化）
         /// </summary>
-        [StringLength(1024)]
-        public string dates { get; set; }
+        public List<Dictionary<string, string>> dates { get; set; }
 
         /// <summary>
         /// 来源应用

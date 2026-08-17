@@ -1,8 +1,10 @@
 ﻿using Com.Scm.Dao.User;
+using SqlSugar;
 
-namespace Com.Scm.Nas.Res
+namespace Com.Scm.Nas.App
 {
-    public class NasResCallLogDao : ScmUserDataDao
+    [SugarTable("nas_app_calllog")]
+    public class NasAppCallLogDao : ScmUserDataDao
     {
         public string number { get; set; }
         public string name { get; set; }

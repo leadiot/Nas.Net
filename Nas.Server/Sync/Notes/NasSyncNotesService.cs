@@ -1,7 +1,6 @@
 ﻿using Com.Scm.Config;
 using Com.Scm.Dto;
 using Com.Scm.Enums;
-using Com.Scm.Nas.Sync.Notes.Rnr;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
@@ -28,7 +27,7 @@ namespace Com.Scm.Nas.Sync.Notes
         /// 分页下载
         /// </summary>
         /// <returns></returns>
-        public async Task<ScmPageResultDto<SyncAppNotesDto>> GetPullAsync(SearchRequest request)
+        public async Task<ScmPageResultDto<SyncAppNotesDto>> GetPullAsync(NasSyncSearchRequest request)
         {
             var result = await _SqlClient.Queryable<SyncAppNotesDao>()
                 .Where(a => a.row_delete == ScmRowDeleteEnum.No)

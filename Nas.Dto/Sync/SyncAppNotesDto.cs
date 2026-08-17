@@ -76,6 +76,11 @@ namespace Com.Scm.Nas.Sync
         public long nas_id { get; set; }
 
         /// <summary>
+        /// 其它附加参数
+        /// </summary>
+        public Dictionary<string, string> os_params { get; set; }
+
+        /// <summary>
         /// 上次同步时间
         /// </summary>
         public long last_sync_time { get; set; }

@@ -13,6 +13,13 @@ namespace Com.Scm.Nas.App
     public class NasAppNotesDao : ScmUserDataDao, IDeleteDao
     {
         /// <summary>
+        /// 应用生成的ID
+        /// </summary>
+        [StringLength(64)]
+        [SugarColumn(Length = 64, IsNullable = true)]
+        public string res_id { get; set; }
+
+        /// <summary>
         /// 标题
         /// </summary>
         [StringLength(256)]
@@ -74,11 +81,10 @@ namespace Com.Scm.Nas.App
         public int priority { get; set; }
 
         /// <summary>
-        /// 应用生成的ID
+        /// 其它附加参数
         /// </summary>
-        [StringLength(64)]
-        [SugarColumn(Length = 64, IsNullable = true)]
-        public string res_id { get; set; }
+        [SugarColumn(Length = 1024, IsNullable = true, IsJson = true)]
+        public Dictionary<string, string> os_params { get; set; }
 
         /// <summary>
         /// 

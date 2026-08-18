@@ -7,11 +7,6 @@ namespace Com.Scm.Nas.Sync
     public class SyncAppContactsDto : ScmDataDto, NasSyncDataDto
     {
         /// <summary>
-        /// 
-        /// </summary>
-        public long nas_id { get; set; }
-
-        /// <summary>
         /// 来源应用中的资源ID（如系统通讯录 contact._ID），配合来源应用去重
         /// </summary>
         [Required]
@@ -135,16 +130,16 @@ namespace Com.Scm.Nas.Sync
         public string source { get; set; }
 
         /// <summary>
-        /// 修改时间
-        /// </summary>
-        public long modify_time { get; set; }
-
-        /// <summary>
         /// 其它附加参数
         /// </summary>
         public Dictionary<string, string> os_params { get; set; }
 
         public ScmRowDeleteEnum row_delete { get; set; }
+
+        /// <summary>
+        /// 修改时间
+        /// </summary>
+        public long modify_time { get; set; }
 
         /// <summary>
         /// 同步结果

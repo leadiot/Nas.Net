@@ -6,7 +6,6 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Notes;
 using Com.Scm.Token;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -65,78 +64,78 @@ namespace Com.Scm.Nas.Sync.Notes
             var time = TimeUtils.GetUnixTime();
 
             // 情况1：nas_id 为空 → 新建
-            if (!ScmUtils.IsValidId(dto.nas_id))
+            if (!ScmUtils.IsValidId(dto.id))
             {
                 await CreateContacts(token, dto, time);
                 return dto;
             }
 
-            var dao = await _SqlClient.Queryable<ScmSysContactsTerminalDao>().FirstAsync(a => a.id == dto.nas_id);
+            var cfgDao = await _SqlClient.Queryable<ScmSysNotesTerminalDao>().FirstAsync(a => a.id == dto.id);
             // 情况2：nas_id 存在但服务端找不到 → 已被删除，通知客户端
-            if (dao == null)
+            if (cfgDao == null)
             {
                 dto.sync_result = NasSyncResultEnum.NotFound;
                 return dto;
             }
 
             // 情况3：基线一致 → 无冲突
-            if (dto.last_sync_time == dao.modify_time)
+            if (dto.last_sync_time == cfgDao.modify_time)
             {
-                await UpdateContacts(dto, dao, time);
+                await UpdateContacts(dto, cfgDao, time);
                 return dto;
             }
 
             // 情况4：基线不一致 → 整体 LWW
-            if (dto.modify_time > dao.modify_time)
+            if (dto.modify_time > cfgDao.modify_time)
             {
-                await UpdateContacts(dto, dao, time);
+                await UpdateContacts(dto, cfgDao, time);
                 return dto;
             }
 
             // 服务端更新 → 拒绝客户端，下发服务端版本
-            var contactsDao = await _SqlClient.Queryable<ScmSysNotesDao>().FirstAsync(a => a.id == dao.sys_id);
-            dto = contactsDao.Adapt(dto);
-            dto.os_params = dao.os_params;
-            dto.last_sync_time = dao.modify_time;
+            var resDao = await _SqlClient.Queryable<ScmSysNotesDao>().FirstAsync(a => a.id == cfgDao.sys_id);
+            dto = resDao.Adapt(dto);
+            dto.os_params = cfgDao.os_params;
+
+            dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
         }
 
-        private async Task UpdateContacts(SyncAppNotesDto dto, ScmSysContactsTerminalDao dao, long time)
+        private async Task UpdateContacts(SyncAppNotesDto dto, ScmSysNotesTerminalDao cfgDao, long time)
         {
-            var contactsDao = await _SqlClient.Queryable<ScmSysNotesDao>().FirstAsync(a => a.id == dao.sys_id);
-            if (contactsDao == null)
+            var resDao = await _SqlClient.Queryable<ScmSysNotesDao>().FirstAsync(a => a.id == cfgDao.sys_id);
+            if (resDao == null)
             {
-                contactsDao = new ScmSysNotesDao();
+                resDao = new ScmSysNotesDao();
             }
-            contactsDao = dto.Adapt(contactsDao);
-            contactsDao.modify_time = time;
-            await _SqlClient.UpdateAsync(contactsDao);
+            resDao = dto.Adapt(resDao);
+            resDao.modify_time = time;
+            await _SqlClient.UpdateAsync(resDao);
 
-            dao.os_params = dto.os_params;
-            dao.modify_time = contactsDao.modify_time;
-            await _SqlClient.UpdateAsync(dao);
+            cfgDao.os_params = dto.os_params;
+            cfgDao.modify_time = resDao.modify_time;
+            await _SqlClient.UpdateAsync(cfgDao);
 
-            dto.last_sync_time = dao.modify_time;
+            dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
 
         private async Task CreateContacts(ScmToken token, SyncAppNotesDto dto, long time)
         {
-            var contactsDao = dto.Adapt<ScmSysNotesDao>();
-            contactsDao.modify_time = time;
-            await _SqlClient.InsertAsync(contactsDao);
+            var resDao = dto.Adapt<ScmSysNotesDao>();
+            resDao.modify_time = time;
+            await _SqlClient.InsertAsync(resDao);
 
-            var dao = new ScmSysContactsTerminalDao();
-            dao.sys_id = contactsDao.id;
-            dao.terminal_id = token.terminal_id;
-            dao.os_params = dto.os_params;
-            dao.modify_time = contactsDao.modify_time;
-            dao.row_delete = ScmRowDeleteEnum.No;
-            await _SqlClient.InsertAsync(dao);
+            var cfgDao = new ScmSysNotesTerminalDao();
+            cfgDao.sys_id = resDao.id;
+            cfgDao.terminal_id = token.terminal_id;
+            cfgDao.os_params = dto.os_params;
+            cfgDao.modify_time = resDao.modify_time;
+            cfgDao.row_delete = ScmRowDeleteEnum.No;
+            await _SqlClient.InsertAsync(cfgDao);
 
-            dto.nas_id = dao.id;
-            dto.last_sync_time = dao.modify_time;
+            dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
     }

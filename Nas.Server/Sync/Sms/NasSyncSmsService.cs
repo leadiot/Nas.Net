@@ -57,13 +57,13 @@ namespace Com.Scm.Nas.Sync.Sms
             var time = TimeUtils.GetUnixTime();
 
             // 情况1：nas_id 为空 → 新建
-            if (!ScmUtils.IsValidId(dto.nas_id))
+            if (!ScmUtils.IsValidId(dto.id))
             {
                 await CreateSms(token, dto, time);
                 return dto;
             }
 
-            var dao = await _SqlClient.Queryable<ScmSysSmsDao>().FirstAsync(a => a.id == dto.nas_id);
+            var dao = await _SqlClient.Queryable<ScmSysSmsDao>().FirstAsync(a => a.id == dto.id);
             if (dao == null)
             {
                 // nas_id 存在但服务端找不到 → 已被删除，通知客户端
@@ -74,36 +74,34 @@ namespace Com.Scm.Nas.Sync.Sms
             // 情况2：基线一致 → 无冲突
             if (dto.last_sync_time == dao.modify_time)
             {
-                dao = dto.Adapt(dao);
-                dao.modify_time = time;
-                await _SqlClient.UpdateAsync(dao);
-
-                SaveFile(dao, dto);
-
-                dto.last_sync_time = dao.modify_time;
-                dto.sync_result = NasSyncResultEnum.Accepted;
+                await UpdateSms(dto, dao, time);
                 return dto;
             }
 
             // 情况3：基线不一致 → 整体 LWW
             if (dto.modify_time > dao.modify_time)
             {
-                dao = dto.Adapt(dao);
-                dao.modify_time = time;
-                await _SqlClient.UpdateAsync(dao);
-
-                SaveFile(dao, dto);
-
-                dto.last_sync_time = dao.modify_time;
-                dto.sync_result = NasSyncResultEnum.Accepted;
+                await UpdateSms(dto, dao, time);
                 return dto;
             }
 
             // 服务端更新 → 拒绝客户端，下发服务端版本
             dto = dao.Adapt(dto);
-            dto.last_sync_time = dao.modify_time;
+            dto.modify_time = dao.modify_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
+        }
+
+        private async Task UpdateSms(SyncAppSmsDto dto, ScmSysSmsDao dao, long time)
+        {
+            dao = dto.Adapt(dao);
+            dao.modify_time = time;
+            await _SqlClient.UpdateAsync(dao);
+
+            SaveFile(dao, dto);
+
+            dto.modify_time = dao.modify_time;
+            dto.sync_result = NasSyncResultEnum.Accepted;
         }
 
         private async Task CreateSms(ScmToken token, SyncAppSmsDto dto, long time)
@@ -131,13 +129,12 @@ namespace Com.Scm.Nas.Sync.Sms
             smsDao.thread_id = threadDao.id;
             smsDao.user_id = token.user_id;
             smsDao.terminal_id = token.terminal_id;
-            smsDao.modify_time = time;
+            //smsDao.modify_time = time;
             await _SqlClient.InsertAsync(smsDao);
 
             SaveFile(smsDao, dto);
 
-            dto.nas_id = smsDao.id;
-            dto.last_sync_time = smsDao.modify_time;
+            dto.modify_time = smsDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
 

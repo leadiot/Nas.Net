@@ -6,8 +6,6 @@ namespace Com.Scm.Nas.Sync
 {
     public class SyncAppSmsDto : ScmDataDto, NasSyncDataDto
     {
-        public long nas_id { get; set; }
-
         /// <summary>
         /// 短信类型
         /// </summary>
@@ -90,14 +88,14 @@ namespace Com.Scm.Nas.Sync
         public string res_id { get; set; }
 
         /// <summary>
-        /// 修改时间
-        /// </summary>
-        public long modify_time { get; set; }
-
-        /// <summary>
         /// 其它附加参数
         /// </summary>
         public Dictionary<string, string> os_params { get; set; }
+
+        /// <summary>
+        /// 修改时间
+        /// </summary>
+        public long modify_time { get; set; }
 
         /// <summary>
         /// 

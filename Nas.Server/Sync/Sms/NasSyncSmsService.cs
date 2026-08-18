@@ -2,12 +2,20 @@
 using Com.Scm.Dto;
 using Com.Scm.Enums;
 using Com.Scm.Service;
+using Com.Scm.Sys.Sms;
 using Com.Scm.Token;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
 namespace Com.Scm.Nas.Sync.Sms
 {
+    /// <summary>
+    /// 核心业务逻辑说明：
+    /// 1、短信数据仅和具体的设备相关，不需要做设备之间的同步；
+    /// </summary>
+    [ApiExplorerSettings(GroupName = "nas")]
     public class NasSyncSmsService : AppService
     {
         private IJwtTokenHolder _JwtHolder;
@@ -29,7 +37,7 @@ namespace Com.Scm.Nas.Sync.Sms
         /// <returns></returns>
         public async Task<ScmPageResultDto<SyncAppSmsDto>> GetPullAsync(NasSyncSearchRequest request)
         {
-            var result = await _SqlClient.Queryable<SyncAppSmsDao>()
+            var result = await _SqlClient.Queryable<ScmSysSmsDao>()
                 .Where(a => a.row_delete == ScmRowDeleteEnum.No)
                 .WhereIF(request.time > 0, a => a.modify_time > request.time)
                 .OrderBy(a => a.modify_time, OrderByType.Desc)
@@ -44,6 +52,7 @@ namespace Com.Scm.Nas.Sync.Sms
         /// 增量上传
         /// </summary>
         /// <returns></returns>
+        [AllowAnonymous]
         public async Task<SyncAppSmsDto> PostPushAsync(SyncAppSmsDto dto)
         {
             var token = _JwtHolder.GetToken();
@@ -51,7 +60,7 @@ namespace Com.Scm.Nas.Sync.Sms
             // 情况1：nas_id 为空 → 新建
             if (!ScmUtils.IsValidId(dto.nas_id))
             {
-                var notesDao = dto.Adapt<SyncAppSmsDao>();
+                var notesDao = dto.Adapt<ScmSysSmsDao>();
                 notesDao.user_id = token.user_id;
                 await _SqlClient.InsertAsync(notesDao);
                 dto.nas_id = notesDao.id;
@@ -60,7 +69,7 @@ namespace Com.Scm.Nas.Sync.Sms
                 return dto;
             }
 
-            var dao = await _SqlClient.Queryable<SyncAppSmsDao>().FirstAsync(a => a.id == dto.nas_id);
+            var dao = await _SqlClient.Queryable<ScmSysSmsDao>().FirstAsync(a => a.id == dto.nas_id);
             if (dao == null)
             {
                 // nas_id 存在但服务端找不到 → 已被删除，通知客户端

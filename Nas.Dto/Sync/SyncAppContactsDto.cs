@@ -6,8 +6,6 @@ namespace Com.Scm.Nas.Sync
 {
     public class SyncAppContactsDto : ScmDataDto, NasSyncDataDto
     {
-        public long user_id { get; set; }
-
         /// <summary>
         /// 
         /// </summary>
@@ -139,7 +137,6 @@ namespace Com.Scm.Nas.Sync
         /// 修改时间
         /// </summary>
         public long modify_time { get; set; }
-
 
         /// <summary>
         /// 其它附加参数

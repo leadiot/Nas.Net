@@ -56,16 +56,12 @@ namespace Com.Scm.Nas.Sync.Sms
         public async Task<SyncAppSmsDto> PostPushAsync(SyncAppSmsDto dto)
         {
             var token = _JwtHolder.GetToken();
+            var time = TimeUtils.GetUnixTime();
 
             // 情况1：nas_id 为空 → 新建
             if (!ScmUtils.IsValidId(dto.nas_id))
             {
-                var notesDao = dto.Adapt<ScmSysSmsDao>();
-                notesDao.user_id = token.user_id;
-                await _SqlClient.InsertAsync(notesDao);
-                dto.nas_id = notesDao.id;
-                dto.last_sync_time = notesDao.modify_time;
-                dto.sync_result = NasSyncResultEnum.Accepted;
+                await CreateSms(token, dto, time);
                 return dto;
             }
 
@@ -81,7 +77,9 @@ namespace Com.Scm.Nas.Sync.Sms
             if (dto.last_sync_time == dao.modify_time)
             {
                 dao = dto.Adapt(dao);
+                dao.modify_time = time;
                 await _SqlClient.UpdateAsync(dao);
+
                 dto.last_sync_time = dao.modify_time;
                 dto.sync_result = NasSyncResultEnum.Accepted;
                 return dto;
@@ -91,7 +89,9 @@ namespace Com.Scm.Nas.Sync.Sms
             if (dto.modify_time > dao.modify_time)
             {
                 dao = dto.Adapt(dao);
+                dao.modify_time = time;
                 await _SqlClient.UpdateAsync(dao);
+
                 dto.last_sync_time = dao.modify_time;
                 dto.sync_result = NasSyncResultEnum.Accepted;
                 return dto;
@@ -102,6 +102,37 @@ namespace Com.Scm.Nas.Sync.Sms
             dto.last_sync_time = dao.modify_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
+        }
+
+        private async Task CreateSms(ScmToken token, SyncAppSmsDto dto, long time)
+        {
+            var threadDao = await _SqlClient.Queryable<ScmSysSmsThreadDao>()
+                .Where(a => a.address == dto.address)
+                .FirstAsync();
+            if (threadDao == null)
+            {
+                threadDao = new ScmSysSmsThreadDao();
+                threadDao.address = dto.address;
+                threadDao.body = dto.body;
+                threadDao.time = dto.modify_time;
+                await _SqlClient.InsertAsync(threadDao);
+            }
+            else
+            {
+                threadDao.body = dto.body;
+                threadDao.time = dto.modify_time;
+                await _SqlClient.UpdateAsync(threadDao);
+            }
+
+            var smsDao = dto.Adapt<ScmSysSmsDao>();
+            smsDao.thread_id = threadDao.id;
+            smsDao.user_id = token.user_id;
+            smsDao.modify_time = time;
+            await _SqlClient.InsertAsync(smsDao);
+
+            dto.nas_id = smsDao.id;
+            dto.last_sync_time = smsDao.modify_time;
+            dto.sync_result = NasSyncResultEnum.Accepted;
         }
     }
 }

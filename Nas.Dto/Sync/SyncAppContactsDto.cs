@@ -131,7 +131,8 @@ namespace Com.Scm.Nas.Sync
         /// <summary>
         /// 来源应用
         /// </summary>
-        public int source { get; set; }
+        [StringLength(16)]
+        public string source { get; set; }
 
         /// <summary>
         /// 修改时间

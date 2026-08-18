@@ -43,5 +43,53 @@
 
             return path;
         }
+
+        /// <summary>
+        /// 计算图片宽高比（通过最大公约数化简）
+        /// </summary>
+        /// <param name="width">宽度</param>
+        /// <param name="height">高度</param>
+        /// <returns>化简后的宽高比对象</returns>
+        public static NasImageRatio GetAspectRatio(int width, int height)
+        {
+            if (width <= 0 || height <= 0)
+            {
+                return new NasImageRatio(0, 0);
+            }
+
+            int gcd = Gcd(width, height);
+            return new NasImageRatio(width / gcd, height / gcd);
+        }
+
+        /// <summary>
+        /// 求最大公约数（辗转相除法）
+        /// </summary>
+        private static int Gcd(int a, int b)
+        {
+            while (b != 0)
+            {
+                (a, b) = (b, a % b);
+            }
+            return a;
+        }
+
+        public static NasImageRatioEnum GetAspectRatioEnum(int width, int height)
+        {
+            if (width <= 0 || height <= 0)
+            {
+                return NasImageRatioEnum.None;
+            }
+
+            var ratio = (double)width / height;
+            return ratio switch
+            {
+                > 3.0 => NasImageRatioEnum.OverWidth,
+                > 1.5 and <= 3.0 => NasImageRatioEnum.NormalWidth,
+                > 0.66 and <= 1.5 => NasImageRatioEnum.Squared,
+                > 0.33 and <= 0.66 => NasImageRatioEnum.NormalHeight,
+                < 0.33 => NasImageRatioEnum.OverHeight,
+                _ => NasImageRatioEnum.Other,
+            };
+        }
     }
 }

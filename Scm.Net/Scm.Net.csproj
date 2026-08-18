@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
@@ -27,21 +27,21 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Nas.Server\Nas.Server.csproj" />
+		<ProjectReference Include="..\Nas.Geo\Nas.Geo.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="AlibabaCloud.SDK.Dysmsapi20170525" Version="4.4.0" />
 		<PackageReference Include="MailKit" Version="4.17.0" />
 		<PackageReference Include="Mapster" Version="10.0.11" />
 		<PackageReference Include="Mapster.DependencyInjection" Version="10.0.11" />
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.10" />
-		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.10" />
-		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.10" />
-		<PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.10" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.11" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.11" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
+		<PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.11" />
 		<PackageReference Include="MQTTnet" Version="5.2.0.1603" />
 		<PackageReference Include="MQTTnet.Server" Version="5.2.0.1603" />
-		<PackageReference Include="Quartz" Version="3.18.2" />
-		<PackageReference Include="Scalar.AspNetCore" Version="2.16.16" />
+		<PackageReference Include="Quartz" Version="3.19.1" />
+		<PackageReference Include="Scalar.AspNetCore" Version="2.16.20" />
 		<PackageReference Include="Serilog" Version="4.4.0" />
 		<PackageReference Include="Serilog.Enrichers.Thread" Version="4.0.0" />
 		<PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
@@ -55,6 +55,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Reference Include="Scm.Ai">
+		  <HintPath>..\..\Libs\net10.0\Scm.Ai.dll</HintPath>
+		</Reference>
 		<Reference Include="Scm.Aiml">
 			<HintPath>..\..\Libs\net10.0\Scm.Aiml.dll</HintPath>
 		</Reference>
@@ -75,6 +78,9 @@
 		</Reference>
 		<Reference Include="Scm.Common.Log">
 			<HintPath>..\..\Libs\netstandard2.0\Scm.Common.Log.dll</HintPath>
+		</Reference>
+		<Reference Include="Scm.Common.Os">
+		  <HintPath>..\..\Libs\netstandard2.0\Scm.Common.Os.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Common.Otp">
 			<HintPath>..\..\Libs\netstandard2.0\Scm.Common.Otp.dll</HintPath>
@@ -129,6 +135,9 @@
 		</Reference>
 		<Reference Include="Scm.Server.Dao">
 			<HintPath>..\..\Libs\net10.0\Scm.Server.Dao.dll</HintPath>
+		</Reference>
+		<Reference Include="Scm.Server.Dvo">
+			<HintPath>..\..\Libs\net10.0\Scm.Server.Dvo.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.MQTT">
 		  <HintPath>..\..\Libs\net10.0\Scm.Server.MQTT.dll</HintPath>

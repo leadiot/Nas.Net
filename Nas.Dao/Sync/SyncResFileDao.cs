@@ -9,6 +9,7 @@ namespace Com.Scm.Nas.Sync
     /// <summary>
     /// 文件信息
     /// </summary>
+    [ScmTable(IsIgnore = true)]
     [SugarTable("nas_res_file")]
     public class SyncResFileDao : ScmDataDao
     {
@@ -21,13 +22,13 @@ namespace Com.Scm.Nas.Sync
         /// <summary>
         /// 文件类型
         /// </summary>
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmFileTypeEnum type { get; set; }
 
         /// <summary>
         /// 二级类型
         /// </summary>
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmFileKindEnum kind { get; set; }
 
         /// <summary>
@@ -43,6 +44,14 @@ namespace Com.Scm.Nas.Sync
         [StringLength(256)]
         [SugarColumn(Length = 256)]
         public string name { get; set; }
+
+        /// <summary>
+        /// 展示名称
+        /// </summary>
+        [Required]
+        [StringLength(256)]
+        [SugarColumn(Length = 256)]
+        public string label { get; set; }
 
         /// <summary>
         /// 路径
@@ -80,11 +89,11 @@ namespace Com.Scm.Nas.Sync
         [Required]
         public long ver { get; set; }
 
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmBoolEnum p_delete { get; set; }
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmBoolEnum s_delete { get; set; }
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmBoolEnum is_delete { get; set; }
 
         public override void PrepareCreate(long userId)
@@ -94,6 +103,11 @@ namespace Com.Scm.Nas.Sync
             if (string.IsNullOrEmpty(hash))
             {
                 hash = "";
+            }
+
+            if (string.IsNullOrEmpty(label))
+            {
+                label = name;
             }
 
             p_delete = ScmBoolEnum.False;
@@ -114,6 +128,11 @@ namespace Com.Scm.Nas.Sync
             if (string.IsNullOrEmpty(hash))
             {
                 hash = "";
+            }
+
+            if (string.IsNullOrEmpty(label))
+            {
+                label = name;
             }
 
             ver += 1;

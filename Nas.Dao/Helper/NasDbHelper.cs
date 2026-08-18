@@ -1,8 +1,7 @@
-﻿using Com.Scm.Enums;
+using Com.Scm.Enums;
 using Com.Scm.Helper;
 using Com.Scm.Sys.Config;
 using Com.Scm.Ur;
-using Com.Scm.Utils;
 using System.Reflection;
 
 namespace Com.Scm.Nas.Helper
@@ -10,64 +9,49 @@ namespace Com.Scm.Nas.Helper
     public class NasDbHelper : ScmDbHelper
     {
         private const string KEY = "Nas.Net";
-        private const int VER = 2;
-        private const string DATE = "2026-07-17";
+        private const int VER = 5;
+        private const string DATE = "2026-07-31";
 
         public NasDbHelper()
         {
             //ScmServerHelper.Register(new NasDbHelper());
         }
 
-        public override bool DropDb()
+        #region 版本信息
+        protected override string GetKey()
         {
-            return DropTable(Assembly.GetExecutingAssembly());
+            return KEY;
         }
 
-        public override bool InitDb()
+        protected override int GetVer()
         {
-            var key = KEY;
-
-            var verDao = ReadDbVer(key);
-            if (verDao == null)
-            {
-                verDao = new ScmVerDao();
-                verDao.key = key;
-                verDao.create_time = TimeUtils.GetUnixTime();
-
-                InitDdl(verDao);
-
-                InitDml(verDao);
-            }
-            else if (verDao.ver == VER)
-            {
-                return true;
-            }
-            else
-            {
-                // DDL处理
-                UpgradeDdl(verDao);
-
-                // DML处理
-                UpgradeDml(verDao);
-            }
-
-            verDao.ver = VER;
-            verDao.date = DATE;
-            verDao.update_time = TimeUtils.GetUnixTime();
-            SaveDbVer(verDao);
-            return true;
+            return VER;
         }
 
-        protected override void InitDdl(ScmVerDao verDao)
+        protected override string GetDate()
+        {
+            return DATE;
+        }
+        #endregion
+
+        #region 数据库创建
+        protected override void OnCreate(ScmVerDao verDao)
         {
             // 表格处理
-            InitTable(Assembly.GetExecutingAssembly());
-        }
+            CreateTable(Assembly.GetExecutingAssembly());
 
-        protected override void InitDml(ScmVerDao verDao)
-        {
             CreateApp(1000000000000002002, 10, 3, "nas.net", "私有云盘", "<p>Nas.Net是一款针对个人、家庭以及小团队的私有云存储软件，可以直接运行于已有的多种设备上，让您的老旧设备再次焕发新的机会。</p><img src=\"/images/loginbg.svg\" alt=\"logo\"/>");
 
+            InitRoleAuth();
+
+            InitConfig();
+
+            var ddlFile = Path.Combine(_SqlDir, "nas-init.sql");
+            ExecuteSql(ddlFile, verDao.ver);
+        }
+
+        private void InitRoleAuth()
+        {
             var roleId = 1000000000000001030L;
             var roleAdminList = new List<RoleAuthDao>();
 
@@ -152,7 +136,10 @@ namespace Com.Scm.Nas.Helper
             //roleAdminList.Add(new RoleAuthDao { role_id = roleId, auth_id = nasShareDao.id, types = ScmRoleAuthTypesEnum.RoleMenu });
 
             _SqlClient.Insertable(roleAdminList).ExecuteCommand();
+        }
 
+        private void InitConfig()
+        {
             var config = new ConfigDao();
             config.user_id = 1000000000000001030L;
             config.client = ScmClientTypeEnum.Web;
@@ -168,32 +155,33 @@ namespace Com.Scm.Nas.Helper
             config.value = "/images/01.jpg";
             config.PrepareCreate(1000000000000001030L);
             _SqlClient.Insertable(config).ExecuteCommand();
-
-            var ddlFile = Path.Combine(_SqlDir, "nas-init.sql");
-            ExecuteSql(ddlFile, verDao.ver);
         }
+        #endregion
 
-        protected override void UpgradeDdl(ScmVerDao verDao)
-        {
-            // 版本较新，不执行DDL
-            if (verDao.ver < VER)
-            {
-                var ddlFile = Path.Combine(_SqlDir, "nas-ddl.sql");
-                ExecuteSql(ddlFile, verDao.ver);
-            }
-
-            // 表格处理
-            InitTable(Assembly.GetExecutingAssembly());
-        }
-
-        protected override void UpgradeDml(ScmVerDao verDao)
+        #region 数据库升级
+        protected override void OnUpgrade(ScmVerDao verDao)
         {
             // 版本较新，不执行DML
-            if (verDao.ver < VER)
+            if (verDao.ver >= VER)
             {
-                var dmlFile = Path.Combine(_SqlDir, "nas-dml.sql");
-                ExecuteSql(dmlFile, verDao.ver);
+                return;
             }
+
+            var dmlFile = Path.Combine(_SqlDir, "nas-upgrade.sql");
+            ExecuteSql(dmlFile, verDao.ver);
         }
+        #endregion
+
+        #region 数据库清空
+        /// <summary>
+        /// 清空数据库
+        /// </summary>
+        /// <param name="baseDir"></param>
+        /// <returns></returns>
+        public override bool DropDb()
+        {
+            return DropTable(Assembly.GetExecutingAssembly());
+        }
+        #endregion
     }
 }

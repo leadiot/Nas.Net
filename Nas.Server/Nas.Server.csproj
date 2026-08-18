@@ -8,22 +8,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Config\**" />
-    <EmbeddedResource Remove="Config\**" />
-    <None Remove="Config\**" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.11" />
-    <PackageReference Include="MiniExcel" Version="1.44.1" />
-    <PackageReference Include="MQTTnet" Version="5.1.0.1559" />
-    <PackageReference Include="SqlSugarCore" Version="5.1.4.214" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.12" />
+    <PackageReference Include="MiniExcel" Version="1.45.0" />
+    <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
+    <PackageReference Include="SqlSugarCore" Version="5.1.4.217" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Nas.Common\Nas.Common.csproj" />
     <ProjectReference Include="..\Nas.Dao\Nas.Dao.csproj" />
     <ProjectReference Include="..\Nas.Dto\Nas.Dto.csproj" />
+    <ProjectReference Include="..\Nas.Geo\Nas.Geo.csproj" />
+    <ProjectReference Include="..\Nas.Image\Nas.Image.csproj" />
   </ItemGroup>
 
   <ItemGroup>

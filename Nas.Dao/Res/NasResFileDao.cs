@@ -15,13 +15,13 @@ namespace Com.Scm.Nas.Res
         /// <summary>
         /// 文件类型
         /// </summary>
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmFileTypeEnum type { get; set; }
 
         /// <summary>
         /// 二级类型
         /// </summary>
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmFileKindEnum kind { get; set; }
 
         /// <summary>
@@ -37,6 +37,14 @@ namespace Com.Scm.Nas.Res
         [StringLength(256)]
         [SugarColumn(Length = 256)]
         public string name { get; set; }
+
+        /// <summary>
+        /// 展示名称
+        /// </summary>
+        [Required]
+        [StringLength(256)]
+        [SugarColumn(Length = 256)]
+        public string label { get; set; }
 
         /// <summary>
         /// 路径
@@ -74,16 +82,21 @@ namespace Com.Scm.Nas.Res
         [Required]
         public long ver { get; set; }
 
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmBoolEnum p_delete { get; set; }
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmBoolEnum s_delete { get; set; }
-        [SugarColumn(ColumnDataType = "tinyint", IsNullable = false)]
+        [SugarColumn(IsNullable = false)]
         public ScmBoolEnum is_delete { get; set; }
 
         public override void PrepareCreate(long userId)
         {
             base.PrepareCreate(userId);
+
+            if (string.IsNullOrEmpty(label))
+            {
+                label = name;
+            }
 
             p_delete = ScmBoolEnum.False;
             s_delete = ScmBoolEnum.False;
@@ -101,6 +114,11 @@ namespace Com.Scm.Nas.Res
         public override void PrepareUpdate(long userId)
         {
             base.PrepareUpdate(userId);
+
+            if (string.IsNullOrEmpty(label))
+            {
+                label = name;
+            }
 
             ver += 1;
             update_time = TimeUtils.GetUnixTime();

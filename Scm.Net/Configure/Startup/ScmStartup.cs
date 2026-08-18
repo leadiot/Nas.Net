@@ -1,3 +1,5 @@
+using Com.Scm.Ai.Config;
+using Com.Scm.Ai.Provider;
 using Com.Scm.Config;
 using Com.Scm.Configure.Filters;
 using Com.Scm.Configure.Middleware;
@@ -13,6 +15,10 @@ using Com.Scm.Image.ImageSharp;
 using Com.Scm.Login.Otp;
 using Com.Scm.Mapper;
 using Com.Scm.Mqtt;
+using Com.Scm.Nas.Config;
+using Com.Scm.Nas.Doc.ImageAnalysis;
+using Com.Scm.Nas.Geo;
+using Com.Scm.Nas.Geo.Tencent;
 using Com.Scm.Nas.Helper;
 using Com.Scm.Phone.Config;
 using Com.Scm.Quartz;
@@ -115,6 +121,13 @@ namespace Com.Scm.Configure.Startup
             aimlConfig.Prepare(envConfig);
             services.AddSingleton(aimlConfig);
 
+            // Ai大模型（DeepSeek、通义千问）
+            LogUtils.Info("正在进行AI配置...");
+            var aiConfig = AppUtils.GetConfig<AiConfig>(AiConfig.NAME) ?? new AiConfig();
+            aiConfig.Prepare(envConfig);
+            services.AddSingleton(aiConfig);
+            services.AddSingleton<ScmAiClientManager>();
+
             // Oidc
             LogUtils.Info("正在进行OIDC配置...");
             var oidcConfig = AppUtils.GetConfig<OidcConfig>(OidcConfig.NAME) ?? new OidcConfig();
@@ -144,6 +157,7 @@ namespace Com.Scm.Configure.Startup
             services.AddScoped<ISecService, ScmSecService>();
             services.AddScoped<ICatService, ScmCatService>();
             services.AddScoped<ITagService, ScmTagService>();
+            services.AddScoped<I18nHolder, ScmI18nHolder>();
             services.AddScoped<IFlowService, ScmFlowService>();
 
             // MQTT Broker（必须在 SamplesServerUtils.Setup 之前，确保 Broker 先启动）
@@ -160,6 +174,27 @@ namespace Com.Scm.Configure.Startup
 
             //// NAS 消息服务
             //services.AddNasMessageService();
+
+            // 图片分析后台服务
+            LogUtils.Info("正在进行图片分析服务配置...");
+            var frcConfig = AppUtils.GetConfig<FaceRecognizerConfig>(FaceRecognizerConfig.NAME) ?? new FaceRecognizerConfig();
+            frcConfig.Prepare(envConfig);
+            services.AddSingleton(frcConfig);
+
+            var thumbConfig = AppUtils.GetConfig<ThumbnailConfig>(ThumbnailConfig.NAME) ?? new ThumbnailConfig();
+            thumbConfig.Prepare(envConfig);
+            services.AddSingleton(thumbConfig);
+
+            // 逆地理编码服务（根据 GeocoderConfig.Provider 选择 Osm/Amap/Baidu，None 时不启用远程解析）
+            var geocoderConfig = AppUtils.GetConfig<GeocoderConfig>(GeocoderConfig.NAME) ?? new GeocoderConfig();
+            services.AddSingleton(geocoderConfig);
+            services.AddSingleton<IGeocoder>(sp => CreateGeocoder(geocoderConfig));
+            services.AddSingleton<GeocoderService>(sp => new GeocoderService(sp.GetService<IGeocoder>()));
+
+            services.AddScoped<ImageAnalysisService>();
+            services.AddSingleton<ImageAnalysisBackgroundService>();
+            services.AddHostedService(sp => sp.GetRequiredService<ImageAnalysisBackgroundService>());
+            services.AddSingleton<IImageAnalysisQueue>(sp => sp.GetRequiredService<ImageAnalysisBackgroundService>());
 
             // Quartz
             LogUtils.Info("正在进行Quartz配置...");
@@ -491,11 +526,13 @@ namespace Com.Scm.Configure.Startup
                 };
             });
 
+            // SCM 数据库初始化
             var sqlDir = envConfig.GetDataPath("sql");
-            IModelHelper dbHelper = new ScmDbHelper();
+            IModelDbHelper dbHelper = new ScmDbHelper();
             dbHelper.Init(sugarScope, sqlDir);
             dbHelper.InitDb();
 
+            // NAS 数据库初始化
             dbHelper = new NasDbHelper();
             dbHelper.Init(sugarScope, sqlDir);
             dbHelper.InitDb();
@@ -512,6 +549,61 @@ namespace Com.Scm.Configure.Startup
             ImageEngine.LoadFont(envConfig.Fonts);
             LogUtils.Info("默认字体：" + envConfig.DefaultFont);
             ImageEngine.SetDefaultFontName(envConfig.DefaultFont);
+        }
+
+        /// <summary>
+        /// 根据配置创建逆地理编码器；Provider=None 或缺少必要密钥时返回 null（仅使用本地判定）
+        /// </summary>
+        private static IGeocoder CreateGeocoder(GeocoderConfig config)
+        {
+            if (config == null) return null;
+
+            var provider = (config.Provider ?? "None").Trim();
+            var timeout = config.TimeoutSeconds > 0 ? config.TimeoutSeconds : 5;
+
+            try
+            {
+                if (string.Equals(provider, "Osm", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new OsmGeocoder { TimeoutSeconds = timeout };
+                }
+
+                if (string.Equals(provider, "Amap", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.IsNullOrEmpty(config.AmapKey))
+                    {
+                        LogUtils.Info("Geocoder", "Provider=Amap 但 AmapKey 未配置，逆地址解析将仅使用本地判定");
+                        return null;
+                    }
+                    return new AmapGeocoder(config.AmapKey) { TimeoutSeconds = timeout };
+                }
+
+                if (string.Equals(provider, "Baidu", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.IsNullOrEmpty(config.BaiduAk))
+                    {
+                        LogUtils.Info("Geocoder", "Provider=Baidu 但 BaiduAk 未配置，逆地址解析将仅使用本地判定");
+                        return null;
+                    }
+                    return new BaiduGeocoder(config.BaiduAk) { TimeoutSeconds = timeout };
+                }
+
+                if (string.Equals(provider, "Tencent", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.IsNullOrEmpty(config.TencentKey))
+                    {
+                        LogUtils.Info("Geocoder", "Provider=Tencent 但 TencentKey 未配置，逆地址解析将仅使用本地判定");
+                        return null;
+                    }
+                    return new TencentGeocoder(config.TencentKey) { TimeoutSeconds = timeout };
+                }
+            }
+            catch (Exception ex)
+            {
+                LogUtils.Error("Geocoder", $"创建逆地理编码器失败: {ex.Message}");
+            }
+
+            return null;
         }
     }
 }

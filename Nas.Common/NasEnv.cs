@@ -57,49 +57,50 @@
         public const int BUFFER_SIZE = 1024 * 8 * 10;
 
         #region 服务端接口
+        #region 文件接口
+        /// <summary>
+        /// 文件预览
+        /// Method:GET
+        /// </summary>
+        public const string VfUrl = "/NasFile/Vf/";
+        /// <summary>
+        /// 文件下载
+        /// Method:GET
+        /// </summary>
+        public const string DfUrl = "/NasFile/Df/";
+
+        /// <summary>
+        /// 文件信息
+        /// Method:GET
+        /// </summary>
+        public const string FileInfoUrl = "/NasFile/Info/";
+        /// <summary>
+        /// 文件上传路径
+        /// Method:POST
+        /// </summary>
+        public const string FileUploadUrl = "/NasFile/File";
+        /// <summary>
+        /// 分块上传路径
+        /// Method:POST
+        /// </summary>
+        public const string ChunkUploadUrl = "/NasFile/Chunk";
+        /// <summary>
+        /// 分块上传检测
+        /// Method:POST
+        /// </summary>
+        public const string CheckUploadUrl = "/NasFile/Check/";
+        /// <summary>
+        /// 分块合并
+        /// Method:POST
+        /// </summary>
+        public const string MergeUploadUrl = "/NasFile/Merge/";
+        #endregion
+
+        #region 数据接口
         /// <summary>
         /// 环境初始化
         /// </summary>
         public const string InitUrl = "/NasSync/Init";
-
-        /// <summary>
-        /// 小文件下载
-        /// </summary>
-        public const string DsUrl = "/Nas/Ds/";
-        /// <summary>
-        /// 大文件下载
-        /// </summary>
-        public const string DlUrl = "/Nas/Dl/";
-        /// <summary>
-        /// 小文件预览
-        /// </summary>
-        public const string VsUrl = "/Nas/Vs/";
-        /// <summary>
-        /// 大文件预览
-        /// </summary>
-        public const string VlUrl = "/Nas/Vl/";
-
-        /// <summary>
-        /// 文件信息
-        /// </summary>
-        public const string FileInfoUrl = "/Nas/Info/";
-        /// <summary>
-        /// 文件上传路径
-        /// </summary>
-        public const string FileUploadUrl = "/Nas/File";
-        /// <summary>
-        /// 分块上传路径
-        /// </summary>
-        public const string ChunkUploadUrl = "/Nas/Chunk";
-        /// <summary>
-        /// 分块上传检测
-        /// </summary>
-        public const string CheckUploadUrl = "/Nas/Check/";
-        /// <summary>
-        /// 分块合并
-        /// </summary>
-        public const string MergeUploadUrl = "/Nas/Merge/";
-
         /// <summary>
         /// 获取目录路径
         /// </summary>
@@ -124,17 +125,21 @@
 
         /// <summary>
         /// 同步操作路径
+        /// Method:POST
         /// </summary>
         public const string SyncUrl = "/NasSync/Sync";
 
         /// <summary>
         /// 获取驱动列表
+        /// Method:GET
         /// </summary>
         public const string ListFolderUrl = "/NasSync/Folder";
         /// <summary>
         /// 更新驱动路径
+        /// Method:POST
         /// </summary>
         public const string SaveFolderUrl = "/NasSync/Folder";
+        #endregion
         #endregion
 
         #region 系统专用目录

@@ -1,5 +1,5 @@
 using Com.Scm.Nas;
-using Com.Scm.Nas.Download;
+using Com.Scm.Nas.App.Download;
 
 namespace Nas.Alipan
 {
@@ -194,7 +194,7 @@ namespace Nas.Alipan
             var fileName = fileInfo.Name;
             var fullSavePath = Path.Combine(localSavePath, fileName);
 
-            var task = new NasDownloadTask
+            var task = new NasAppDownloadTask
             {
                 id = DateTime.Now.Ticks,
                 Url = fileId,

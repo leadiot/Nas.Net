@@ -59,7 +59,6 @@ namespace Com.Scm.Nas.Sync.Contacts
         /// 增量上传
         /// </summary>
         /// <returns></returns>
-        [AllowAnonymous]
         public async Task<SyncAppContactsDto> PostPushAsync(SyncAppContactsDto dto)
         {
             var token = _JwtHolder.GetToken();

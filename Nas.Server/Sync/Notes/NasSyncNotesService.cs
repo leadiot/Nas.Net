@@ -59,7 +59,6 @@ namespace Com.Scm.Nas.Sync.Notes
         /// 增量上传
         /// </summary>
         /// <returns></returns>
-        [AllowAnonymous]
         public async Task<SyncAppNotesDto> PostPushAsync(SyncAppNotesDto dto)
         {
             var token = _JwtHolder.GetToken();

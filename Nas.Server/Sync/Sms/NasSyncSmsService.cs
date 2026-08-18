@@ -52,7 +52,6 @@ namespace Com.Scm.Nas.Sync.Sms
         /// 增量上传
         /// </summary>
         /// <returns></returns>
-        [AllowAnonymous]
         public async Task<SyncAppSmsDto> PostPushAsync(SyncAppSmsDto dto)
         {
             var token = _JwtHolder.GetToken();

@@ -17,7 +17,6 @@ namespace Com.Scm.Controllers
     /// 文件信息服务
     /// 基于整个电脑的文件服务，可以根据需要保留或删除
     /// </summary>
-    [AllowAnonymous]
     [ApiExplorerSettings(GroupName = "scm")]
     public class ComputerController : ApiController
     {

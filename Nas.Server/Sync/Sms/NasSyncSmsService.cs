@@ -113,6 +113,7 @@ namespace Com.Scm.Nas.Sync.Sms
             {
                 threadDao = new ScmSysSmsThreadDao();
                 threadDao.address = dto.address;
+                threadDao.name = dto.address;
                 threadDao.body = dto.body;
                 threadDao.time = dto.modify_time;
                 await _SqlClient.InsertAsync(threadDao);
@@ -127,6 +128,7 @@ namespace Com.Scm.Nas.Sync.Sms
             var smsDao = dto.Adapt<ScmSysSmsDao>();
             smsDao.thread_id = threadDao.id;
             smsDao.user_id = token.user_id;
+            smsDao.terminal_id = token.terminal_id;
             smsDao.modify_time = time;
             await _SqlClient.InsertAsync(smsDao);
 

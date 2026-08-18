@@ -5,7 +5,6 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Sms;
 using Com.Scm.Token;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -79,6 +78,8 @@ namespace Com.Scm.Nas.Sync.Sms
                 dao.modify_time = time;
                 await _SqlClient.UpdateAsync(dao);
 
+                SaveFile(dao, dto);
+
                 dto.last_sync_time = dao.modify_time;
                 dto.sync_result = NasSyncResultEnum.Accepted;
                 return dto;
@@ -90,6 +91,8 @@ namespace Com.Scm.Nas.Sync.Sms
                 dao = dto.Adapt(dao);
                 dao.modify_time = time;
                 await _SqlClient.UpdateAsync(dao);
+
+                SaveFile(dao, dto);
 
                 dto.last_sync_time = dao.modify_time;
                 dto.sync_result = NasSyncResultEnum.Accepted;
@@ -131,9 +134,21 @@ namespace Com.Scm.Nas.Sync.Sms
             smsDao.modify_time = time;
             await _SqlClient.InsertAsync(smsDao);
 
+            SaveFile(smsDao, dto);
+
             dto.nas_id = smsDao.id;
             dto.last_sync_time = smsDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
+        }
+
+        private void SaveFile(ScmSysSmsDao dao, SyncAppSmsDto dto)
+        {
+            if (dao.files < 1)
+            {
+                return;
+            }
+
+            _EnvConfig.SaveFile(ScmSysSmsDao.FILE_DIR, dao.id + ".txt", dto.body);
         }
     }
 }

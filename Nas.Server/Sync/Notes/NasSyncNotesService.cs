@@ -45,11 +45,11 @@ namespace Com.Scm.Nas.Sync.Notes
         {
             var token = _JwtHolder.GetToken();
 
-            var result = await _SqlClient.Queryable<ScmSysNotesDao, ScmSysNotesTerminalDao>((a, b) => a.id == b.sys_id)
-                .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
-                .WhereIF(request.time > 0, (a, b) => b.modify_time > request.time)
+            var result = await _SqlClient.Queryable<ScmSysNotesTerminalDao, ScmSysNotesDao>((a, b) => a.sys_id == b.id)
+                .Where((a, b) => a.row_status == ScmRowStatusEnum.Enabled)
+                .WhereIF(request.time > 0, (a, b) => a.modify_time > request.time)
                 .OrderBy((a, b) => a.modify_time, OrderByType.Desc)
-                .OrderBy(a => a.id, OrderByType.Asc)
+                .OrderBy((a, b) => a.id, OrderByType.Asc)
                 .Select<SyncAppNotesDto>()
                 .ToPageAsyncV2(request.page, request.limit);
 
@@ -137,6 +137,7 @@ namespace Com.Scm.Nas.Sync.Notes
             cfgDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(cfgDao);
 
+            dto.id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }

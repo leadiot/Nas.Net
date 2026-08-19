@@ -43,11 +43,11 @@ namespace Com.Scm.Nas.Sync.Contacts
         {
             var token = _JwtHolder.GetToken();
 
-            var result = await _SqlClient.Queryable<ScmSysContactsDao, ScmSysContactsTerminalDao>((a, b) => a.id == b.sys_id)
-                .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
-                .WhereIF(request.time > 0, (a, b) => b.modify_time > request.time)
+            var result = await _SqlClient.Queryable<ScmSysContactsTerminalDao, ScmSysContactsDao>((a, b) => a.sys_id == b.id)
+                .Where((a, b) => a.row_status == ScmRowStatusEnum.Enabled)
+                .WhereIF(request.time > 0, (a, b) => a.modify_time > request.time)
                 .OrderBy((a, b) => a.modify_time, OrderByType.Desc)
-                .OrderBy(a => a.id, OrderByType.Asc)
+                .OrderBy((a, b) => a.id, OrderByType.Asc)
                 .Select<SyncAppContactsDto>()
                 .ToPageAsyncV2(request.page, request.limit);
 
@@ -70,33 +70,34 @@ namespace Com.Scm.Nas.Sync.Contacts
                 return dto;
             }
 
-            var dao = await _SqlClient.Queryable<ScmSysContactsTerminalDao>().FirstAsync(a => a.id == dto.id);
+            var cfgDao = await _SqlClient.Queryable<ScmSysContactsTerminalDao>().FirstAsync(a => a.id == dto.id);
             // 情况2：nas_id 存在但服务端找不到 → 已被删除，通知客户端
-            if (dao == null)
+            if (cfgDao == null)
             {
                 dto.sync_result = NasSyncResultEnum.NotFound;
                 return dto;
             }
 
             // 情况3：基线一致 → 无冲突
-            if (dto.last_sync_time == dao.modify_time)
+            if (dto.last_sync_time == cfgDao.modify_time)
             {
-                await UpdateContacts(dto, dao, time);
+                await UpdateContacts(dto, cfgDao, time);
                 return dto;
             }
 
             // 情况4：基线不一致 → 整体 LWW
-            if (dto.modify_time > dao.modify_time)
+            if (dto.modify_time > cfgDao.modify_time)
             {
-                await UpdateContacts(dto, dao, time);
+                await UpdateContacts(dto, cfgDao, time);
                 return dto;
             }
 
             // 服务端更新 → 拒绝客户端，下发服务端版本
-            var resDao = await _SqlClient.Queryable<ScmSysContactsDao>().FirstAsync(a => a.id == dao.sys_id);
+            var resDao = await _SqlClient.Queryable<ScmSysContactsDao>().FirstAsync(a => a.id == cfgDao.sys_id);
             dto = resDao.Adapt(dto);
-            dto.os_params = dao.os_params;
-            dto.modify_time = dao.modify_time;
+            dto.os_params = cfgDao.os_params;
+
+            dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
         }
@@ -134,6 +135,7 @@ namespace Com.Scm.Nas.Sync.Contacts
             cfgDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(cfgDao);
 
+            dto.id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }

@@ -13,6 +13,7 @@ namespace Com.Scm.Nas.Sync.Sms
     /// <summary>
     /// 核心业务逻辑说明：
     /// 1、短信数据仅和具体的设备相关，不需要做设备之间的同步；
+    /// 2、短信的modify_time默认使用客户端上传的modify_time;
     /// </summary>
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasSyncSmsService : AppService
@@ -54,12 +55,11 @@ namespace Com.Scm.Nas.Sync.Sms
         public async Task<SyncAppSmsDto> PostPushAsync(SyncAppSmsDto dto)
         {
             var token = _JwtHolder.GetToken();
-            var time = TimeUtils.GetUnixTime();
 
             // 情况1：nas_id 为空 → 新建
             if (!ScmUtils.IsValidId(dto.id))
             {
-                await CreateSms(token, dto, time);
+                await CreateSms(token, dto);
                 return dto;
             }
 
@@ -74,14 +74,14 @@ namespace Com.Scm.Nas.Sync.Sms
             // 情况2：基线一致 → 无冲突
             if (dto.last_sync_time == dao.modify_time)
             {
-                await UpdateSms(dto, dao, time);
+                await UpdateSms(dto, dao);
                 return dto;
             }
 
             // 情况3：基线不一致 → 整体 LWW
             if (dto.modify_time > dao.modify_time)
             {
-                await UpdateSms(dto, dao, time);
+                await UpdateSms(dto, dao);
                 return dto;
             }
 
@@ -92,10 +92,9 @@ namespace Com.Scm.Nas.Sync.Sms
             return dto;
         }
 
-        private async Task UpdateSms(SyncAppSmsDto dto, ScmSysSmsDao dao, long time)
+        private async Task UpdateSms(SyncAppSmsDto dto, ScmSysSmsDao dao)
         {
             dao = dto.Adapt(dao);
-            dao.modify_time = time;
             await _SqlClient.UpdateAsync(dao);
 
             SaveFile(dao, dto);
@@ -104,7 +103,7 @@ namespace Com.Scm.Nas.Sync.Sms
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
 
-        private async Task CreateSms(ScmToken token, SyncAppSmsDto dto, long time)
+        private async Task CreateSms(ScmToken token, SyncAppSmsDto dto)
         {
             var threadDao = await _SqlClient.Queryable<ScmSysSmsThreadDao>()
                 .Where(a => a.address == dto.address)
@@ -130,7 +129,6 @@ namespace Com.Scm.Nas.Sync.Sms
             smsDao.user_id = token.user_id;
             smsDao.terminal_id = token.terminal_id;
             smsDao.res_id = dto.res_id;
-            smsDao.modify_time = time;
             smsDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(smsDao);
 

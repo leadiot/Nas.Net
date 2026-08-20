@@ -41,15 +41,26 @@ namespace Com.Scm.Nas.Sync.Contacts
         /// <returns></returns>
         public async Task<ScmPageResultDto<SyncAppContactsDto>> GetPullAsync(NasSyncSearchRequest request)
         {
-            var result = await _SqlClient.Queryable<ScmSysContactsTerminalDao, ScmSysContactsDao>((a, b) => a.sys_id == b.id)
+            var daoResult = await _SqlClient.Queryable<ScmSysContactsTerminalDao, ScmSysContactsDao>((a, b) => a.sys_id == b.id)
                 .Where((a, b) => a.row_status == ScmRowStatusEnum.Enabled)
                 .WhereIF(request.time > 0, (a, b) => a.modify_time > request.time)
                 .OrderBy((a, b) => a.modify_time, OrderByType.Desc)
                 .OrderBy((a, b) => a.id, OrderByType.Asc)
-                .Select<SyncAppContactsDto>()
                 .ToPageAsyncV2(request.page, request.limit);
 
-            return result;
+            var dvoResult = new ScmPageResultDto<SyncAppContactsDto>();
+            dvoResult.TotalPages = daoResult.TotalPages;
+            dvoResult.TotalItems = daoResult.TotalItems;
+
+            var items = new List<SyncAppContactsDto>();
+            foreach (var dao in daoResult.Items)
+            {
+                var dvo = dao.Clone<SyncAppContactsDto>();
+                items.Add(dvo);
+            }
+            dvoResult.Items = items;
+
+            return dvoResult;
         }
 
         /// <summary>

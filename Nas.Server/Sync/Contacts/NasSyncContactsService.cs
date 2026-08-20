@@ -6,6 +6,7 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Contacts;
 using Com.Scm.Token;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -46,6 +47,7 @@ namespace Com.Scm.Nas.Sync.Contacts
                 .WhereIF(request.time > 0, (a, b) => a.modify_time > request.time)
                 .OrderBy((a, b) => a.modify_time, OrderByType.Desc)
                 .OrderBy((a, b) => a.id, OrderByType.Asc)
+                .Select<ScmSysContactsDao>()
                 .ToPageAsyncV2(request.page, request.limit);
 
             var dvoResult = new ScmPageResultDto<SyncAppContactsDto>();

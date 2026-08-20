@@ -245,7 +245,7 @@ namespace Com.Scm.Nas.Res.File
         /// <returns></returns>
         public async Task<int> StatusAsync(ScmChangeStatusRequest param)
         {
-            return await UpdateStatus(_thisRepository, param.ids, param.status);
+            return await UpdateStatusAsync(_thisRepository, param.ids, param.status);
         }
 
         /// <summary>
@@ -262,7 +262,7 @@ namespace Com.Scm.Nas.Res.File
             var daoList = await _thisRepository.GetListAsync(a => idList.Contains(a.id));
             await AddDeleteLog(daoList, token.user_id);
 
-            return await DeleteRecord(_thisRepository, ids.ToListLong());
+            return await DeleteRecordAsync(_thisRepository, ids.ToListLong());
         }
 
         #region 文件操作

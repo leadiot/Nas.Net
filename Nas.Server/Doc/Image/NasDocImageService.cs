@@ -280,7 +280,7 @@ namespace Com.Scm.Nas.Doc.Image
                 .Where(a => idList.Contains(a.id) && a.row_status != param.status)
                 .ToListAsync();
 
-            var result = await UpdateStatus<NasDocImageDao>(_SqlClient, param.ids, param.status);
+            var result = await UpdateStatusAsync<NasDocImageDao>(_SqlClient, param.ids, param.status);
 
             if (images.Count > 0)
             {
@@ -310,7 +310,7 @@ namespace Com.Scm.Nas.Doc.Image
                 .Where(a => idList.Contains(a.id))
                 .ToListAsync();
 
-            var result = await DeleteRecord<NasDocImageDao>(_SqlClient, idList);
+            var result = await DeleteRecordAsync<NasDocImageDao>(_SqlClient, idList);
 
             // 递减被删除图片对应的拍摄月度计数
             await _dateHelper.DecrementBatchAsync(daoList.Select(a => a.shoot_date));

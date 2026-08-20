@@ -183,7 +183,7 @@ namespace Com.Scm.Nas.Doc.ImageTag
         /// <returns></returns>
         public async Task<int> StatusAsync(ScmChangeStatusRequest param)
         {
-            return await UpdateStatus(_thisRepository, param.ids, param.status);
+            return await UpdateStatusAsync(_thisRepository, param.ids, param.status);
         }
 
         /// <summary>
@@ -197,7 +197,7 @@ namespace Com.Scm.Nas.Doc.ImageTag
             var idList = ids.ToListLong();
             var daoList = await _thisRepository.GetListAsync(a => idList.Contains(a.id));
 
-            return await DeleteRecord(_thisRepository, ids.ToListLong());
+            return await DeleteRecordAsync(_thisRepository, ids.ToListLong());
         }
     }
 }

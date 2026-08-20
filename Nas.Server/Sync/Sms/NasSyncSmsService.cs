@@ -129,6 +129,7 @@ namespace Com.Scm.Nas.Sync.Sms
             smsDao.thread_id = threadDao.id;
             smsDao.user_id = token.user_id;
             smsDao.terminal_id = token.terminal_id;
+            smsDao.res_id = dto.res_id;
             smsDao.modify_time = time;
             smsDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(smsDao);

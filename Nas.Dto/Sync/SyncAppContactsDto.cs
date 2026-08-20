@@ -9,7 +9,6 @@ namespace Com.Scm.Nas.Sync
         /// <summary>
         /// 来源应用中的资源ID（如系统通讯录 contact._ID），配合来源应用去重
         /// </summary>
-        [Required]
         [StringLength(64)]
         public string res_id { get; set; }
 

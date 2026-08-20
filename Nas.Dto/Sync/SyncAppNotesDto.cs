@@ -1,10 +1,15 @@
 ﻿using Com.Scm.Dto;
+using Com.Scm.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
     public class SyncAppNotesDto : ScmDataDto, NasSyncDataDto
     {
+        public ScmClientTypeEnum client { get; set; }
+
+        public ScmNotesTypeEnum types { get; set; }
+
         /// <summary>
         /// 标题
         /// </summary>

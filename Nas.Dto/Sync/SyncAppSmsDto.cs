@@ -85,6 +85,7 @@ namespace Com.Scm.Nas.Sync
         /// <summary>
         /// 来源应用ID
         /// </summary>
+        [StringLength(64)]
         public string res_id { get; set; }
 
         /// <summary>

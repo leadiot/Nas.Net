@@ -41,8 +41,6 @@ namespace Com.Scm.Nas.Sync.Contacts
         /// <returns></returns>
         public async Task<ScmPageResultDto<SyncAppContactsDto>> GetPullAsync(NasSyncSearchRequest request)
         {
-            var token = _JwtHolder.GetToken();
-
             var result = await _SqlClient.Queryable<ScmSysContactsTerminalDao, ScmSysContactsDao>((a, b) => a.sys_id == b.id)
                 .Where((a, b) => a.row_status == ScmRowStatusEnum.Enabled)
                 .WhereIF(request.time > 0, (a, b) => a.modify_time > request.time)
@@ -131,6 +129,7 @@ namespace Com.Scm.Nas.Sync.Contacts
 
             var cfgDao = new ScmSysContactsTerminalDao();
             cfgDao.sys_id = resDao.id;
+            cfgDao.res_id = dto.res_id;
             cfgDao.terminal_id = token.terminal_id;
             cfgDao.os_params = dto.os_params;
             cfgDao.modify_time = resDao.modify_time;

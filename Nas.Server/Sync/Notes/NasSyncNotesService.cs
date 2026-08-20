@@ -133,6 +133,7 @@ namespace Com.Scm.Nas.Sync.Notes
 
             var cfgDao = new ScmSysNotesTerminalDao();
             cfgDao.sys_id = resDao.id;
+            cfgDao.res_id = dto.res_id;
             cfgDao.terminal_id = token.terminal_id;
             cfgDao.os_params = dto.os_params;
             cfgDao.modify_time = resDao.modify_time;

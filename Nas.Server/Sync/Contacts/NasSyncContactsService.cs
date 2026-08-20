@@ -124,7 +124,9 @@ namespace Com.Scm.Nas.Sync.Contacts
         private async Task CreateContacts(ScmToken token, SyncAppContactsDto dto, long time)
         {
             var resDao = dto.Adapt<ScmSysContactsDao>();
+            resDao.terminal_id = token.terminal_id;
             resDao.modify_time = time;
+            resDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(resDao);
 
             var cfgDao = new ScmSysContactsTerminalDao();

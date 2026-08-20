@@ -68,7 +68,7 @@ namespace Com.Scm.Nas.Sync.Notes
             // 情况1：nas_id 为空 → 新建
             if (!ScmUtils.IsValidId(dto.id))
             {
-                await CreateContacts(token, dto, time);
+                await CreateNotes(token, dto, time);
                 return dto;
             }
 
@@ -83,14 +83,14 @@ namespace Com.Scm.Nas.Sync.Notes
             // 情况3：基线一致 → 无冲突
             if (dto.last_sync_time == cfgDao.modify_time)
             {
-                await UpdateContacts(dto, cfgDao, time);
+                await UpdateNotes(dto, cfgDao, time);
                 return dto;
             }
 
             // 情况4：基线不一致 → 整体 LWW
             if (dto.modify_time > cfgDao.modify_time)
             {
-                await UpdateContacts(dto, cfgDao, time);
+                await UpdateNotes(dto, cfgDao, time);
                 return dto;
             }
 
@@ -104,7 +104,7 @@ namespace Com.Scm.Nas.Sync.Notes
             return dto;
         }
 
-        private async Task UpdateContacts(SyncAppNotesDto dto, ScmSysNotesTerminalDao cfgDao, long time)
+        private async Task UpdateNotes(SyncAppNotesDto dto, ScmSysNotesTerminalDao cfgDao, long time)
         {
             var resDao = await _SqlClient.Queryable<ScmSysNotesDao>().FirstAsync(a => a.id == cfgDao.sys_id);
             if (resDao == null)
@@ -123,10 +123,12 @@ namespace Com.Scm.Nas.Sync.Notes
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
 
-        private async Task CreateContacts(ScmToken token, SyncAppNotesDto dto, long time)
+        private async Task CreateNotes(ScmToken token, SyncAppNotesDto dto, long time)
         {
             var resDao = dto.Adapt<ScmSysNotesDao>();
             resDao.modify_time = time;
+            resDao.terminal_id = token.terminal_id;
+            resDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(resDao);
 
             var cfgDao = new ScmSysNotesTerminalDao();

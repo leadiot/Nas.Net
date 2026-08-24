@@ -135,6 +135,10 @@ namespace Com.Scm.Nas.Helper
             //var nasShareDao = CreateMenu(2008533617885712384, "nas-share", "我的分享", nasDao.id, 2, 7, "/nas/share", "nas/share", "sc-stackshare-line");
             //roleAdminList.Add(new RoleAuthDao { role_id = roleId, auth_id = nasShareDao.id, types = ScmRoleAuthTypesEnum.RoleMenu });
 
+            foreach (var role in roleAdminList)
+            {
+                role.PrepareCreate(ScmEnv.DEFAULT_ID);
+            }
             _SqlClient.Insertable(roleAdminList).ExecuteCommand();
         }
 

@@ -44,6 +44,28 @@
         /// </summary>
         public static readonly string VER_INFO = $"{MAJOR}.{MINOR}.{PATCH}.{BUILD} @Build {VER_CODE}";
 
+        /// <summary>
+        /// 应用代码
+        /// </summary>
+        public const string APP_CODE = "Nas.Net";
+        /// <summary>
+        /// 应用名称
+        /// </summary>
+        public const string APP_NAME = "Nas.Net";
+        /// <summary>
+        /// 一句话介绍
+        /// </summary>
+        public const string APP_SLOGAN = "您的全平台私有数据中枢";
+
+        /// <summary>
+        /// 网站首页
+        /// </summary>
+        public const string APP_HOMEPAGE = "http://www.c-nas.net";
+        /// <summary>
+        /// 帮助首页
+        /// </summary>
+        public const string APP_HELPPAGE = "http://c-nas.net/help.html";
+
         public const string UpgradeFilePath = "";
         public const string UpgradeJsonPath = "";
 

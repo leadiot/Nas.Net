@@ -90,5 +90,18 @@
         /// 上传文档移动异常
         /// </summary>
         public const int RESULT_CODE_13 = 13;
+
+        /// <summary>
+        /// 上传文档摘要为空
+        /// </summary>
+        public const int RESULT_CODE_21 = 21;
+        /// <summary>
+        /// 摘要文档不存在
+        /// </summary>
+        public const int RESULT_CODE_22 = 22;
+        /// <summary>
+        /// 上传文档复制异常
+        /// </summary>
+        public const int RESULT_CODE_23 = 23;
     }
 }

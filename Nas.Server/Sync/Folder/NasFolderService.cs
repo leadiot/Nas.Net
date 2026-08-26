@@ -432,8 +432,11 @@ namespace Com.Scm.Nas.Sync.Folder
 
             if (dto.opt == NasOptEnums.Create)
             {
-                await DoCreateFile(terminalDao, dto, result);
-                return result;
+                if (dto.type == ScmFileTypeEnum.Doc)
+                {
+                    await DoCreateDocByHash(terminalDao, dto, result);
+                    return result;
+                }
             }
 
             //if (dto.opt == NasOptEnums.Rename)
@@ -551,6 +554,7 @@ namespace Com.Scm.Nas.Sync.Folder
         }
         #endregion
 
+        #region 文件上传
         #region 删除文件
         private const string TAG_DELETE_FILE = "删除文件";
 
@@ -1574,6 +1578,80 @@ namespace Com.Scm.Nas.Sync.Folder
             LogUtils.Info(TAG_CHANGE_FILE, "目录更新完成", dto.path);
             result.SetSuccess(dirDao.id, dirDao.ver);
             return true;
+        }
+        #endregion
+        #endregion
+
+        #region 摘要上传
+        /// <summary>
+        /// 创建文档（根据系统中已有摘要）
+        /// </summary>
+        /// <param name="dto"></param>
+        /// <param name="result"></param>
+        /// <returns></returns>
+        private async Task<bool> DoCreateDocByHash(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        {
+            LogUtils.Info(TAG_CREATE_FILE, "创建文档", dto.path);
+
+            if (string.IsNullOrEmpty(dto.hash))
+            {
+                LogUtils.Error(TAG_CREATE_FILE, "上传文档摘要为空", dto.src);
+                result.SetFailure(SyncResult.RESULT_CODE_21, "上传文档摘要为空！");
+                return false;
+            }
+
+            //  此处只根据摘要检索所有的文档
+            var srcDao = await GetFileDaoByHash(token, dto);
+            if (srcDao == null)
+            {
+                result.SetFailure(SyncResult.RESULT_CODE_22, "摘要文档不存在！");
+                return false;
+            }
+
+            var srcPath = dto.src;// 此处已经做了本地路径的转换
+            var dstFile = GetNativePath(token, dto.path);
+            if (!FileUtils.CopyDoc(srcPath, dstFile, true))
+            {
+                LogUtils.Error(TAG_CREATE_FILE, "上传文档复制异常！");
+                SyncResult.Failure(SyncResult.RESULT_CODE_23, "上传文档复制异常！");
+                return false;
+            }
+
+            var parentList = new List<SyncResFileDao>();
+            var dirDao = CreateRecursiveDirDao(token, NasUtils.GetParentPath(dto.path), parentList);
+
+            var docDao = AddCreateFile(token, dto, dirDao.id);
+
+            AddLogFileByDto(token, dto, docDao.id, dirDao.id, parentList);
+
+            LogUtils.Info(TAG_CREATE_FILE, "文档创建完成", dto.path);
+            result.SetSuccess(docDao.id, docDao.ver);
+
+            // 执行图像文件分析
+            TryAnalyzeImageAsync(token, docDao, NasOptEnums.Create);
+
+            return true;
+        }
+
+        private async Task<SyncResFileDao> GetFileDaoByHash(ScmUrTerminalDao token, NasLogFileDto dto)
+        {
+            var srcDaoList = await _SqlClient.Queryable<SyncResFileDao>()
+                .Where(a => a.hash == dto.hash)
+                .ToListAsync();
+            if (srcDaoList.Count > 0)
+            {
+                foreach (var srcDao in srcDaoList)
+                {
+                    var path = srcDao.is_delete == ScmBoolEnum.True ? GetTrashPath(token, srcDao) : GetNativePath(token, srcDao.path);
+                    if (File.Exists(path))
+                    {
+                        dto.src = path;
+                        return srcDao;
+                    }
+                }
+            }
+
+            return null;
         }
         #endregion
 

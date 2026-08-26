@@ -62,6 +62,23 @@
         }
 
         /// <summary>
+        /// 上传对象为空
+        /// </summary>
+        public const int RESULT_CODE_01 = 1;
+        /// <summary>
+        /// 终端授权异常
+        /// </summary>
+        public const int RESULT_CODE_02 = 2;
+        /// <summary>
+        /// 上传目录无效
+        /// </summary>
+        public const int RESULT_CODE_03 = 3;
+        /// <summary>
+        /// 不支持的操作
+        /// </summary>
+        public const int RESULT_CODE_04 = 4;
+
+        /// <summary>
         /// 上传文档来源路径为空
         /// </summary>
         public const int RESULT_CODE_11 = 11;

@@ -25,7 +25,7 @@ namespace Com.Scm.Nas.Sync.Folder
     /// </summary>
     [NoAuditLog]
     [ApiExplorerSettings(GroupName = "v1")]
-    public class NasSyncService : AppService
+    public class NasFolderService : AppService
     {
         private IJwtTokenHolder _JwtHolder;
         private readonly IMqttPublisher _Publisher;
@@ -38,7 +38,7 @@ namespace Com.Scm.Nas.Sync.Folder
         /// <param name="nasConfig"></param>
         /// <param name="resHolder"></param>
         /// <param name="imageAnalysisQueue"></param>
-        public NasSyncService(ISqlSugarClient sqlClient,
+        public NasFolderService(ISqlSugarClient sqlClient,
             EnvConfig envConfig,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
@@ -382,40 +382,127 @@ namespace Com.Scm.Nas.Sync.Folder
 
         /// <summary>
         /// 上传同步日志
+        /// 根据上传的摘要进行处理，并返回处理结果
+        /// 此方法仅接收Create的文件操作
         /// </summary>
         /// <param name="dto"></param>
-        /// <param name="terminalId"></param>
-        /// <param name="accessToken"></param>
         /// <returns></returns>
-        public async Task<SyncResult> PostSyncAsync(NasLogFileDto dto)
+        public async Task<SyncResult> PostHashAsync(NasLogFileDto dto)
         {
+            var tag = "PostHash";
             var token = _JwtHolder.GetToken();
 
             if (dto == null)
             {
-                LogUtils.Error("PostSync", "上传对象为空！");
-                return SyncResult.Failure("上传对象为空！");
+                LogUtils.Error(tag, "上传对象为空！");
+                return SyncResult.Failure(SyncResult.RESULT_CODE_01, "上传对象为空！");
             }
 
-            LogUtils.Info("PostSync", "上传同步日志", dto.ToJsonString());
+            LogUtils.Info(tag, "上传同步日志", dto.ToJsonString());
 
             var terminalDao = _ResHolder.GetRes<ScmUrTerminalDao>(token.terminal_id);
             if (terminalDao == null)
             {
-                LogUtils.Error("PostSync", "终端信息异常！");
-                return SyncResult.Failure("终端信息异常！");
+                LogUtils.Error(tag, "终端信息异常！");
+                return SyncResult.Failure(SyncResult.RESULT_CODE_02, "终端信息异常！");
             }
+
             if (terminalDao.IsExpired())
             {
-                LogUtils.Error("PostSync", "终端授权异常！");
-                return SyncResult.Failure("终端授权异常！");
+                LogUtils.Error(tag, "终端授权异常！");
+                return SyncResult.Failure(SyncResult.RESULT_CODE_02, "终端授权异常！");
             }
 
             var folderDao = GetCfgFolderDaoById(dto.folder_id);
             if (folderDao == null)
             {
-                LogUtils.Error("PostSync", "目录信息异常！");
-                return SyncResult.Failure("目录信息异常！");
+                LogUtils.Error(tag, "目录信息异常！");
+                return SyncResult.Failure(SyncResult.RESULT_CODE_03, "目录信息异常！");
+            }
+
+            dto.path = folderDao.GetStoragePath(dto.path);
+            dto.src = folderDao.GetStoragePath(dto.src);
+
+            var result = new SyncResult();
+            //if (dto.opt == NasOptEnums.Delete)
+            //{
+            //    DoDeleteFile(terminalDao, dto, result);
+            //    return result;
+            //}
+
+            if (dto.opt == NasOptEnums.Create)
+            {
+                await DoCreateFile(terminalDao, dto, result);
+                return result;
+            }
+
+            //if (dto.opt == NasOptEnums.Rename)
+            //{
+            //    await DoRenameFile(terminalDao, dto, result);
+            //    return result;
+            //}
+
+            //if (dto.opt == NasOptEnums.Move)
+            //{
+            //    await DoMoveFile(terminalDao, dto, result);
+            //    return result;
+            //}
+
+            //if (dto.opt == NasOptEnums.Copy)
+            //{
+            //    await DoCopyFile(terminalDao, dto, result);
+            //    return result;
+            //}
+
+            //if (dto.opt == NasOptEnums.Change)
+            //{
+            //    await DoChangeFile(terminalDao, dto, result);
+            //    return result;
+            //}
+
+            LogUtils.Error(tag, "不支持的操作：" + dto.opt);
+            result.SetFailure(SyncResult.RESULT_CODE_04, "不支持的操作：" + dto.opt);
+            return result;
+        }
+
+        /// <summary>
+        /// 上传同步日志
+        /// 根据上传的文件进行处理，并返回处理结果
+        /// </summary>
+        /// <param name="dto"></param>
+        /// <param name="terminalId"></param>
+        /// <param name="accessToken"></param>
+        /// <returns></returns>
+        public async Task<SyncResult> PostFileAsync(NasLogFileDto dto)
+        {
+            var tag = "PostFile";
+            var token = _JwtHolder.GetToken();
+
+            if (dto == null)
+            {
+                LogUtils.Error(tag, "上传对象为空！");
+                return SyncResult.Failure(SyncResult.RESULT_CODE_01, "上传对象为空！");
+            }
+
+            LogUtils.Info(tag, "上传同步日志", dto.ToJsonString());
+
+            var terminalDao = _ResHolder.GetRes<ScmUrTerminalDao>(token.terminal_id);
+            if (terminalDao == null)
+            {
+                LogUtils.Error(tag, "终端信息异常！");
+                return SyncResult.Failure(SyncResult.RESULT_CODE_02, "终端信息异常！");
+            }
+            if (terminalDao.IsExpired())
+            {
+                LogUtils.Error(tag, "终端授权异常！");
+                return SyncResult.Failure(SyncResult.RESULT_CODE_02, "终端授权异常！");
+            }
+
+            var folderDao = GetCfgFolderDaoById(dto.folder_id);
+            if (folderDao == null)
+            {
+                LogUtils.Error(tag, "目录信息异常！");
+                return SyncResult.Failure(SyncResult.RESULT_CODE_03, "目录信息异常！");
             }
 
             dto.path = folderDao.GetStoragePath(dto.path);
@@ -458,8 +545,8 @@ namespace Com.Scm.Nas.Sync.Folder
                 return result;
             }
 
-            LogUtils.Error("PostSync", "不支持的操作：" + dto.opt);
-            result.SetFailure("不支持的操作：" + dto.opt);
+            LogUtils.Error(tag, "不支持的操作：" + dto.opt);
+            result.SetFailure(SyncResult.RESULT_CODE_04, "不支持的操作：" + dto.opt);
             return result;
         }
         #endregion

@@ -100,45 +100,51 @@
         /// <summary>
         /// 环境初始化
         /// </summary>
-        public const string InitUrl = "/NasSync/Init";
+        public const string InitUrl = "/NasFolder/Init";
         /// <summary>
         /// 获取目录路径
         /// </summary>
-        public const string DirUrl = "/NasSync/Dir";
+        public const string DirUrl = "/NasFolder/Dir";
         /// <summary>
         /// 获取文档路径
         /// </summary>
-        public const string DocUrl = "/NasSync/Doc";
+        public const string DocUrl = "/NasFolder/Doc";
         /// <summary>
         /// 获取日志路径
         /// </summary>
-        public const string LogUrl = "/NasSync/Log";
+        public const string LogUrl = "/NasFolder/Log";
         /// <summary>
         /// 获取最大日志ID
         /// </summary>
-        public const string LatestLogIdUrl = "/NasSync/LatestLogId/";
+        public const string LatestLogIdUrl = "/NasFolder/LatestLogId/";
 
         /// <summary>
         /// 获取文件列表
+        /// Method:GET
         /// </summary>
-        public const string FileUrl = "/NasSync/File";
+        public const string ListFileUrl = "/NasFolder/File";
 
         /// <summary>
-        /// 同步操作路径
+        /// 同步操作（按文件）
         /// Method:POST
         /// </summary>
-        public const string SyncUrl = "/NasSync/Sync";
+        public const string SyncByFileUrl = "/NasFolder/File";
+        /// <summary>
+        /// 同步操作（按摘要）
+        /// Method:POST
+        /// </summary>
+        public const string SyncByHashUrl = "/NasFolder/Hash";
 
         /// <summary>
         /// 获取驱动列表
         /// Method:GET
         /// </summary>
-        public const string ListFolderUrl = "/NasSync/Folder";
+        public const string ListFolderUrl = "/NasFolder/Folder";
         /// <summary>
         /// 更新驱动路径
         /// Method:POST
         /// </summary>
-        public const string SaveFolderUrl = "/NasSync/Folder";
+        public const string SaveFolderUrl = "/NasFolder/Folder";
         #endregion
         #endregion
 

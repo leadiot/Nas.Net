@@ -398,6 +398,11 @@ namespace Com.Scm.Nas.Sync.Folder
                 return SyncResult.Failure(SyncResult.RESULT_CODE_01, "上传对象为空！");
             }
 
+            if (dto.type != ScmFileTypeEnum.Doc)
+            {
+                return SyncResult.Failure(SyncResult.RESULT_CODE_01, "上传对象错误！");
+            }
+
             LogUtils.Info(tag, "上传同步日志", dto.ToJsonString());
 
             var terminalDao = _ResHolder.GetRes<ScmUrTerminalDao>(token.terminal_id);
@@ -432,11 +437,8 @@ namespace Com.Scm.Nas.Sync.Folder
 
             if (dto.opt == NasOptEnums.Create)
             {
-                if (dto.type == ScmFileTypeEnum.Doc)
-                {
-                    await DoCreateDocByHash(terminalDao, dto, result);
-                    return result;
-                }
+                await DoCreateDocByHash(terminalDao, dto, result);
+                return result;
             }
 
             //if (dto.opt == NasOptEnums.Rename)
@@ -457,11 +459,11 @@ namespace Com.Scm.Nas.Sync.Folder
             //    return result;
             //}
 
-            //if (dto.opt == NasOptEnums.Change)
-            //{
-            //    await DoChangeFile(terminalDao, dto, result);
-            //    return result;
-            //}
+            if (dto.opt == NasOptEnums.Change)
+            {
+                await DoChangeDocByHash(terminalDao, dto, result);
+                return result;
+            }
 
             LogUtils.Error(tag, "不支持的操作：" + dto.opt);
             result.SetFailure(SyncResult.RESULT_CODE_04, "不支持的操作：" + dto.opt);
@@ -1595,7 +1597,7 @@ namespace Com.Scm.Nas.Sync.Folder
 
             if (string.IsNullOrEmpty(dto.hash))
             {
-                LogUtils.Error(TAG_CREATE_FILE, "上传文档摘要为空", dto.src);
+                LogUtils.Error(TAG_CREATE_FILE, "上传文档摘要为空", dto.hash);
                 result.SetFailure(SyncResult.RESULT_CODE_21, "上传文档摘要为空！");
                 return false;
             }
@@ -1618,25 +1620,86 @@ namespace Com.Scm.Nas.Sync.Folder
             }
 
             var parentList = new List<SyncResFileDao>();
-            var dirDao = CreateRecursiveDirDao(token, NasUtils.GetParentPath(dto.path), parentList);
+            var parentDao = CreateRecursiveDirDao(token, NasUtils.GetParentPath(dto.path), parentList);
 
-            var docDao = AddCreateFile(token, dto, dirDao.id);
+            var docDao = AddCreateFile(token, dto, parentDao.id);
 
-            AddLogFileByDto(token, dto, docDao.id, dirDao.id, parentList);
-
-            LogUtils.Info(TAG_CREATE_FILE, "文档创建完成", dto.path);
-            result.SetSuccess(docDao.id, docDao.ver);
+            AddLogFileByDto(token, dto, docDao.id, parentDao.id, parentList);
 
             // 执行图像文件分析
             TryAnalyzeImageAsync(token, docDao, NasOptEnums.Create);
 
+            LogUtils.Info(TAG_CREATE_FILE, "文档创建完成", dto.path);
+            result.SetSuccess(docDao.id, docDao.ver);
+
             return true;
         }
 
+        private async Task<bool> DoChangeDocByHash(ScmUrTerminalDao token, NasLogFileDto dto, SyncResult result)
+        {
+            LogUtils.Info(TAG_CHANGE_FILE, "更新文档", dto.path);
+
+            if (string.IsNullOrEmpty(dto.hash))
+            {
+                LogUtils.Error(TAG_CHANGE_FILE, "上传文档摘要为空", dto.hash);
+                result.SetFailure(SyncResult.RESULT_CODE_21, "上传文档摘要为空！");
+                return false;
+            }
+
+            //  此处只根据摘要检索所有的文档
+            var srcDao = await GetFileDaoByHash(token, dto);
+            if (srcDao == null)
+            {
+                result.SetFailure(SyncResult.RESULT_CODE_22, "摘要文档不存在！");
+                return false;
+            }
+
+            var srcPath = dto.src;// 此处已经做了本地路径的转换
+            var dstFile = GetNativePath(token, dto.path);
+            if (!FileUtils.CopyDoc(srcPath, dstFile, true))
+            {
+                LogUtils.Error(TAG_CHANGE_FILE, "上传文档复制异常！");
+                SyncResult.Failure(SyncResult.RESULT_CODE_23, "上传文档复制异常！");
+                return false;
+            }
+
+            var parentList = new List<SyncResFileDao>();
+            var parentDao = CreateRecursiveDirDao(token, NasUtils.GetParentPath(dto.path), parentList);
+
+            var docDao = GetDocDaoByPath(token.user_id, dto.path);
+            if (docDao == null)
+            {
+                docDao = AddCreateFile(token, dto, parentDao.id);
+            }
+            else
+            {
+                docDao.hash = dto.hash;
+                docDao.modify_time = dto.modify_time;
+                docDao.size = dto.size;
+                docDao.dir_id = parentDao.id;
+                UpdateResFileDao(token, docDao);
+            }
+
+            AddLogFileByDto(token, dto, docDao.id, parentDao.id, parentList);
+
+            TryAnalyzeImageAsync(token, docDao, NasOptEnums.Change);
+
+            LogUtils.Info(TAG_CHANGE_FILE, "文档更新完成", dto.path);
+            result.SetSuccess(docDao.id, docDao.ver);
+
+            return true;
+        }
+
+        /// <summary>
+        /// 查找指定Hash且排除指定res_id的记录
+        /// </summary>
+        /// <param name="token"></param>
+        /// <param name="dto"></param>
+        /// <returns></returns>
         private async Task<SyncResFileDao> GetFileDaoByHash(ScmUrTerminalDao token, NasLogFileDto dto)
         {
             var srcDaoList = await _SqlClient.Queryable<SyncResFileDao>()
-                .Where(a => a.hash == dto.hash)
+                .Where(a => a.hash == dto.hash && a.id != dto.res_id)
                 .ToListAsync();
             if (srcDaoList.Count > 0)
             {

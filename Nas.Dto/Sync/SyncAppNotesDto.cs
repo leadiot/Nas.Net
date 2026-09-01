@@ -11,6 +11,11 @@ namespace Com.Scm.Nas.Sync
         public ScmNotesTypeEnum types { get; set; }
 
         /// <summary>
+        /// 服务端ID
+        /// </summary>
+        public long nas_id { get; set; }
+
+        /// <summary>
         /// 标题
         /// </summary>
         [Required]
@@ -81,14 +86,14 @@ namespace Com.Scm.Nas.Sync
         public Dictionary<string, string> os_params { get; set; }
 
         /// <summary>
-        /// 上次同步时间
-        /// </summary>
-        public long last_sync_time { get; set; }
-
-        /// <summary>
         /// 修改时间
         /// </summary>
         public long modify_time { get; set; }
+
+        /// <summary>
+        /// 上次同步时间
+        /// </summary>
+        public long last_sync_time { get; set; }
 
         /// <summary>
         /// 同步结果

@@ -1,0 +1,115 @@
+﻿using Com.Scm.Config;
+using Com.Scm.Dto;
+using Com.Scm.Enums;
+using Com.Scm.Service;
+using Com.Scm.Sys.Gtd;
+using Com.Scm.Token;
+using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SqlSugar;
+
+namespace Com.Scm.Nas.Sync.Gtd
+{
+    [ApiExplorerSettings(GroupName = "nas")]
+    public class NasSyncGtdService : AppService
+    {
+        private IJwtTokenHolder _JwtHolder;
+
+        public NasSyncGtdService(ISqlSugarClient sqlClient,
+            EnvConfig envConfig,
+            IJwtTokenHolder jwtHolder,
+            IResHolder resHolder)
+        {
+            _SqlClient = sqlClient;
+            _EnvConfig = envConfig;
+            _JwtHolder = jwtHolder;
+            _ResHolder = resHolder;
+        }
+
+        /// <summary>
+        /// 分页下载
+        /// </summary>
+        /// <returns></returns>
+        [AllowAnonymous]
+        public async Task<ScmPageResultDto<SyncAppGtdDto>> GetPullAsync(NasSyncSearchRequest request)
+        {
+            var token = _JwtHolder.GetToken();
+
+            var result = await _SqlClient.Queryable<GtdHeaderDao>()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
+                .WhereIF(request.time > 0, a => a.modify_time > request.time)
+                .OrderBy(a => a.modify_time, OrderByType.Desc)
+                .OrderBy(a => a.id, OrderByType.Asc)
+                .Select<SyncAppGtdDto>()
+                .ToPageAsyncV2(request.page, request.limit);
+
+            return result;
+        }
+
+        /// <summary>
+        /// 增量上传
+        /// </summary>
+        /// <returns></returns>
+        public async Task<SyncAppGtdDto> PostPushAsync(SyncAppGtdDto dto)
+        {
+            var token = _JwtHolder.GetToken();
+            var time = TimeUtils.GetUnixTime();
+
+            // 情况1：nas_id 为空 → 新建
+            if (!ScmUtils.IsValidId(dto.id))
+            {
+                await CreateGtd(token, dto, time);
+                return dto;
+            }
+
+            var resDao = await _SqlClient.Queryable<GtdHeaderDao>().FirstAsync(a => a.id == dto.nas_id);
+            // 情况2：nas_id 存在但服务端找不到 → 已被删除，通知客户端
+            if (resDao == null)
+            {
+                dto.sync_result = NasSyncResultEnum.NotFound;
+                return dto;
+            }
+
+            // 情况3：基线一致 → 无冲突
+            if (dto.last_sync_time == resDao.modify_time)
+            {
+                await UpdateGtd(dto, resDao, time);
+                return dto;
+            }
+
+            // 情况4：基线不一致 → 整体 LWW
+            if (dto.modify_time > resDao.modify_time)
+            {
+                await UpdateGtd(dto, resDao, time);
+                return dto;
+            }
+
+            dto.modify_time = resDao.modify_time;
+            dto.sync_result = NasSyncResultEnum.Rejected;
+            return dto;
+        }
+
+        private async Task UpdateGtd(SyncAppGtdDto dto, GtdHeaderDao dao, long time)
+        {
+            dao = dto.Adapt(dao);
+            dao.modify_time = time;
+            await _SqlClient.UpdateAsync(dao);
+
+            dto.sync_result = NasSyncResultEnum.Accepted;
+        }
+
+        private async Task CreateGtd(ScmToken token, SyncAppGtdDto dto, long time)
+        {
+            var resDao = dto.Adapt<GtdHeaderDao>();
+            resDao.modify_time = time;
+            resDao.terminal_id = token.terminal_id;
+            resDao.row_delete = ScmRowDeleteEnum.No;
+            await _SqlClient.InsertAsync(resDao);
+
+            dto.nas_id = resDao.id;
+            dto.modify_time = resDao.modify_time;
+            dto.sync_result = NasSyncResultEnum.Accepted;
+        }
+    }
+}

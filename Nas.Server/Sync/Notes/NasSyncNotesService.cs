@@ -66,13 +66,13 @@ namespace Com.Scm.Nas.Sync.Notes
             var time = TimeUtils.GetUnixTime();
 
             // 情况1：nas_id 为空 → 新建
-            if (!ScmUtils.IsValidId(dto.id))
+            if (!ScmUtils.IsValidId(dto.nas_id))
             {
                 await CreateNotes(token, dto, time);
                 return dto;
             }
 
-            var cfgDao = await _SqlClient.Queryable<ScmSysNotesTerminalDao>().FirstAsync(a => a.id == dto.id);
+            var cfgDao = await _SqlClient.Queryable<ScmSysNotesTerminalDao>().FirstAsync(a => a.id == dto.nas_id);
             // 情况2：nas_id 存在但服务端找不到 → 已被删除，通知客户端
             if (cfgDao == null)
             {
@@ -119,6 +119,7 @@ namespace Com.Scm.Nas.Sync.Notes
             cfgDao.modify_time = resDao.modify_time;
             await _SqlClient.UpdateAsync(cfgDao);
 
+            dto.nas_id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
@@ -140,7 +141,7 @@ namespace Com.Scm.Nas.Sync.Notes
             cfgDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(cfgDao);
 
-            dto.id = cfgDao.id;
+            dto.nas_id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }

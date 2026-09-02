@@ -34,8 +34,6 @@ namespace Com.Scm.Nas.Sync.Gtd
         [AllowAnonymous]
         public async Task<ScmPageResultDto<SyncAppGtdDto>> GetPullAsync(NasSyncSearchRequest request)
         {
-            var token = _JwtHolder.GetToken();
-
             var result = await _SqlClient.Queryable<GtdHeaderDao>()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
                 .WhereIF(request.time > 0, a => a.modify_time > request.time)
@@ -43,6 +41,11 @@ namespace Com.Scm.Nas.Sync.Gtd
                 .OrderBy(a => a.id, OrderByType.Asc)
                 .Select<SyncAppGtdDto>()
                 .ToPageAsyncV2(request.page, request.limit);
+
+            foreach (var item in result.Items)
+            {
+                item.nas_id = item.id;
+            }
 
             return result;
         }

@@ -12,7 +12,7 @@ namespace Com.Scm.Nas.Sync
         public long user_id { get; set; }
 
         /// <summary>
-        /// 
+        /// NAS系统ID
         /// </summary>
         public long nas_id { get; set; }
 

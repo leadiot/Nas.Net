@@ -37,15 +37,29 @@ namespace Com.Scm.Nas.Sync.Sms
         /// <returns></returns>
         public async Task<ScmPageResultDto<SyncAppSmsDto>> GetPullAsync(NasSyncSearchRequest request)
         {
-            var result = await _SqlClient.Queryable<ScmSysSmsDao>()
+            var daoResult = await _SqlClient.Queryable<ScmSysSmsDao>()
                 .Where(a => a.row_delete == ScmRowDeleteEnum.No)
                 .WhereIF(request.time > 0, a => a.modify_time > request.time)
                 .OrderBy(a => a.modify_time, OrderByType.Desc)
                 .OrderBy(a => a.id, OrderByType.Asc)
-                .Select<SyncAppSmsDto>()
                 .ToPageAsyncV2(request.page, request.limit);
 
-            return result;
+            var dvoResult = new ScmPageResultDto<SyncAppSmsDto>();
+            dvoResult.TotalPages = daoResult.TotalPages;
+            dvoResult.TotalItems = daoResult.TotalItems;
+
+            var items = new List<SyncAppSmsDto>();
+            foreach (var dao in daoResult.Items)
+            {
+                ReadFile(dao);
+
+                var dto = dao.Clone<SyncAppSmsDto>();
+                dto.nas_id = dao.id;
+                items.Add(dto);
+            }
+            dvoResult.Items = items;
+
+            return dvoResult;
         }
 
         /// <summary>
@@ -63,7 +77,7 @@ namespace Com.Scm.Nas.Sync.Sms
                 return dto;
             }
 
-            var dao = await _SqlClient.Queryable<ScmSysSmsDao>().FirstAsync(a => a.id == dto.id);
+            var dao = await _SqlClient.Queryable<ScmSysSmsDao>().FirstAsync(a => a.id == dto.nas_id);
             if (dao == null)
             {
                 // nas_id 存在但服务端找不到 → 已被删除，通知客户端
@@ -87,6 +101,7 @@ namespace Com.Scm.Nas.Sync.Sms
 
             // 服务端更新 → 拒绝客户端，下发服务端版本
             dto = dao.Adapt(dto);
+            dto.nas_id = dao.id;
             dto.modify_time = dao.modify_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
@@ -134,8 +149,18 @@ namespace Com.Scm.Nas.Sync.Sms
 
             SaveFile(smsDao, dto);
 
+            dto.nas_id = smsDao.id;
             dto.modify_time = smsDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
+        }
+
+        private void ReadFile(ScmSysSmsDao dao)
+        {
+            if (dao.files < 1)
+            {
+                return;
+            }
+            dao.body = _EnvConfig.ReadFile(ScmSysSmsDao.FOLDER_NAME, dao.GetFileName());
         }
 
         private void SaveFile(ScmSysSmsDao dao, SyncAppSmsDto dto)
@@ -145,7 +170,7 @@ namespace Com.Scm.Nas.Sync.Sms
                 return;
             }
 
-            _EnvConfig.SaveFile(ScmSysSmsDao.FILE_DIR, dao.id + ".txt", dto.body);
+            _EnvConfig.SaveFile(ScmSysSmsDao.FOLDER_NAME, dao.GetFileName(), dto.body);
         }
     }
 }

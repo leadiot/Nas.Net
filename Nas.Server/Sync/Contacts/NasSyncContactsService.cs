@@ -6,7 +6,6 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Contacts;
 using Com.Scm.Token;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -57,8 +56,9 @@ namespace Com.Scm.Nas.Sync.Contacts
             var items = new List<SyncAppContactsDto>();
             foreach (var dao in daoResult.Items)
             {
-                var dvo = dao.Clone<SyncAppContactsDto>();
-                items.Add(dvo);
+                var dto = dao.Clone<SyncAppContactsDto>();
+                dto.nas_id = dao.id;
+                items.Add(dto);
             }
             dvoResult.Items = items;
 
@@ -81,7 +81,7 @@ namespace Com.Scm.Nas.Sync.Contacts
                 return dto;
             }
 
-            var cfgDao = await _SqlClient.Queryable<ScmSysContactsTerminalDao>().FirstAsync(a => a.id == dto.id);
+            var cfgDao = await _SqlClient.Queryable<ScmSysContactsTerminalDao>().FirstAsync(a => a.id == dto.nas_id);
             // 情况2：nas_id 存在但服务端找不到 → 已被删除，通知客户端
             if (cfgDao == null)
             {
@@ -108,6 +108,7 @@ namespace Com.Scm.Nas.Sync.Contacts
             dto = resDao.Adapt(dto);
             dto.os_params = cfgDao.os_params;
 
+            dto.nas_id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
@@ -128,6 +129,7 @@ namespace Com.Scm.Nas.Sync.Contacts
             cfgDao.modify_time = resDao.modify_time;
             await _SqlClient.UpdateAsync(cfgDao);
 
+            dto.nas_id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
@@ -150,6 +152,7 @@ namespace Com.Scm.Nas.Sync.Contacts
             await _SqlClient.InsertAsync(cfgDao);
 
             dto.id = cfgDao.id;
+            dto.nas_id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }

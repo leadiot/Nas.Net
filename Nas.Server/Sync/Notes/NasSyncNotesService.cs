@@ -45,15 +45,30 @@ namespace Com.Scm.Nas.Sync.Notes
         {
             var token = _JwtHolder.GetToken();
 
-            var result = await _SqlClient.Queryable<ScmSysNotesTerminalDao, ScmSysNotesDao>((a, b) => a.sys_id == b.id)
+            var daoResult = await _SqlClient.Queryable<ScmSysNotesTerminalDao, ScmSysNotesDao>((a, b) => a.sys_id == b.id)
                 .Where((a, b) => a.row_status == ScmRowStatusEnum.Enabled)
                 .WhereIF(request.time > 0, (a, b) => a.modify_time > request.time)
                 .OrderBy((a, b) => a.modify_time, OrderByType.Desc)
                 .OrderBy((a, b) => a.id, OrderByType.Asc)
-                .Select<SyncAppNotesDto>()
+                .Select<ScmSysNotesDao>()
                 .ToPageAsyncV2(request.page, request.limit);
 
-            return result;
+            var dvoResult = new ScmPageResultDto<SyncAppNotesDto>();
+            dvoResult.TotalPages = daoResult.TotalPages;
+            dvoResult.TotalItems = daoResult.TotalItems;
+
+            var items = new List<SyncAppNotesDto>();
+            foreach (var dao in daoResult.Items)
+            {
+                ReadFile(dao);
+
+                var dto = dao.Clone<SyncAppNotesDto>();
+                dto.nas_id = dao.id;
+                items.Add(dto);
+            }
+            dvoResult.Items = items;
+
+            return dvoResult;
         }
 
         /// <summary>
@@ -99,6 +114,7 @@ namespace Com.Scm.Nas.Sync.Notes
             dto = resDao.Adapt(dto);
             dto.os_params = cfgDao.os_params;
 
+            dto.nas_id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
@@ -144,6 +160,16 @@ namespace Com.Scm.Nas.Sync.Notes
             dto.nas_id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
+        }
+
+        private void ReadFile(ScmSysNotesDao dao)
+        {
+            if (dao.files < 1)
+            {
+                return;
+            }
+
+            dao.content = _EnvConfig.ReadFile(ScmSysNotesDao.FOLDER_NAME, dao.GetFileName());
         }
     }
 }

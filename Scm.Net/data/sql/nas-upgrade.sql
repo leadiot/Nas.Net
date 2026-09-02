@@ -36,3 +36,10 @@ INSERT INTO [scm_sys_menu] ([id],[client],[types],[lang],[codec],[namec],[icon],
 INSERT INTO [scm_ur_role_auth] ([role_id],[od],[auth_id],[api],[types],[row_status],[create_time],[create_user],[update_time],[update_user]) VALUES (1000000000000001030,0,2055888838861586432,null,1,1,1785909601082,1000000000000001030,1785909601082,1000000000000001030);
 
 UPDATE [nas_res_file] SET [label] = [name] WHERE [label] IS NULL;
+
+/*
+ * Ver:6
+ * Date: TODO
+ */
+ALTER TABLE [scm_gtd_header] ADD COLUMN [modify_time] bigint NOT NULL DEFAULT 0;
+ALTER TABLE [scm_gtd_header] ADD COLUMN [terminal_id] bigint NOT NULL DEFAULT 0;

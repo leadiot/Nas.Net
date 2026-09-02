@@ -7,6 +7,11 @@ namespace Com.Scm.Nas.Sync
     public class SyncAppSmsDto : ScmDataDto, NasSyncDataDto
     {
         /// <summary>
+        /// NAS系统ID
+        /// </summary>
+        public long nas_id { get; set; }
+
+        /// <summary>
         /// 短信类型
         /// </summary>
         public ScmSmsTypeEnum type { get; set; }

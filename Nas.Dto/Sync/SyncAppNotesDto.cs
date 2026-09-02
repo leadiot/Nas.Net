@@ -11,7 +11,7 @@ namespace Com.Scm.Nas.Sync
         public ScmNotesTypeEnum types { get; set; }
 
         /// <summary>
-        /// 服务端ID
+        /// NAS系统ID
         /// </summary>
         public long nas_id { get; set; }
 

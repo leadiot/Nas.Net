@@ -7,6 +7,11 @@ namespace Com.Scm.Nas.Sync
     public class SyncAppContactsDto : ScmDataDto, NasSyncDataDto
     {
         /// <summary>
+        /// NAS系统ID
+        /// </summary>
+        public long nas_id { get; set; }
+
+        /// <summary>
         /// 来源应用中的资源ID（如系统通讯录 contact._ID），配合来源应用去重
         /// </summary>
         [StringLength(64)]

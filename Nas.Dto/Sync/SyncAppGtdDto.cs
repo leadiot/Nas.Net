@@ -1,4 +1,5 @@
 ﻿using Com.Scm.Dto;
+using Com.Scm.Enums;
 using Com.Scm.Sys.Enums;
 using System.ComponentModel.DataAnnotations;
 
@@ -75,9 +76,14 @@ namespace Com.Scm.Nas.Sync
         public long terminal_id { get; set; }
 
         /// <summary>
-        /// 数据更新时间
+        /// 修改时间
         /// </summary>
         public long modify_time { get; set; }
+
+        /// <summary>
+        /// 数据删除标记
+        /// </summary>
+        public ScmRowDeleteEnum row_delete { get; set; }
 
         /// <summary>
         /// 上次同步时间

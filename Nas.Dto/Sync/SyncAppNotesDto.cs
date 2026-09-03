@@ -91,6 +91,11 @@ namespace Com.Scm.Nas.Sync
         public long modify_time { get; set; }
 
         /// <summary>
+        /// 数据删除标记
+        /// </summary>
+        public ScmRowDeleteEnum row_delete { get; set; }
+
+        /// <summary>
         /// 上次同步时间
         /// </summary>
         public long last_sync_time { get; set; }

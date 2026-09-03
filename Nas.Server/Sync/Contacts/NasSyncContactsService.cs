@@ -75,7 +75,7 @@ namespace Com.Scm.Nas.Sync.Contacts
             var time = TimeUtils.GetUnixTime();
 
             // 情况1：nas_id 为空 → 新建
-            if (!ScmUtils.IsValidId(dto.id))
+            if (!ScmUtils.IsValidId(dto.nas_id))
             {
                 await CreateContacts(token, dto, time);
                 return dto;
@@ -126,6 +126,7 @@ namespace Com.Scm.Nas.Sync.Contacts
             await _SqlClient.UpdateAsync(resDao);
 
             cfgDao.os_params = dto.os_params;
+            cfgDao.row_delete = dto.row_delete;
             cfgDao.modify_time = resDao.modify_time;
             await _SqlClient.UpdateAsync(cfgDao);
 
@@ -151,7 +152,6 @@ namespace Com.Scm.Nas.Sync.Contacts
             cfgDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(cfgDao);
 
-            dto.id = cfgDao.id;
             dto.nas_id = cfgDao.id;
             dto.modify_time = cfgDao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;

@@ -132,6 +132,7 @@ namespace Com.Scm.Nas.Sync.Notes
             await _SqlClient.UpdateAsync(resDao);
 
             cfgDao.os_params = dto.os_params;
+            cfgDao.row_delete = dto.row_delete;
             cfgDao.modify_time = resDao.modify_time;
             await _SqlClient.UpdateAsync(cfgDao);
 

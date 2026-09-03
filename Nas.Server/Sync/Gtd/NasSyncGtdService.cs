@@ -99,19 +99,20 @@ namespace Com.Scm.Nas.Sync.Gtd
             dao.modify_time = time;
             await _SqlClient.UpdateAsync(dao);
 
+            dto.modify_time = dao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
 
         private async Task CreateGtd(ScmToken token, SyncAppGtdDto dto, long time)
         {
-            var resDao = dto.Adapt<GtdHeaderDao>();
-            resDao.modify_time = time;
-            resDao.terminal_id = token.terminal_id;
-            resDao.row_delete = ScmRowDeleteEnum.No;
-            await _SqlClient.InsertAsync(resDao);
+            var dao = dto.Adapt<GtdHeaderDao>();
+            dao.modify_time = time;
+            dao.terminal_id = token.terminal_id;
+            dao.row_delete = ScmRowDeleteEnum.No;
+            await _SqlClient.InsertAsync(dao);
 
-            dto.nas_id = resDao.id;
-            dto.modify_time = resDao.modify_time;
+            dto.nas_id = dao.id;
+            dto.modify_time = dao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
     }

@@ -139,18 +139,18 @@ namespace Com.Scm.Nas.Sync.Sms
                 await _SqlClient.UpdateAsync(threadDao);
             }
 
-            var smsDao = dto.Adapt<ScmSysSmsDao>();
-            smsDao.thread_id = threadDao.id;
-            smsDao.user_id = token.user_id;
-            smsDao.terminal_id = token.terminal_id;
-            smsDao.res_id = dto.res_id;
-            smsDao.row_delete = ScmRowDeleteEnum.No;
-            await _SqlClient.InsertAsync(smsDao);
+            var dao = dto.Adapt<ScmSysSmsDao>();
+            dao.thread_id = threadDao.id;
+            dao.user_id = token.user_id;
+            dao.terminal_id = token.terminal_id;
+            dao.res_id = dto.res_id;
+            dao.row_delete = ScmRowDeleteEnum.No;
+            await _SqlClient.InsertAsync(dao);
 
-            SaveFile(smsDao, dto);
+            SaveFile(dao, dto);
 
-            dto.nas_id = smsDao.id;
-            dto.modify_time = smsDao.modify_time;
+            dto.nas_id = dao.id;
+            dto.modify_time = dao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
 

@@ -118,6 +118,13 @@ namespace Com.Scm.Nas.Sync.Sms
 
             dto.modify_time = dao.modify_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
+
+            //var qty = _SqlClient.Queryable<ScmSysSmsDao>().Where(a => a.thread_id == dao.thread_id && a.row_delete == ScmRowDeleteEnum.No).Count();
+            //var rowDelete = qty == 0 ? ScmRowDeleteEnum.Yes : ScmRowDeleteEnum.No;
+            //_SqlClient.Updateable<ScmSysSmsThreadDao>()
+            //    .SetColumns(a => a.rowd == rowDelete)
+            //    .Where(a => a.id == dao.thread_id)
+            //    .ExecuteCommand();
         }
 
         private async Task CreateSms(ScmToken token, SyncAppSmsDto dto)

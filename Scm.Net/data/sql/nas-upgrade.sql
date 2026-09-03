@@ -41,5 +41,3 @@ UPDATE [nas_res_file] SET [label] = [name] WHERE [label] IS NULL;
  * Ver:6
  * Date: TODO
  */
-ALTER TABLE [scm_gtd_header] ADD COLUMN [modify_time] bigint NOT NULL DEFAULT 0;
-ALTER TABLE [scm_gtd_header] ADD COLUMN [terminal_id] bigint NOT NULL DEFAULT 0;

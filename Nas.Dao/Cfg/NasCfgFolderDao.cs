@@ -1,4 +1,5 @@
 using Com.Scm.Dao.User;
+using Com.Scm.Enums;
 using SqlSugar;
 using System.ComponentModel.DataAnnotations;
 
@@ -25,16 +26,139 @@ namespace Com.Scm.Nas.Cfg
         public string name { get; set; }
 
         /// <summary>
+        /// 存储路径
+        /// </summary>
+        [StringLength(1024)]
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string path { get; set; }
+
+        /// <summary>
         /// 远端节点
         /// </summary>
-        public NasNodeEnums node { get; set; }
+        public NasNodeEnums remote_node { get; set; }
 
         /// <summary>
         /// 远端路径
         /// </summary>
         [StringLength(1024)]
         [SugarColumn(Length = 1024, IsNullable = true)]
-        public string path { get; set; }
+        public string remote_path { get; set; }
+
+        /// <summary>
+        /// 本地路径
+        /// </summary>
+        [StringLength(1024)]
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string local_path { get; set; }
+
+        /// <summary>
+        /// 同步方向
+        /// </summary>
+        public NasSyncEnums sync { get; set; }
+
+        /// <summary>
+        /// 同步策略
+        /// </summary>
+        public ScmBoolEnum inc { get; set; }
+
+        /// <summary>
+        /// 冲突策略
+        /// </summary>
+        public NasCssEnum css { get; set; }
+
+        /// <summary>
+        /// 频次类型
+        /// </summary>
+        public ScmFeqTypeEnum feqType { get; set; }
+
+        /// <summary>
+        /// 频次数值
+        /// </summary>
+        public int feqQty { get; set; }
+
+        /// <summary>
+        /// 频次单位
+        /// </summary>
+        public ScmFeqUnitEnum feqUnit { get; set; }
+
+        /// <summary>
+        /// 保留天数
+        /// </summary>
+        public int days { get; set; }
+
+        /// <summary>
+        /// 包含所有
+        /// </summary>
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public ScmBoolEnum includeAll { get; set; }
+
+        /// <summary>
+        /// 包含分类
+        /// </summary>
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string includeCats { get; set; }
+
+        /// <summary>
+        /// 包含后缀
+        /// </summary>
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string includeExts { get; set; }
+
+        /// <summary>
+        /// 包含文档
+        /// </summary>
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string includeDocs { get; set; }
+
+        /// <summary>
+        /// 包含目录
+        /// </summary>
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string includeDirs { get; set; }
+
+        /// <summary>
+        /// 排除分类
+        /// </summary>
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string excludeCats { get; set; }
+
+        /// <summary>
+        /// 排除后缀
+        /// </summary>
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string excludeExts { get; set; }
+
+        /// <summary>
+        /// 排除文档
+        /// </summary>
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string excludeDocs { get; set; }
+
+        /// <summary>
+        /// 排除目录
+        /// </summary>
+        [SugarColumn(Length = 1024, IsNullable = true)]
+        public string excludeDirs { get; set; }
+
+        /// <summary>
+        /// 最小大小
+        /// </summary>
+        public int minSize { get; set; }
+
+        /// <summary>
+        /// 最小单位
+        /// </summary>
+        public int minUnit { get; set; }
+
+        /// <summary>
+        /// 最大大小
+        /// </summary>
+        public int maxSize { get; set; }
+
+        /// <summary>
+        /// 最大单位
+        /// </summary>
+        public int maxUnit { get; set; }
 
         /// <summary>
         /// 删除策略

@@ -5,7 +5,6 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Sms;
 using Com.Scm.Token;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -17,7 +16,6 @@ namespace Com.Scm.Nas.Sync.Sms
     /// 2、短信的modify_time默认使用客户端上传的modify_time;
     /// </summary>
     [ApiExplorerSettings(GroupName = "nas")]
-    [AllowAnonymous]
     public class NasSyncSmsService : AppService
     {
         private IJwtTokenHolder _JwtHolder;

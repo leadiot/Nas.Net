@@ -5,7 +5,6 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Gtd;
 using Com.Scm.Token;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -31,7 +30,6 @@ namespace Com.Scm.Nas.Sync.Gtd
         /// 分页下载
         /// </summary>
         /// <returns></returns>
-        [AllowAnonymous]
         public async Task<ScmPageResultDto<SyncAppGtdDto>> GetPullAsync(NasSyncSearchRequest request)
         {
             var result = await _SqlClient.Queryable<GtdHeaderDao>()

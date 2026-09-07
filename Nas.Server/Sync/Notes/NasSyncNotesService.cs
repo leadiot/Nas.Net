@@ -6,7 +6,6 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Notes;
 using Com.Scm.Token;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -40,7 +39,6 @@ namespace Com.Scm.Nas.Sync.Notes
         /// 分页下载
         /// </summary>
         /// <returns></returns>
-        [AllowAnonymous]
         public async Task<ScmPageResultDto<SyncAppNotesDto>> GetPullAsync(NasSyncSearchRequest request)
         {
             var token = _JwtHolder.GetToken();

@@ -9,12 +9,10 @@ using Com.Scm.Nas.Log;
 using Com.Scm.Nas.Res;
 using Com.Scm.Nas.Sync.Dvo;
 using Com.Scm.Nas.Sync.Folder.Rnr;
-using Com.Scm.Response;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Ur;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -51,30 +49,6 @@ namespace Com.Scm.Nas.Sync.Folder
             _ResHolder = resHolder;
             _Publisher = publisher;
             _ImageAnalysisQueue = imageAnalysisQueue;
-        }
-
-        /// <summary>
-        /// 这是一个测试方法
-        /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
-        [AllowAnonymous]
-        public async Task<SyncResult> PostTestAsync()
-        {
-            var list = await _SqlClient.Queryable<SyncResFileDao>()
-                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.kind == ScmFileKindEnum.Image)
-                .ToListAsync();
-
-            foreach (var dao in list)
-            {
-                await _ImageAnalysisQueue.EnqueueAsync(new ImageAnalysisTask
-                {
-                    ResId = dao.id,
-                    ImagePath = dao.path,
-                });
-            }
-
-            return SyncResult.Success();
         }
 
         #region 对外接口
@@ -116,10 +90,10 @@ namespace Com.Scm.Nas.Sync.Folder
         }
 
         /// <summary>
-        /// 获取驱动列表
+        /// 获取同步目录列表
         /// </summary>
         /// <returns></returns>
-        public async Task<ScmApiListResponse<NasCfgFolderDto>> GetFolderAsync()
+        public async Task<List<NasCfgFolderDto>> GetFolderAsync()
         {
             var token = _JwtHolder.GetToken();
 
@@ -134,14 +108,11 @@ namespace Com.Scm.Nas.Sync.Folder
                 .Select<NasCfgFolderDto>()
                 .ToListAsync();
 
-            var response = new ScmApiListResponse<NasCfgFolderDto>();
-            response.SetSuccess(list);
-
-            return response;
+            return list;
         }
 
         /// <summary>
-        /// 更新驱动
+        /// 更新同步目录
         /// </summary>
         /// <param name="dto"></param>
         /// <returns></returns>
@@ -155,41 +126,43 @@ namespace Com.Scm.Nas.Sync.Folder
                 return null;
             }
 
-            dto.path = SyncCfgFolderDao.GetStoragePath(dto.node, dto.path);
+            var path = SyncCfgFolderDao.GetStoragePath(dto.remote_node, dto.remote_path);
 
-            var cfgDao = await _SqlClient.Queryable<SyncCfgFolderDao>()
+            var dao = await _SqlClient.Queryable<SyncCfgFolderDao>()
                 .Where(a => a.terminal_id == token.terminal_id && a.name == dto.name)
                 .FirstAsync();
 
-            if (cfgDao == null)
+            if (dao == null)
             {
-                cfgDao = new SyncCfgFolderDao();
-                cfgDao.user_id = terminalDao.user_id;
-                cfgDao.terminal_id = terminalDao.id;
-                cfgDao.name = dto.name;
-                cfgDao.path = dto.path;
-                cfgDao.PrepareCreate(terminalDao.user_id);
-                await _SqlClient.Insertable(cfgDao).ExecuteCommandAsync();
+                dao = dto.Adapt<SyncCfgFolderDao>();
+                dao = new SyncCfgFolderDao();
+                dao.user_id = terminalDao.user_id;
+                dao.terminal_id = terminalDao.id;
+                dao.path = path;
+                dao.PrepareCreate(terminalDao.user_id);
+                await _SqlClient.Insertable(dao).ExecuteCommandAsync();
             }
             else
             {
-                cfgDao.row_status = Enums.ScmRowStatusEnum.Enabled;
-                cfgDao.PrepareUpdate(terminalDao.user_id);
-                await _SqlClient.Updateable(cfgDao).ExecuteCommandAsync();
+                dao = dto.Adapt(dao);
+                dao.path = path;
+                dao.row_status = Enums.ScmRowStatusEnum.Enabled;
+                dao.PrepareUpdate(terminalDao.user_id);
+                await _SqlClient.Updateable(dao).ExecuteCommandAsync();
             }
 
             var list = new List<SyncResFileDao>();
-            var dirDao = CreateRecursiveDirDao(terminalDao, dto.path, list);
+            var dirDao = CreateRecursiveDirDao(terminalDao, path, list);
 
             // 回写
-            cfgDao.res_id = dirDao.id;
-            await _SqlClient.Updateable(cfgDao).ExecuteCommandAsync();
+            dao.res_id = dirDao.id;
+            await _SqlClient.Updateable(dao).ExecuteCommandAsync();
 
-            var rPath = GetNativePath(terminalDao, dto.path);
+            var rPath = GetNativePath(terminalDao, path);
             FileUtils.CreateDir(rPath);
 
-            dto.id = cfgDao.id;
-            dto.res_id = dirDao.id;
+            dto.id = dao.id;
+            dto.res_id = dao.res_id;
 
             return dto;
         }

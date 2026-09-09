@@ -76,17 +76,17 @@ namespace Com.Scm.Nas.Cfg
         /// <summary>
         /// 频次类型
         /// </summary>
-        public ScmFeqTypeEnum feqType { get; set; }
+        public ScmFeqTypeEnum feq_type { get; set; }
 
         /// <summary>
         /// 频次数值
         /// </summary>
-        public int feqQty { get; set; }
+        public int feq_qty { get; set; }
 
         /// <summary>
         /// 频次单位
         /// </summary>
-        public ScmFeqUnitEnum feqUnit { get; set; }
+        public ScmFeqUnitEnum feq_unit { get; set; }
 
         /// <summary>
         /// 保留天数
@@ -97,75 +97,75 @@ namespace Com.Scm.Nas.Cfg
         /// 包含所有
         /// </summary>
         [SugarColumn(Length = 1024, IsNullable = true)]
-        public ScmBoolEnum includeAll { get; set; }
+        public ScmBoolEnum include_all { get; set; }
 
         /// <summary>
         /// 包含分类
         /// </summary>
-        [SugarColumn(Length = 1024, IsNullable = true)]
-        public string includeCats { get; set; }
+        [SugarColumn(Length = 1024, IsJson = true, IsNullable = true)]
+        public List<ScmFileKindEnum> include_cats { get; set; }
 
         /// <summary>
         /// 包含后缀
         /// </summary>
-        [SugarColumn(Length = 1024, IsNullable = true)]
-        public string includeExts { get; set; }
+        [SugarColumn(Length = 1024, IsJson = true, IsNullable = true)]
+        public List<string> include_exts { get; set; }
 
         /// <summary>
         /// 包含文档
         /// </summary>
-        [SugarColumn(Length = 1024, IsNullable = true)]
-        public string includeDocs { get; set; }
+        [SugarColumn(Length = 1024, IsJson = true, IsNullable = true)]
+        public List<string> include_docs { get; set; }
 
         /// <summary>
         /// 包含目录
         /// </summary>
-        [SugarColumn(Length = 1024, IsNullable = true)]
-        public string includeDirs { get; set; }
+        [SugarColumn(Length = 1024, IsJson = true, IsNullable = true)]
+        public List<string> include_dirs { get; set; }
 
         /// <summary>
         /// 排除分类
         /// </summary>
-        [SugarColumn(Length = 1024, IsNullable = true)]
-        public string excludeCats { get; set; }
+        [SugarColumn(Length = 1024, IsJson = true, IsNullable = true)]
+        public List<ScmFileKindEnum> exclude_cats { get; set; }
 
         /// <summary>
         /// 排除后缀
         /// </summary>
-        [SugarColumn(Length = 1024, IsNullable = true)]
-        public string excludeExts { get; set; }
+        [SugarColumn(Length = 1024, IsJson = true, IsNullable = true)]
+        public List<string> exclude_exts { get; set; }
 
         /// <summary>
         /// 排除文档
         /// </summary>
-        [SugarColumn(Length = 1024, IsNullable = true)]
-        public string excludeDocs { get; set; }
+        [SugarColumn(Length = 1024, IsJson = true, IsNullable = true)]
+        public List<string> exclude_docs { get; set; }
 
         /// <summary>
         /// 排除目录
         /// </summary>
-        [SugarColumn(Length = 1024, IsNullable = true)]
-        public string excludeDirs { get; set; }
+        [SugarColumn(Length = 1024, IsJson = true, IsNullable = true)]
+        public List<string> exclude_dirs { get; set; }
 
         /// <summary>
         /// 最小大小
         /// </summary>
-        public int minSize { get; set; }
+        public int min_size { get; set; }
 
         /// <summary>
         /// 最小单位
         /// </summary>
-        public int minUnit { get; set; }
+        public int min_unit { get; set; }
 
         /// <summary>
         /// 最大大小
         /// </summary>
-        public int maxSize { get; set; }
+        public int max_size { get; set; }
 
         /// <summary>
         /// 最大单位
         /// </summary>
-        public int maxUnit { get; set; }
+        public int max_unit { get; set; }
 
         /// <summary>
         /// 删除策略
@@ -184,6 +184,11 @@ namespace Com.Scm.Nas.Cfg
 
         public static string GetStoragePath(NasNodeEnums node, string path)
         {
+            if (path == null)
+            {
+                return null;
+            }
+
             if (node == NasNodeEnums.Devices)
             {
                 if (!path.StartsWith(NasEnv.PathDevices, StringComparison.OrdinalIgnoreCase))

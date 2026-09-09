@@ -98,42 +98,42 @@ namespace Com.Scm.Nas.Cfg
         /// <summary>
         /// 包含分类
         /// </summary>
-        public string include_cats { get; set; }
+        public List<ScmFileKindEnum> include_cats { get; set; }
 
         /// <summary>
         /// 包含后缀
         /// </summary>
-        public string include_exts { get; set; }
+        public List<string> include_exts { get; set; }
 
         /// <summary>
         /// 包含文档
         /// </summary>
-        public string include_docs { get; set; }
+        public List<string> include_docs { get; set; }
 
         /// <summary>
         /// 包含目录
         /// </summary>
-        public string include_dirs { get; set; }
+        public List<string> include_dirs { get; set; }
 
         /// <summary>
         /// 排除分类
         /// </summary>
-        public string exclude_cats { get; set; }
+        public List<ScmFileKindEnum> exclude_cats { get; set; }
 
         /// <summary>
         /// 排除后缀
         /// </summary>
-        public string exclude_exts { get; set; }
+        public List<string> exclude_exts { get; set; }
 
         /// <summary>
         /// 排除文档
         /// </summary>
-        public string exclude_docs { get; set; }
+        public List<string> exclude_docs { get; set; }
 
         /// <summary>
         /// 排除目录
         /// </summary>
-        public string exclude_dirs { get; set; }
+        public List<string> exclude_dirs { get; set; }
 
         /// <summary>
         /// 最小大小

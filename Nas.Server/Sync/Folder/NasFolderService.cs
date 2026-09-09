@@ -120,6 +120,16 @@ namespace Com.Scm.Nas.Sync.Folder
         {
             var token = _JwtHolder.GetToken();
 
+            if (string.IsNullOrEmpty(dto.name))
+            {
+                return null;
+            }
+
+            if (string.IsNullOrEmpty(dto.remote_path))
+            {
+                return null;
+            }
+
             var terminalDao = _ResHolder.GetRes<ScmUrTerminalDao>(token.terminal_id);
             if (terminalDao == null || terminalDao.IsExpired())
             {
@@ -135,7 +145,6 @@ namespace Com.Scm.Nas.Sync.Folder
             if (dao == null)
             {
                 dao = dto.Adapt<SyncCfgFolderDao>();
-                dao = new SyncCfgFolderDao();
                 dao.user_id = terminalDao.user_id;
                 dao.terminal_id = terminalDao.id;
                 dao.path = path;

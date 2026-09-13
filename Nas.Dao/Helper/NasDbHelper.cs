@@ -1,5 +1,6 @@
 using Com.Scm.Enums;
 using Com.Scm.Helper;
+using Com.Scm.Nas.Res;
 using Com.Scm.Sys.Config;
 using Com.Scm.Ur;
 using System.Reflection;
@@ -46,10 +47,15 @@ namespace Com.Scm.Nas.Helper
 
             InitConfig();
 
+            InitSamples();
+
             var ddlFile = Path.Combine(_SqlDir, "nas-init.sql");
             ExecuteSql(ddlFile, verDao.ver);
         }
 
+        /// <summary>
+        /// 用户权限
+        /// </summary>
         private void InitRoleAuth()
         {
             var roleId = 1000000000000001030L;
@@ -142,6 +148,9 @@ namespace Com.Scm.Nas.Helper
             _SqlClient.Insertable(roleAdminList).ExecuteCommand();
         }
 
+        /// <summary>
+        /// 系统配置
+        /// </summary>
         private void InitConfig()
         {
             var config = new ConfigDao();
@@ -159,6 +168,54 @@ namespace Com.Scm.Nas.Helper
             config.value = "/images/01.jpg";
             config.PrepareCreate(1000000000000001030L);
             _SqlClient.Insertable(config).ExecuteCommand();
+        }
+
+        /// <summary>
+        /// 示例数据
+        /// </summary>
+        private void InitSamples()
+        {
+            var dir = "";
+            var fileDao = new NasResFileDao();
+            fileDao.name = "示例数据";
+            fileDao.path = "/samples";
+
+            var fileDaoList = new List<NasResFileDao>();
+            fileDaoList.Add(fileDao);
+            //_SqlClient.Insertable(fileDaoList).ExecuteCommand();
+        }
+
+        private void ListDir(DirectoryInfo dir, List<NasResFileDao> fileDaoList)
+        {
+            var dirList = dir.GetDirectories();
+            foreach (var subDir in dirList)
+            {
+                CreateDir();
+                ListDir(subDir, fileDaoList);
+            }
+
+            var docList = dir.GetFiles();
+            foreach (var subDoc in docList)
+            {
+                CreateDoc();
+            }
+        }
+
+        private void CreateDir()
+        {
+            //var fileDao = new NasResFileDao();
+            //fileDao.id = 1000000000000002001;
+            //fileDao.name = "示例文件.txt";
+            //fileDao.types = ScmNasResTypesEnum.File;
+            //fileDao.size = 1024;
+            //fileDao.folder_id = 1000000000000002002;
+            //fileDao.user_id = 1000000000000001030;
+            //fileDao.PrepareCreate(1000000000000001030L);
+        }
+
+        private void CreateDoc()
+        {
+
         }
         #endregion
 

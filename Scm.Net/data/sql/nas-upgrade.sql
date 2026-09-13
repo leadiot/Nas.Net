@@ -65,3 +65,40 @@ ALTER TABLE [nas_cfg_folder] ADD COLUMN [min_size] int;
 ALTER TABLE [nas_cfg_folder] ADD COLUMN [min_unit] tinyint;
 ALTER TABLE [nas_cfg_folder] ADD COLUMN [max_size] int;
 ALTER TABLE [nas_cfg_folder] ADD COLUMN [max_unit] tinyint;
+
+/*
+ * Ver:8
+ * Date: 2026-09-13
+ */
+/** Otp相关 */
+CREATE TABLE [nas_app_otp] (
+  [id] INTEGER NOT NULL PRIMARY KEY,
+  [issuer] varchar(128) NULL,
+  [account] varchar(128) NOT NULL,
+  [secret] varchar(128) NOT NULL,
+  [secret_alg] INTEGER NOT NULL,
+  [digits] INTEGER NOT NULL,
+  [period] INTEGER NOT NULL,
+  [terminal_id] INTEGER NOT NULL,
+  [modify_time] INTEGER NOT NULL,
+  [row_delete] INTEGER NOT NULL,
+  [row_status] INTEGER NOT NULL,
+  [create_time] INTEGER NOT NULL,
+  [create_user] INTEGER NOT NULL,
+  [update_time] INTEGER NOT NULL,
+  [update_user] INTEGER NOT NULL,
+  [user_id] INTEGER NOT NULL
+);
+CREATE TABLE [nas_app_otp_terminal] (
+  [id] INTEGER NOT NULL PRIMARY KEY,
+  [sys_id] INTEGER NOT NULL,
+  [terminal_id] INTEGER NOT NULL,
+  [modify_time] INTEGER NOT NULL,
+  [row_delete] INTEGER NOT NULL,
+  [row_status] INTEGER NOT NULL,
+  [create_time] INTEGER NOT NULL,
+  [create_user] INTEGER NOT NULL,
+  [update_time] INTEGER NOT NULL,
+  [update_user] INTEGER NOT NULL,
+  [user_id] INTEGER NOT NULL
+);

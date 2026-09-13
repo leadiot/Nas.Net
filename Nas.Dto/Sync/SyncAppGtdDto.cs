@@ -5,18 +5,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
-    public class SyncAppGtdDto : ScmDataDto, NasSyncDataDto
+    public class SyncAppGtdDto : ScmDataDto, INasSyncDataDto
     {
-        /// <summary>
-        /// 
-        /// </summary>
-        public long user_id { get; set; }
-
-        /// <summary>
-        /// NAS系统ID
-        /// </summary>
-        public long nas_id { get; set; }
-
         /// <summary>
         /// 
         /// </summary>
@@ -71,9 +61,9 @@ namespace Com.Scm.Nas.Sync
         public ScmGtdHandleEnum handle { get; set; }
 
         /// <summary>
-        /// 终端ID
+        /// NAS系统ID
         /// </summary>
-        public long terminal_id { get; set; }
+        public long nas_id { get; set; }
 
         /// <summary>
         /// 修改时间

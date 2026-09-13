@@ -2,8 +2,13 @@
 
 namespace Com.Scm.Nas
 {
-    public interface NasSyncDataDto
+    public interface INasSyncDataDto
     {
+        /// <summary>
+        /// 服务端ID（仅服务端维护，客户端不做任何赋值处理）
+        /// </summary>
+        public long nas_id { get; set; }
+
         /// <summary>
         /// 数据删除标识
         /// </summary>

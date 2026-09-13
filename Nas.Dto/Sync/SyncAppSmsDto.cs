@@ -4,13 +4,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
-    public class SyncAppSmsDto : ScmDataDto, NasSyncDataDto
+    public class SyncAppSmsDto : ScmDataDto, INasSyncDataDto
     {
-        /// <summary>
-        /// NAS系统ID
-        /// </summary>
-        public long nas_id { get; set; }
-
         /// <summary>
         /// 短信类型
         /// </summary>
@@ -83,11 +78,6 @@ namespace Com.Scm.Nas.Sync
         public string source { get; set; }
 
         /// <summary>
-        /// 来源终端
-        /// </summary>
-        public long terminal_id { get; set; }
-
-        /// <summary>
         /// 来源应用ID
         /// </summary>
         [StringLength(64)]
@@ -97,6 +87,11 @@ namespace Com.Scm.Nas.Sync
         /// 其它附加参数
         /// </summary>
         public Dictionary<string, string> os_params { get; set; }
+
+        /// <summary>
+        /// NAS系统ID
+        /// </summary>
+        public long nas_id { get; set; }
 
         /// <summary>
         /// 修改时间

@@ -4,13 +4,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
-    public class SyncAppContactsDto : ScmDataDto, NasSyncDataDto
+    public class SyncAppContactsDto : ScmDataDto, INasSyncDataDto
     {
-        /// <summary>
-        /// NAS系统ID
-        /// </summary>
-        public long nas_id { get; set; }
-
         /// <summary>
         /// 来源应用中的资源ID（如系统通讯录 contact._ID），配合来源应用去重
         /// </summary>
@@ -137,6 +132,11 @@ namespace Com.Scm.Nas.Sync
         /// 其它附加参数
         /// </summary>
         public Dictionary<string, string> os_params { get; set; }
+
+        /// <summary>
+        /// NAS系统ID
+        /// </summary>
+        public long nas_id { get; set; }
 
         /// <summary>
         /// 修改时间

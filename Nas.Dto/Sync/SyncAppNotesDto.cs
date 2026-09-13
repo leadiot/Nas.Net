@@ -4,16 +4,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
-    public class SyncAppNotesDto : ScmDataDto, NasSyncDataDto
+    public class SyncAppNotesDto : ScmDataDto, INasSyncDataDto
     {
         public ScmClientTypeEnum client { get; set; }
 
         public ScmNotesTypeEnum types { get; set; }
-
-        /// <summary>
-        /// NAS系统ID
-        /// </summary>
-        public long nas_id { get; set; }
 
         /// <summary>
         /// 标题
@@ -84,6 +79,11 @@ namespace Com.Scm.Nas.Sync
         /// 其它附加参数
         /// </summary>
         public Dictionary<string, string> os_params { get; set; }
+
+        /// <summary>
+        /// NAS系统ID
+        /// </summary>
+        public long nas_id { get; set; }
 
         /// <summary>
         /// 修改时间

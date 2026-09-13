@@ -1,6 +1,7 @@
 ﻿using Com.Scm.Config;
 using Com.Scm.Dto;
 using Com.Scm.Enums;
+using Com.Scm.Nas.App;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;

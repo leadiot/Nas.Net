@@ -1,10 +1,9 @@
-﻿using Com.Scm.Dto;
-using Com.Scm.Enums;
+﻿using Com.Scm.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
-    public class SyncAppSmsDto : ScmDataDto, INasSyncDataDto
+    public class SyncAppSmsDto : NasSyncDataDto
     {
         /// <summary>
         /// 短信类型
@@ -87,30 +86,5 @@ namespace Com.Scm.Nas.Sync
         /// 其它附加参数
         /// </summary>
         public Dictionary<string, string> os_params { get; set; }
-
-        /// <summary>
-        /// NAS系统ID
-        /// </summary>
-        public long nas_id { get; set; }
-
-        /// <summary>
-        /// 修改时间
-        /// </summary>
-        public long modify_time { get; set; }
-
-        /// <summary>
-        /// 数据删除标记
-        /// </summary>
-        public ScmRowDeleteEnum row_delete { get; set; }
-
-        /// <summary>
-        /// 上次同步时间
-        /// </summary>
-        public long last_sync_time { get; set; }
-
-        /// <summary>
-        /// 同步结果
-        /// </summary>
-        public NasSyncResultEnum sync_result { get; set; }
     }
 }

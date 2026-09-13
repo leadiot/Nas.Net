@@ -1,10 +1,8 @@
-﻿using Com.Scm.Dto;
-using Com.Scm.Enums;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
-    public class SyncAppOtpDto : ScmDataDto, INasSyncDataDto
+    public class SyncAppOtpDto : NasSyncDataDto
     {
         /**
          * 发行方（如 Google、GitHub）
@@ -49,21 +47,5 @@ namespace Com.Scm.Nas.Sync
          * 周期（秒）
          */
         public int period { get; set; } = 30;
-
-        public long nas_id { get; set; }
-
-        public long modify_time { get; set; }
-
-        public ScmRowDeleteEnum row_delete { get; set; }
-
-        /// <summary>
-        /// 上次同步时间
-        /// </summary>
-        public long last_sync_time { get; set; }
-
-        /// <summary>
-        /// 同步结果
-        /// </summary>
-        public NasSyncResultEnum sync_result { get; set; }
     }
 }

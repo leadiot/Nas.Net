@@ -2,7 +2,7 @@
 
 namespace Com.Scm.Nas
 {
-    public interface INasSyncDataDto
+    public interface INasSyncDto
     {
         /// <summary>
         /// 服务端ID（仅服务端维护，客户端不做任何赋值处理）

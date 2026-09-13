@@ -1,11 +1,9 @@
-﻿using Com.Scm.Dto;
-using Com.Scm.Enums;
-using Com.Scm.Sys.Enums;
+﻿using Com.Scm.Sys.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Sync
 {
-    public class SyncAppGtdDto : ScmDataDto, INasSyncDataDto
+    public class SyncAppGtdDto : NasSyncDataDto
     {
         /// <summary>
         /// 
@@ -59,30 +57,5 @@ namespace Com.Scm.Nas.Sync
         /// 作业状态
         /// </summary>
         public ScmGtdHandleEnum handle { get; set; }
-
-        /// <summary>
-        /// NAS系统ID
-        /// </summary>
-        public long nas_id { get; set; }
-
-        /// <summary>
-        /// 修改时间
-        /// </summary>
-        public long modify_time { get; set; }
-
-        /// <summary>
-        /// 数据删除标记
-        /// </summary>
-        public ScmRowDeleteEnum row_delete { get; set; }
-
-        /// <summary>
-        /// 上次同步时间
-        /// </summary>
-        public long last_sync_time { get; set; }
-
-        /// <summary>
-        /// 同步结果
-        /// </summary>
-        public NasSyncResultEnum sync_result { get; set; }
     }
 }

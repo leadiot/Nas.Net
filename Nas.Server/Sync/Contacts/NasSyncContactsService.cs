@@ -148,8 +148,8 @@ namespace Com.Scm.Nas.Sync.Contacts
             var cfgDao = new ScmSysContactsTerminalDao();
             cfgDao.sys_id = resDao.id;
             cfgDao.res_id = dto.res_id;
-            cfgDao.terminal_id = token.terminal_id;
             cfgDao.os_params = dto.os_params;
+            cfgDao.terminal_id = token.terminal_id;
             cfgDao.modify_time = resDao.modify_time;
             cfgDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(cfgDao);

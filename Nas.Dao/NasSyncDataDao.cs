@@ -4,6 +4,7 @@ using Com.Scm.Enums;
 
 namespace Com.Scm.Nas
 {
+    [ScmTable(isIgnore: true)]
     public class NasSyncDataDao : ScmUserDataDao, INasSyncDao, IDeleteDao
     {
         public long terminal_id { get; set; }

@@ -159,4 +159,8 @@
 		</Reference>
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="init\nas\Documents\" />
+	</ItemGroup>
+
 </Project>

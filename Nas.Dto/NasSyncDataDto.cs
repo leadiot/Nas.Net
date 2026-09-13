@@ -11,14 +11,14 @@ namespace Com.Scm.Nas
         public long nas_id { get; set; }
 
         /// <summary>
-        /// 修改时间
-        /// </summary>
-        public long modify_time { get; set; }
-
-        /// <summary>
         /// 数据删除标记
         /// </summary>
         public ScmRowDeleteEnum row_delete { get; set; }
+
+        /// <summary>
+        /// 修改时间（多端同步使用）
+        /// </summary>
+        public long modify_time { get; set; }
 
         /// <summary>
         /// 上次同步时间

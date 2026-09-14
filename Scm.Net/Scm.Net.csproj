@@ -27,6 +27,7 @@
 
 	<ItemGroup>
 	  <Content Remove="data\quartz\data\jobs.json" />
+	  <Content Remove="data\unit-origin.json" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -169,6 +170,7 @@
 
 	<ItemGroup>
 	  <None Include="data\quartz\data\jobs.json" />
+	  <None Include="data\unit-origin.json" />
 	</ItemGroup>
 
 </Project>

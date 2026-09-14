@@ -1,19 +1,14 @@
-﻿using Com.Scm.Dao;
-using Com.Scm.Dao.User;
-using Com.Scm.Enums;
+﻿using Com.Scm.Dao.Sync;
+using Com.Scm.Dao.Terminal;
 using SqlSugar;
 
 namespace Com.Scm.Nas.App
 {
     [SugarTable("nas_app_otp_terminal")]
-    public class NasAppOtpTerminalDao : ScmUserDataDao, IDeleteDao, IUpdateDao
+    public class NasAppOtpTerminalDao : ScmTerminalDataDao, ISyncDao
     {
         public long sys_id { get; set; }
 
-        public long terminal_id { get; set; }
-
-        public long modify_time { get; set; }
-
-        public ScmRowDeleteEnum row_delete { get; set; }
+        public long sync_time { get; set; }
     }
 }

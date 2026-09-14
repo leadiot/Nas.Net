@@ -16,14 +16,9 @@ namespace Com.Scm.Nas
         public ScmRowDeleteEnum row_delete { get; set; }
 
         /// <summary>
-        /// 修改时间（多端同步使用）
-        /// </summary>
-        public long modify_time { get; set; }
-
-        /// <summary>
         /// 上次同步时间
         /// </summary>
-        public long last_sync_time { get; set; }
+        public long sync_time { get; set; }
 
         /// <summary>
         /// 同步结果

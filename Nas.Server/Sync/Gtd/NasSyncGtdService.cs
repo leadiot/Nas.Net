@@ -34,8 +34,8 @@ namespace Com.Scm.Nas.Sync.Gtd
         {
             var result = await _SqlClient.Queryable<GtdHeaderDao>()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
-                .WhereIF(request.time > 0, a => a.modify_time > request.time)
-                .OrderBy(a => a.modify_time, OrderByType.Desc)
+                .WhereIF(request.time > 0, a => a.sync_time > request.time)
+                .OrderBy(a => a.sync_time, OrderByType.Desc)
                 .OrderBy(a => a.id, OrderByType.Asc)
                 .Select<SyncAppGtdDto>()
                 .ToPageAsyncV2(request.page, request.limit);
@@ -73,20 +73,20 @@ namespace Com.Scm.Nas.Sync.Gtd
             }
 
             // 情况3：基线一致 → 无冲突
-            if (dto.last_sync_time == resDao.modify_time)
+            if (dto.sync_time == resDao.sync_time)
             {
                 await UpdateGtd(dto, resDao, time);
                 return dto;
             }
 
             // 情况4：基线不一致 → 整体 LWW
-            if (dto.modify_time > resDao.modify_time)
+            if (dto.sync_time > resDao.sync_time)
             {
                 await UpdateGtd(dto, resDao, time);
                 return dto;
             }
 
-            dto.modify_time = resDao.modify_time;
+            dto.sync_time = resDao.sync_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
         }
@@ -94,23 +94,23 @@ namespace Com.Scm.Nas.Sync.Gtd
         private async Task UpdateGtd(SyncAppGtdDto dto, GtdHeaderDao dao, long time)
         {
             dao = dto.Adapt(dao);
-            dao.modify_time = time;
+            dao.sync_time = time;
             await _SqlClient.UpdateAsync(dao);
 
-            dto.modify_time = dao.modify_time;
+            dto.sync_time = dao.sync_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
 
         private async Task CreateGtd(ScmToken token, SyncAppGtdDto dto, long time)
         {
             var dao = dto.Adapt<GtdHeaderDao>();
-            dao.modify_time = time;
+            dao.sync_time = time;
             dao.terminal_id = token.terminal_id;
             dao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(dao);
 
             dto.nas_id = dao.id;
-            dto.modify_time = dao.modify_time;
+            dto.sync_time = dao.sync_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
     }

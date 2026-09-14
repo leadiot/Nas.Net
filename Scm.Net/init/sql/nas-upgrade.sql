@@ -102,3 +102,10 @@ CREATE TABLE [nas_app_otp_terminal] (
   [update_user] INTEGER NOT NULL,
   [user_id] INTEGER NOT NULL
 );
+
+/*
+ * Ver:8
+ * Date: 2026-09-13
+ */
+ALTER TABLE [nas_app_otp] ADD COLUMN [sync_time] bigint NOT NULL DEFAULT 0;
+UPDATE [nas_app_otp] SET [sync_time] = [modify_time];

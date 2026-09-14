@@ -10,8 +10,8 @@ namespace Com.Scm.Nas.Helper
     public class NasDbHelper : ScmDbHelper
     {
         private const string KEY = "Nas.Net";
-        private const int VER = 9;
-        private const string DATE = "2026-09-13";
+        private const int VER = 10;
+        private const string DATE = "2026-09-14";
 
         public NasDbHelper()
         {

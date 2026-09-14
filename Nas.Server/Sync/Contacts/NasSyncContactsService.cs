@@ -45,8 +45,8 @@ namespace Com.Scm.Nas.Sync.Contacts
 
             var daoResult = await _SqlClient.Queryable<ScmSysContactsTerminalDao, ScmSysContactsDao>((a, b) => a.sys_id == b.id)
                 .Where((a, b) => a.terminal_id == token.terminal_id && a.row_status == ScmRowStatusEnum.Enabled)
-                .WhereIF(request.time > 0, (a, b) => a.modify_time > request.time)
-                .OrderBy((a, b) => a.modify_time, OrderByType.Desc)
+                .WhereIF(request.time > 0, (a, b) => a.sync_time > request.time)
+                .OrderBy((a, b) => a.sync_time, OrderByType.Desc)
                 .OrderBy((a, b) => a.id, OrderByType.Asc)
                 .Select<ScmSysContactsDao>()
                 .ToPageAsyncV2(request.page, request.limit);
@@ -92,14 +92,14 @@ namespace Com.Scm.Nas.Sync.Contacts
             }
 
             // 情况3：基线一致 → 无冲突
-            if (dto.last_sync_time == cfgDao.modify_time)
+            if (dto.sync_time == cfgDao.sync_time)
             {
                 await UpdateContacts(dto, cfgDao, time);
                 return dto;
             }
 
             // 情况4：基线不一致 → 整体 LWW
-            if (dto.modify_time > cfgDao.modify_time)
+            if (dto.sync_time > cfgDao.sync_time)
             {
                 await UpdateContacts(dto, cfgDao, time);
                 return dto;
@@ -111,7 +111,7 @@ namespace Com.Scm.Nas.Sync.Contacts
             dto.os_params = cfgDao.os_params;
 
             dto.nas_id = cfgDao.id;
-            dto.modify_time = cfgDao.modify_time;
+            dto.sync_time = cfgDao.sync_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
         }
@@ -124,16 +124,16 @@ namespace Com.Scm.Nas.Sync.Contacts
                 resDao = new ScmSysContactsDao();
             }
             resDao = dto.Adapt(resDao);
-            resDao.modify_time = time;
+            resDao.sync_time = time;
             await _SqlClient.UpdateAsync(resDao);
 
             cfgDao.os_params = dto.os_params;
             cfgDao.row_delete = dto.row_delete;
-            cfgDao.modify_time = resDao.modify_time;
+            cfgDao.sync_time = resDao.sync_time;
             await _SqlClient.UpdateAsync(cfgDao);
 
             dto.nas_id = cfgDao.id;
-            dto.modify_time = cfgDao.modify_time;
+            dto.sync_time = cfgDao.sync_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
 
@@ -141,7 +141,7 @@ namespace Com.Scm.Nas.Sync.Contacts
         {
             var resDao = dto.Adapt<ScmSysContactsDao>();
             resDao.terminal_id = token.terminal_id;
-            resDao.modify_time = time;
+            resDao.sync_time = time;
             resDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(resDao);
 
@@ -150,12 +150,12 @@ namespace Com.Scm.Nas.Sync.Contacts
             cfgDao.res_id = dto.res_id;
             cfgDao.os_params = dto.os_params;
             cfgDao.terminal_id = token.terminal_id;
-            cfgDao.modify_time = resDao.modify_time;
+            cfgDao.sync_time = resDao.sync_time;
             cfgDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(cfgDao);
 
             dto.nas_id = cfgDao.id;
-            dto.modify_time = cfgDao.modify_time;
+            dto.sync_time = cfgDao.sync_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
     }

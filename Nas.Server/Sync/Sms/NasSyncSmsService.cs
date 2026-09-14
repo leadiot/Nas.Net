@@ -39,8 +39,8 @@ namespace Com.Scm.Nas.Sync.Sms
         {
             var daoResult = await _SqlClient.Queryable<ScmSysSmsDao>()
                 .Where(a => a.row_delete == ScmRowDeleteEnum.No)
-                .WhereIF(request.time > 0, a => a.modify_time > request.time)
-                .OrderBy(a => a.modify_time, OrderByType.Desc)
+                .WhereIF(request.time > 0, a => a.sync_time > request.time)
+                .OrderBy(a => a.sync_time, OrderByType.Desc)
                 .OrderBy(a => a.id, OrderByType.Asc)
                 .ToPageAsyncV2(request.page, request.limit);
 
@@ -86,14 +86,14 @@ namespace Com.Scm.Nas.Sync.Sms
             }
 
             // 情况2：基线一致 → 无冲突
-            if (dto.last_sync_time == dao.modify_time)
+            if (dto.sync_time == dao.sync_time)
             {
                 await UpdateSms(dto, dao);
                 return dto;
             }
 
             // 情况3：基线不一致 → 整体 LWW
-            if (dto.modify_time > dao.modify_time)
+            if (dto.sync_time > dao.sync_time)
             {
                 await UpdateSms(dto, dao);
                 return dto;
@@ -102,7 +102,7 @@ namespace Com.Scm.Nas.Sync.Sms
             // 服务端更新 → 拒绝客户端，下发服务端版本
             dto = dao.Adapt(dto);
             dto.nas_id = dao.id;
-            dto.modify_time = dao.modify_time;
+            dto.sync_time = dao.sync_time;
             dto.sync_result = NasSyncResultEnum.Rejected;
             return dto;
         }
@@ -114,7 +114,7 @@ namespace Com.Scm.Nas.Sync.Sms
 
             SaveFile(dao, dto);
 
-            dto.modify_time = dao.modify_time;
+            dto.sync_time = dao.sync_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
 
             //var qty = _SqlClient.Queryable<ScmSysSmsDao>().Where(a => a.thread_id == dao.thread_id && a.row_delete == ScmRowDeleteEnum.No).Count();
@@ -157,7 +157,7 @@ namespace Com.Scm.Nas.Sync.Sms
             SaveFile(dao, dto);
 
             dto.nas_id = dao.id;
-            dto.modify_time = dao.modify_time;
+            dto.sync_time = dao.sync_time;
             dto.sync_result = NasSyncResultEnum.Accepted;
         }
 

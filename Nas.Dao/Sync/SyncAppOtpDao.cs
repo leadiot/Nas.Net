@@ -1,9 +1,12 @@
-﻿using SqlSugar;
+﻿using Com.Scm.Dao.Sync;
+using Com.Scm.Dao.User;
+using Com.Scm.Enums;
+using SqlSugar;
 
 namespace Com.Scm.Nas.Sync
 {
     [SugarTable("nas_app_otp")]
-    public class SyncAppOtpDao : NasSyncDataDao
+    public class SyncAppOtpDao : ScmUserDataDao, ISyncDao
     {
         /**
          * 发行方（如 Google、GitHub）
@@ -46,5 +49,20 @@ namespace Com.Scm.Nas.Sync
          * 周期（秒）
          */
         public int period { get; set; } = 30;
+
+        /// <summary>
+        /// 终端 ID
+        /// </summary>
+        public long terminal_id { get; set; }
+
+        /// <summary>
+        /// 删除标记
+        /// </summary>
+        public ScmRowDeleteEnum row_delete { get; set; }
+
+        /// <summary>
+        /// 同步时间
+        /// </summary>
+        public long sync_time { get; set; }
     }
 }

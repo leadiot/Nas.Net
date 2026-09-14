@@ -13,6 +13,7 @@ using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Ur;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -22,7 +23,7 @@ namespace Com.Scm.Nas.Sync.Folder
     /// 终端文件同步服务
     /// </summary>
     [NoAuditLog]
-    //[AllowAnonymous]
+    [AllowAnonymous]
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasFolderService : AppService
     {
@@ -155,6 +156,8 @@ namespace Com.Scm.Nas.Sync.Folder
             else
             {
                 dao = dto.Adapt(dao);
+                dao.user_id = terminalDao.user_id;
+                dao.terminal_id = terminalDao.id;
                 dao.path = path;
                 dao.row_status = Enums.ScmRowStatusEnum.Enabled;
                 dao.PrepareUpdate(terminalDao.user_id);

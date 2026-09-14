@@ -104,7 +104,7 @@ CREATE TABLE [nas_app_otp_terminal] (
 );
 
 /*
- * Ver:8
+ * Ver:9
  * Date: 2026-09-13
  */
 ALTER TABLE [nas_app_otp] ADD COLUMN [sync_time] bigint NOT NULL DEFAULT 0;

@@ -26,6 +26,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <Content Remove="data\quartz\data\jobs.json" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\Nas.Server\Nas.Server.csproj" />
 		<ProjectReference Include="..\Nas.Geo\Nas.Geo.csproj" />
 	</ItemGroup>
@@ -161,6 +165,10 @@
 
 	<ItemGroup>
 	  <Folder Include="init\nas\Documents\" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Include="data\quartz\data\jobs.json" />
 	</ItemGroup>
 
 </Project>

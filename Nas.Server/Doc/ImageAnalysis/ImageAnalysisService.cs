@@ -111,6 +111,8 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                     res_id = resId,
                     path = imagePath,
                     name = Path.GetFileName(imagePath),
+                    format = ext,
+                    ratio = "",
                 };
                 imageDao.PrepareCreate(ScmEnv.DEFAULT_ID);
                 await _SqlClient.Insertable(imageDao).ExecuteCommandAsync();

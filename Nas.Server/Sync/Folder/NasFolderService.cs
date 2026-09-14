@@ -22,7 +22,8 @@ namespace Com.Scm.Nas.Sync.Folder
     /// 终端文件同步服务
     /// </summary>
     [NoAuditLog]
-    [ApiExplorerSettings(GroupName = "v1")]
+    //[AllowAnonymous]
+    [ApiExplorerSettings(GroupName = "nas")]
     public class NasFolderService : AppService
     {
         private IJwtTokenHolder _JwtHolder;
@@ -139,7 +140,7 @@ namespace Com.Scm.Nas.Sync.Folder
             var path = SyncCfgFolderDao.GetStoragePath(dto.remote_node, dto.remote_path);
 
             var dao = await _SqlClient.Queryable<SyncCfgFolderDao>()
-                .Where(a => a.terminal_id == token.terminal_id && a.name == dto.name)
+                .Where(a => a.terminal_id == token.terminal_id && a.local_path == dto.local_path)
                 .FirstAsync();
 
             if (dao == null)
@@ -493,7 +494,7 @@ namespace Com.Scm.Nas.Sync.Folder
             }
 
             dto.path = folderDao.GetStoragePath(dto.path);
-            dto.src = folderDao.GetStoragePath(dto.src);
+            //dto.src = folderDao.GetStoragePath(dto.src);
 
             var result = new SyncResult();
             if (dto.opt == NasOptEnums.Delete)

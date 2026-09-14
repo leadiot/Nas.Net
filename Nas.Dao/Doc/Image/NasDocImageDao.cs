@@ -39,6 +39,7 @@ namespace Com.Scm.Nas.Image
         /// <summary>
         /// 文件格式（jpg、png、gif等）
         /// </summary>
+        [SugarColumn(Length = 16)]
         public string format { get; set; }
 
         /// <summary>

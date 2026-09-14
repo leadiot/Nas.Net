@@ -6,6 +6,7 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Notes;
 using Com.Scm.Token;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -19,6 +20,7 @@ namespace Com.Scm.Nas.Sync.Notes
     /// 4、设备上的便签保持对scm_sys_notes_terminal表中id的引用（不是对scm_sys_notes表中id的引用）；
     /// 5、和设备有关附加参数记录到scm_sys_notes_terminal表中os_params字段；
     /// </summary>
+    [AllowAnonymous]
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasSyncNotesService : AppService
     {

@@ -126,7 +126,9 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                         res_id = task.ResId,
                         path = task.ImagePath,
                         name = Path.GetFileName(task.ImagePath),
-                        handle = ScmHandleEnum.Todo
+                        handle = ScmHandleEnum.Todo,
+                        format = "",
+                        ratio = ""
                     };
                     await _sqlClient.Insertable(dao).ExecuteCommandAsync();
                 }

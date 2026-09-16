@@ -167,16 +167,22 @@ namespace Com.Scm.Nas.Image
         {
             base.PrepareCreate(userId);
 
-            if (string.IsNullOrEmpty(this.ratio))
-            {
-                this.ratio = "";
-            }
+            CheckNull();
         }
 
         public override void PrepareUpdate(long userId)
         {
             base.PrepareUpdate(userId);
 
+            CheckNull();
+        }
+
+        private void CheckNull()
+        {
+            if (string.IsNullOrEmpty(this.format))
+            {
+                this.format = "";
+            }
             if (string.IsNullOrEmpty(this.ratio))
             {
                 this.ratio = "";

@@ -56,6 +56,11 @@ namespace Com.Scm.Nas.Sync
         public long terminal_id { get; set; }
 
         /// <summary>
+        /// 修改时间
+        /// </summary>
+        public long modify_time { get; set; }
+
+        /// <summary>
         /// 删除标记
         /// </summary>
         public ScmRowDeleteEnum row_delete { get; set; }

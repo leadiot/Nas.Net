@@ -145,6 +145,7 @@ namespace Com.Scm.Nas.Sync.Notes
         {
             var resDao = dto.Adapt<ScmSysNotesDao>();
             resDao.sync_time = time;
+            resDao.user_id = token.user_id;
             resDao.terminal_id = token.terminal_id;
             resDao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(resDao);

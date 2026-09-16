@@ -5,11 +5,13 @@ using Com.Scm.Nas.App;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
 namespace Com.Scm.Nas.Sync.Otp
 {
+    [AllowAnonymous]
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasSyncOtpService : AppService
     {
@@ -129,6 +131,7 @@ namespace Com.Scm.Nas.Sync.Otp
         private async Task CreateOtp(ScmToken token, SyncAppOtpDto dto, long time)
         {
             var resDao = dto.Adapt<SyncAppOtpDao>();
+            resDao.user_id = token.user_id;
             resDao.terminal_id = token.terminal_id;
             resDao.sync_time = time;
             resDao.row_delete = ScmRowDeleteEnum.No;

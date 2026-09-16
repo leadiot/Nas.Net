@@ -109,3 +109,4 @@ CREATE TABLE [nas_app_otp_terminal] (
  */
 ALTER TABLE [nas_app_otp] ADD COLUMN [sync_time] bigint NOT NULL DEFAULT 0;
 UPDATE [nas_app_otp] SET [sync_time] = [modify_time];
+ALTER TABLE [nas_app_otp_terminal] RENAME COLUMN [modify_time] TO [sync_time];

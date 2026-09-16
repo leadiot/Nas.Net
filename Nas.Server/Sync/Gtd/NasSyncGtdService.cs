@@ -105,6 +105,7 @@ namespace Com.Scm.Nas.Sync.Gtd
         {
             var dao = dto.Adapt<GtdHeaderDao>();
             dao.sync_time = time;
+            dao.user_id = token.user_id;
             dao.terminal_id = token.terminal_id;
             dao.row_delete = ScmRowDeleteEnum.No;
             await _SqlClient.InsertAsync(dao);

@@ -5,11 +5,13 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Gtd;
 using Com.Scm.Token;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
 namespace Com.Scm.Nas.Sync.Gtd
 {
+    //[AllowAnonymous]
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasSyncGtdService : AppService
     {
@@ -93,7 +95,7 @@ namespace Com.Scm.Nas.Sync.Gtd
 
         private async Task UpdateGtd(SyncAppGtdDto dto, GtdHeaderDao dao, long time)
         {
-            dao = dto.Adapt(dao);
+            dao = dto.Clone(dao);
             dao.sync_time = time;
             await _SqlClient.UpdateAsync(dao);
 
@@ -103,7 +105,7 @@ namespace Com.Scm.Nas.Sync.Gtd
 
         private async Task CreateGtd(ScmToken token, SyncAppGtdDto dto, long time)
         {
-            var dao = dto.Adapt<GtdHeaderDao>();
+            var dao = dto.Clone<GtdHeaderDao>();
             dao.sync_time = time;
             dao.user_id = token.user_id;
             dao.terminal_id = token.terminal_id;

@@ -11,7 +11,7 @@ using SqlSugar;
 
 namespace Com.Scm.Nas.Sync.Otp
 {
-    [AllowAnonymous]
+    //[AllowAnonymous]
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasSyncOtpService : AppService
     {
@@ -115,7 +115,7 @@ namespace Com.Scm.Nas.Sync.Otp
             {
                 resDao = new SyncAppOtpDao();
             }
-            resDao = dto.Adapt(resDao);
+            resDao = dto.Clone(resDao);
             resDao.sync_time = time;
             await _SqlClient.UpdateAsync(resDao);
 
@@ -130,7 +130,7 @@ namespace Com.Scm.Nas.Sync.Otp
 
         private async Task CreateOtp(ScmToken token, SyncAppOtpDto dto, long time)
         {
-            var resDao = dto.Adapt<SyncAppOtpDao>();
+            var resDao = dto.Clone<SyncAppOtpDao>();
             resDao.user_id = token.user_id;
             resDao.terminal_id = token.terminal_id;
             resDao.sync_time = time;

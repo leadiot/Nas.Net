@@ -177,6 +177,7 @@ namespace Com.Scm.Nas.Helper
         {
             var dir = "";
             var fileDao = new NasResFileDao();
+            fileDao.type = ScmFileTypeEnum.Dir;
             fileDao.name = "示例数据";
             fileDao.path = "/samples";
 

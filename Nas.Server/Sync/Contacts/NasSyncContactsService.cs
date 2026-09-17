@@ -123,7 +123,7 @@ namespace Com.Scm.Nas.Sync.Contacts
             {
                 resDao = new ScmSysContactsDao();
             }
-            resDao = dto.Adapt(resDao);
+            resDao = dto.Clone(resDao);
             resDao.sync_time = time;
             await _SqlClient.UpdateAsync(resDao);
 
@@ -139,7 +139,7 @@ namespace Com.Scm.Nas.Sync.Contacts
 
         private async Task CreateContacts(ScmToken token, SyncAppContactsDto dto, long time)
         {
-            var resDao = dto.Adapt<ScmSysContactsDao>();
+            var resDao = dto.Clone<ScmSysContactsDao>();
             resDao.user_id = token.user_id;
             resDao.terminal_id = token.terminal_id;
             resDao.sync_time = time;

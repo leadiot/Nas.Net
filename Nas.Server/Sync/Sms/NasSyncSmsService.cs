@@ -111,7 +111,7 @@ namespace Com.Scm.Nas.Sync.Sms
 
         private async Task UpdateSms(SyncAppSmsDto dto, ScmSysSmsDao dao)
         {
-            dao = dto.Adapt(dao);
+            dao = dto.Clone(dao);
             await _SqlClient.UpdateAsync(dao);
 
             SaveFile(dao, dto);
@@ -148,7 +148,7 @@ namespace Com.Scm.Nas.Sync.Sms
                 await _SqlClient.UpdateAsync(threadDao);
             }
 
-            var dao = dto.Adapt<ScmSysSmsDao>();
+            var dao = dto.Clone<ScmSysSmsDao>();
             dao.thread_id = threadDao.id;
             dao.user_id = token.user_id;
             dao.terminal_id = token.terminal_id;

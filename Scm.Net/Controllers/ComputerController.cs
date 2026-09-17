@@ -5,7 +5,6 @@ using Com.Scm.Filters;
 using Com.Scm.Http;
 using Com.Scm.Request;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using MimeKit;

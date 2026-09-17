@@ -337,7 +337,7 @@ namespace Com.Scm.Nas.Sync.Folder
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
-        public async Task<ScmPageResultDto<NasResFileDto>> GetFileAsync(GetDocRequest request)
+        public async Task<ScmPageResultDto<NasResFileDto>> GetFileAsync(ListFileRequest request)
         {
             var token = _JwtHolder.GetToken();
 
@@ -351,9 +351,41 @@ namespace Com.Scm.Nas.Sync.Folder
 
             var response = await _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.user_id == terminalDao.user_id &&
+                    a.is_delete == ScmBoolEnum.False &&
                     a.row_status == Enums.ScmRowStatusEnum.Enabled)
                 .WhereIF(byPath, a => a.path == request.path)
                 .WhereIF(!byPath, a => a.dir_id == request.dir_id)
+                .OrderBy(a => a.type, OrderByType.Asc)
+                .OrderBy(a => a.name, OrderByType.Asc)
+                .Select<NasResFileDto>()
+                .ToPageAsyncV2(request.page, request.limit);
+
+            foreach (var item in response.Items)
+            {
+                item.path = GetClientPath(terminalDao, item.path);
+            }
+            return response;
+        }
+
+        /// <summary>
+        /// 获取回收站列表
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        public async Task<ScmPageResultDto<NasResFileDto>> GetTrashAsync(ListFileRequest request)
+        {
+            var token = _JwtHolder.GetToken();
+
+            var terminalDao = _ResHolder.GetRes<ScmUrTerminalDao>(token.terminal_id);
+            if (terminalDao == null || terminalDao.IsExpired())
+            {
+                return null;
+            }
+
+            var response = await _SqlClient.Queryable<SyncResFileDao>()
+                .Where(a => a.user_id == terminalDao.user_id &&
+                    a.s_delete == ScmBoolEnum.True &&
+                    a.row_status == Enums.ScmRowStatusEnum.Enabled)
                 .OrderBy(a => a.type, OrderByType.Asc)
                 .OrderBy(a => a.name, OrderByType.Asc)
                 .Select<NasResFileDto>()

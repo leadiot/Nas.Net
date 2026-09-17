@@ -13,12 +13,15 @@ namespace Com.Scm.Nas.Res.File.Dvo
         public long dir_id { get; set; }
 
         public ScmFileKindEnum kind { get; set; }
+
+        public string path { get; set; }
     }
 
     public enum SearchOption
     {
         None,
         ByDir,
-        ByKind
+        ByKind,
+        ByPath
     }
 }

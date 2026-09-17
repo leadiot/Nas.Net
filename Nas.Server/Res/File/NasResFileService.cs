@@ -58,6 +58,7 @@ namespace Com.Scm.Nas.Res.File
                 .Where(a => a.is_delete == ScmBoolEnum.False)
                 .WhereIF(request.opt == Dvo.SearchOption.ByDir, a => a.dir_id == request.dir_id)
                 .WhereIF(request.opt == Dvo.SearchOption.ByKind, a => a.kind == request.kind)
+                .WhereIF(request.opt == Dvo.SearchOption.ByPath, a => a.path == request.path)
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
                 //.WhereIF(IsValidId(request.option_id), a => a.option_id == request.option_id)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.name.Contains(request.key))
@@ -202,7 +203,7 @@ namespace Com.Scm.Nas.Res.File
         }
 
         /// <summary>
-        /// 更新
+        /// 更名
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
@@ -263,6 +264,65 @@ namespace Com.Scm.Nas.Res.File
             await AddDeleteLog(daoList, token.user_id);
 
             return await DeleteRecordAsync(_thisRepository, ids.ToListLong());
+        }
+
+        /// <summary>
+        /// 移动
+        /// </summary>
+        /// <returns></returns>
+        public async Task<bool> MoveAsync(NasFileTransferRequest request)
+        {
+            if (request == null)
+            {
+                Error("请求不能为空！");
+            }
+
+            var files = request.files;
+            var path = request.path;
+            var overwrite = request.overwrite;
+            if (files == null || files.Count < 1)
+            {
+                Error("源路径和目标路径不能为空！");
+            }
+
+            var dstDao = _SqlClient.GetByIdAsync<NasResFileDao>(path);
+            if (dstDao == null)
+            {
+                Error("源路径和目标路径不能为空！");
+            }
+
+            foreach (var srcId in files)
+            {
+                var srcDao = _SqlClient.GetByIdAsync<NasResFileDao>(srcId);
+                if (srcDao != null)
+                {
+                    var dst = ResolveDestPath(srcId, path);
+                    EnsureNotNested(srcId, dst);
+                    Directory.Move(srcId, dst);
+                    continue;
+                }
+
+                if (System.IO.File.Exists(srcId))
+                {
+                    var dst = ResolveDestPath(srcId, path);
+                    EnsureParentExists(dst);
+                    System.IO.File.Move(srcId, dst, overwrite);
+                    continue;
+                }
+
+                Error($"源路径不存在：{srcId}");
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 复制
+        /// </summary>
+        /// <returns></returns>
+        public async Task<bool> CopyAsync(NasFileTransferRequest request)
+        {
+            return true;
         }
 
         #region 文件操作

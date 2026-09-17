@@ -37,8 +37,10 @@ namespace Com.Scm.Nas.Sync.Sms
         /// <returns></returns>
         public async Task<ScmPageResultDto<SyncAppSmsDto>> GetPullAsync(NasSyncSearchRequest request)
         {
+            var token = _JwtHolder.GetToken();
+
             var daoResult = await _SqlClient.Queryable<ScmSysSmsDao>()
-                .Where(a => a.row_delete == ScmRowDeleteEnum.No)
+                .Where(a => a.terminal_id == token.terminal_id && a.row_delete == ScmRowDeleteEnum.No)
                 .WhereIF(request.time > 0, a => a.sync_time > request.time)
                 .OrderBy(a => a.sync_time, OrderByType.Desc)
                 .OrderBy(a => a.id, OrderByType.Asc)

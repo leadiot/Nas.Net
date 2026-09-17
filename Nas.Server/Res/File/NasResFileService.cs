@@ -291,27 +291,27 @@ namespace Com.Scm.Nas.Res.File
                 Error("源路径和目标路径不能为空！");
             }
 
-            foreach (var srcId in files)
-            {
-                var srcDao = _SqlClient.GetByIdAsync<NasResFileDao>(srcId);
-                if (srcDao != null)
-                {
-                    var dst = ResolveDestPath(srcId, path);
-                    EnsureNotNested(srcId, dst);
-                    Directory.Move(srcId, dst);
-                    continue;
-                }
+            //foreach (var srcId in files)
+            //{
+            //    var srcDao = _SqlClient.GetByIdAsync<NasResFileDao>(srcId);
+            //    if (srcDao != null)
+            //    {
+            //        var dst = ResolveDestPath(srcId, path);
+            //        EnsureNotNested(srcId, dst);
+            //        Directory.Move(srcId, dst);
+            //        continue;
+            //    }
 
-                if (System.IO.File.Exists(srcId))
-                {
-                    var dst = ResolveDestPath(srcId, path);
-                    EnsureParentExists(dst);
-                    System.IO.File.Move(srcId, dst, overwrite);
-                    continue;
-                }
+            //    if (System.IO.File.Exists(srcId))
+            //    {
+            //        var dst = ResolveDestPath(srcId, path);
+            //        EnsureParentExists(dst);
+            //        System.IO.File.Move(srcId, dst, overwrite);
+            //        continue;
+            //    }
 
-                Error($"源路径不存在：{srcId}");
-            }
+            //    Error($"源路径不存在：{srcId}");
+            //}
 
             return true;
         }

@@ -140,9 +140,15 @@ namespace Com.Scm.Nas.Sync.Folder
 
             var path = SyncCfgFolderDao.GetStoragePath(dto.remote_node, dto.remote_path);
 
-            var dao = await _SqlClient.Queryable<SyncCfgFolderDao>()
-                .Where(a => a.terminal_id == token.terminal_id && a.local_path == dto.local_path)
-                .FirstAsync();
+            // 先根据ID判断是否为更新
+            var dao = await _SqlClient.Queryable<SyncCfgFolderDao>().FirstAsync(a => a.id == dto.id);
+            if (dao == null)
+            {
+                // ID不存在时，判断是否有相同设备下的本地目录
+                dao = await _SqlClient.Queryable<SyncCfgFolderDao>()
+                    .Where(a => a.terminal_id == token.terminal_id && a.local_path == dto.local_path)
+                    .FirstAsync();
+            }
 
             if (dao == null)
             {

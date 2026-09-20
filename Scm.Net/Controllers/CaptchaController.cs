@@ -13,7 +13,7 @@ namespace Com.Scm.Controllers
     [NoAuditLog]
     [NoJsonResult]
     [AllowAnonymous]
-    [ApiExplorerSettings(GroupName = "Scm")]
+    [ApiExplorerSettings(GroupName = "scm")]
     public class CaptchaController : ApiController
     {
         private ICacheService _CacheService;

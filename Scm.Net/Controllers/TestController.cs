@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Com.Scm.Controllers
 {
-    [ApiExplorerSettings(GroupName = "Scm")]
+    [ApiExplorerSettings(GroupName = "scm")]
     public class TestController : ApiController
     {
         private IJwtTokenHolder _JwtHolder;

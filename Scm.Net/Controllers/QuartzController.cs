@@ -10,7 +10,7 @@ namespace Com.Scm.Controllers
     /// <summary>
     /// 定时任务
     /// </summary>
-    [ApiExplorerSettings(GroupName = "Scm")]
+    [ApiExplorerSettings(GroupName = "scm")]
     public class QuartzController : ApiController
     {
         private readonly IQuartzService _jobService;

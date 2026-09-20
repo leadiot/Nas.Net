@@ -13,7 +13,7 @@ namespace Com.Scm.Nas.Cfg
     /// <summary>
     /// 服务接口
     /// </summary>
-    [ApiExplorerSettings(GroupName = "Nas")]
+    [ApiExplorerSettings(GroupName = "nas")]
     public class NasCfgFolderService : ApiService
     {
         private readonly SugarRepository<NasCfgFolderDao> _thisRepository;

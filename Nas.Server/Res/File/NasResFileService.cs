@@ -18,7 +18,7 @@ namespace Com.Scm.Nas.Res.File
     /// <summary>
     /// 文档服务接口
     /// </summary>
-    [ApiExplorerSettings(GroupName = "Nas")]
+    [ApiExplorerSettings(GroupName = "nas")]
     public class NasResFileService : ApiService
     {
         protected readonly SugarRepository<NasResFileDao> _thisRepository;

@@ -10,7 +10,7 @@ namespace Com.Scm.Nas.Log
     /// <summary>
     /// 服务接口
     /// </summary>
-    [ApiExplorerSettings(GroupName = "Nas")]
+    [ApiExplorerSettings(GroupName = "nas")]
     public class NasLogFileService : ApiService
     {
         private readonly SugarRepository<NasLogFileDao> _thisRepository;

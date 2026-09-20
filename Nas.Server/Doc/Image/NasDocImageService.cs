@@ -7,12 +7,14 @@ using Com.Scm.Nas.Doc.ImageDate;
 using Com.Scm.Nas.Image;
 using Com.Scm.Service;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
 namespace Com.Scm.Nas.Doc.Image
 {
-    [ApiExplorerSettings(GroupName = "v1")]
+    [AllowAnonymous]
+    [ApiExplorerSettings(GroupName = "nas")]
     public class NasDocImageService : ApiService
     {
         private readonly NasDocImageDateHelper _dateHelper;

@@ -1,0 +1,31 @@
+﻿using Com.Scm.Dao.User;
+using SqlSugar;
+
+namespace Com.Scm.Nas.App
+{
+    /// <summary>
+    /// 收藏主档
+    /// </summary>
+    [SugarTable("nas_app_audio_header")]
+    public class NasAppAudioHeaderDao : ScmUserDataDao
+    {
+        /// <summary>
+        /// 名称
+        /// </summary>
+        [SugarColumn(Length = 128, IsNullable = false)]
+        public string title { get; set; }
+
+        public int od { get; set; }
+
+        /// <summary>
+        /// 数量
+        /// </summary>
+        public int qty { get; set; }
+
+        /// <summary>
+        /// 封面
+        /// </summary>
+        [SugarColumn(Length = 64, IsNullable = true)]
+        public string cover { get; set; }
+    }
+}

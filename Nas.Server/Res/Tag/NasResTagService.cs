@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Com.Scm.Nas.Res.Tag
 {
-    [ApiExplorerSettings(GroupName = "v1")]
+    [ApiExplorerSettings(GroupName = "nas")]
     public class NasResTagService : ApiService
     {
         protected readonly SugarRepository<NasResTagDao> _thisRepository;

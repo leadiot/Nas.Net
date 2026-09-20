@@ -29,7 +29,7 @@ namespace Com.Scm.Controllers
     /// /Api/Nas/merge，
     /// </summary>
     [AllowAnonymous]
-    [ApiExplorerSettings(GroupName = "Scm")]
+    [ApiExplorerSettings(GroupName = "scm")]
     public class NasFileController : ApiController
     {
         private EnvConfig _EnvConfig;

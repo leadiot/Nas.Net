@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.App
 {
-    public class NasAppAudioDetailDto : ScmDataDto
+    public class NasAppMusicDetailDto : ScmDataDto
     {
         /// <summary>
         /// 收藏ID

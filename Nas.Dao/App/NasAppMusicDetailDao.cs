@@ -6,8 +6,8 @@ namespace Com.Scm.Nas.App
     /// <summary>
     /// 收藏清单
     /// </summary>
-    [SugarTable("nas_app_audio_detail")]
-    public class NasAppAudioDetailDao : ScmDataDao
+    [SugarTable("nas_app_music_detail")]
+    public class NasAppMusicDetailDao : ScmDataDao
     {
         /// <summary>
         /// 收藏ID

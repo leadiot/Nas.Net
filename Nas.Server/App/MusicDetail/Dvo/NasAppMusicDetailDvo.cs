@@ -2,7 +2,7 @@
 
 namespace Com.Scm.Nas.App.AudioDetail.Dvo
 {
-    public class NasAppAudioDetailDvo : ScmDataDvo
+    public class NasAppMusicDetailDvo : ScmDataDvo
     {
         /// <summary>
         /// 收藏ID

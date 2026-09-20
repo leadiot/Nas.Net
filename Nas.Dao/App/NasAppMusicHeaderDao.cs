@@ -6,14 +6,14 @@ namespace Com.Scm.Nas.App
     /// <summary>
     /// 收藏主档
     /// </summary>
-    [SugarTable("nas_app_audio_header")]
-    public class NasAppAudioHeaderDao : ScmUserDataDao
+    [SugarTable("nas_app_music_header")]
+    public class NasAppMusicHeaderDao : ScmUserDataDao
     {
         /// <summary>
         /// 名称
         /// </summary>
         [SugarColumn(Length = 128, IsNullable = false)]
-        public string title { get; set; }
+        public string namec { get; set; }
 
         public int od { get; set; }
 

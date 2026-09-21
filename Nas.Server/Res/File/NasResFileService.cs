@@ -325,6 +325,32 @@ namespace Com.Scm.Nas.Res.File
             return true;
         }
 
+        /// <summary>
+        /// 根据文件查找同目录下相同类型的文件列表
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        public async Task<List<NasResFileDvo>> GetListByFileAsync(long id)
+        {
+            var resDao = await _thisRepository.GetByIdAsync(id);
+            if (resDao == null)
+            {
+                return null;
+            }
+
+            var result = await _thisRepository.AsQueryable()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled
+                    && a.is_delete == ScmBoolEnum.False
+                    && a.dir_id == resDao.dir_id
+                    && a.kind == resDao.kind)
+                .OrderBy(a => a.name, OrderByType.Asc)
+                .Select<NasResFileDvo>()
+                .ToListAsync();
+
+            Prepare(result);
+            return result;
+        }
+
         #region 文件操作
         /// <summary>
         /// 创建事件

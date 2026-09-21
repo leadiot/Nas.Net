@@ -119,6 +119,21 @@ namespace Com.Scm.Nas.App.AudioDetail
         }
 
         /// <summary>
+        /// 获取指定资源的收藏列表
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        public async Task<List<NasAppMusicDetailDto>> GetFavoriteAsync(long id)
+        {
+            var result = await _thisRepository.AsQueryable()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.res_id == id)
+                .Select<NasAppMusicDetailDto>()
+                .ToListAsync();
+
+            return result;
+        }
+
+        /// <summary>
         /// 编辑读取
         /// </summary>
         /// <param name="id"></param>

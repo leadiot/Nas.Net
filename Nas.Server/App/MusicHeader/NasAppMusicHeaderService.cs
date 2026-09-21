@@ -1,4 +1,4 @@
-﻿using Com.Scm.Dsa;
+using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Dvo;
 using Com.Scm.Enums;
@@ -136,19 +136,19 @@ namespace Com.Scm.Nas.App.AudioHeader
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
-        public async Task<bool> AddAsync(NasAppMusicHeaderDto model)
+        public async Task<NasAppMusicHeaderDto> AddAsync(NasAppMusicHeaderDto model)
         {
             var dao = await _thisRepository.GetFirstAsync(a => a.namec == model.namec);
             if (dao != null)
             {
-                throw new BusinessException("已存在相同名称的文档！");
+                throw new BusinessException("已存在相同名称的音乐列表！");
             }
 
             dao = model.Adapt<NasAppMusicHeaderDao>();
 
             var result = await _thisRepository.InsertAsync(dao);
 
-            return result;
+            return dao.Clone<NasAppMusicHeaderDto>();
         }
 
         /// <summary>
@@ -156,24 +156,25 @@ namespace Com.Scm.Nas.App.AudioHeader
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
-        public async Task<bool> UpdateAsync(NasAppMusicHeaderDto model)
+        public async Task<NasAppMusicHeaderDto> UpdateAsync(NasAppMusicHeaderDto model)
         {
             var dao = await _thisRepository.GetFirstAsync(a => a.namec == model.namec && a.id != model.id);
             if (dao != null)
             {
-                throw new BusinessException("已存在相同名称的文档！");
+                throw new BusinessException("已存在相同名称的音乐列表！");
             }
 
             dao = await _thisRepository.GetByIdAsync(model.id);
             if (dao == null)
             {
-                throw new BusinessException("无效的文档！");
+                throw new BusinessException("无效的音乐列表！");
             }
 
-            dao = model.Adapt(dao);
+            // 更名接口仅更新名称，避免整对象覆盖将未提交字段重置为默认值
+            dao.namec = model.namec;
             var result = await _thisRepository.UpdateAsync(dao);
 
-            return result;
+            return dao.Clone<NasAppMusicHeaderDto>();
         }
 
         /// <summary>

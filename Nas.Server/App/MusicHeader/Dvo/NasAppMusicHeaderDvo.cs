@@ -7,7 +7,7 @@ namespace Com.Scm.Nas.App.AudioHeader.Dvo
         /// <summary>
         /// 名称
         /// </summary>
-        public string title { get; set; }
+        public string namec { get; set; }
 
         /// <summary>
         /// 数量

@@ -1,4 +1,4 @@
-﻿using Com.Scm.Dsa;
+using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Dvo;
 using Com.Scm.Enums;
@@ -41,6 +41,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         {
             var result = await _thisRepository.AsQueryable()
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
+                .WhereIF(request.header_id > 0, a => a.header_id == request.header_id)
                 //.WhereIF(IsValidId(request.option_id), a => a.option_id == request.option_id)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.namec.Contains(request.key))
                 .OrderBy(a => a.namec, OrderByType.Asc)
@@ -60,6 +61,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         {
             var result = await _thisRepository.AsQueryable()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
+                .WhereIF(request.header_id > 0, a => a.header_id == request.header_id)
                 //.WhereIF(IsNormalId(request.folder_id), a => a.folder_id == request.folder_id)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.namec.Contains(request.key))
                 .OrderBy(a => a.id, OrderByType.Asc)
@@ -136,19 +138,19 @@ namespace Com.Scm.Nas.App.AudioDetail
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
-        public async Task<bool> AddAsync(NasAppMusicDetailDto model)
+        public async Task<NasAppMusicDetailDto> AddAsync(NasAppMusicDetailDto model)
         {
             var dao = await _thisRepository.GetFirstAsync(a => a.res_id == model.res_id && a.header_id == model.header_id);
             if (dao != null)
             {
-                throw new BusinessException("已存在相同名称的文档！");
+                throw new BusinessException("已存在相同名称的音乐！");
             }
 
             dao = model.Adapt<NasAppMusicDetailDao>();
 
             var result = await _thisRepository.InsertAsync(dao);
 
-            return result;
+            return dao.Clone<NasAppMusicDetailDto>();
         }
 
         /// <summary>
@@ -156,24 +158,24 @@ namespace Com.Scm.Nas.App.AudioDetail
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
-        public async Task<bool> UpdateAsync(NasAppMusicDetailDto model)
+        public async Task<NasAppMusicDetailDto> UpdateAsync(NasAppMusicDetailDto model)
         {
             var dao = await _thisRepository.GetFirstAsync(a => a.res_id == model.res_id && a.header_id == model.header_id && a.id != model.id);
             if (dao != null)
             {
-                throw new BusinessException("已存在相同名称的文档！");
+                throw new BusinessException("已存在相同名称的音乐！");
             }
 
             dao = await _thisRepository.GetByIdAsync(model.id);
             if (dao == null)
             {
-                throw new BusinessException("无效的文档！");
+                throw new BusinessException("无效的音乐！");
             }
 
             dao = model.Adapt(dao);
             var result = await _thisRepository.UpdateAsync(dao);
 
-            return result;
+            return dao.Clone<NasAppMusicDetailDto>();
         }
 
         /// <summary>

@@ -361,7 +361,7 @@ namespace Com.Scm.Nas.Doc.ImageAnalysis
                 {
                     faceDao.face_group_id = matchedGroup.id;
                     faceDao.is_grouped = ScmBoolEnum.True;
-                    matchedGroup.face_count++;
+                    matchedGroup.qty++;
                     matchedGroup.PrepareUpdate(ScmEnv.DEFAULT_ID);
                     await _SqlClient.Updateable(matchedGroup).ExecuteCommandAsync();
                     await _SqlClient.Updateable(faceDao).ExecuteCommandAsync();

@@ -27,5 +27,10 @@ namespace Com.Scm.Nas.App
         /// </summary>
         [StringLength(64)]
         public string cover { get; set; }
+
+        /// <summary>
+        /// 相册封面生成方式
+        /// </summary>
+        public NasCoverGenEnum gen { get; set; }
     }
 }

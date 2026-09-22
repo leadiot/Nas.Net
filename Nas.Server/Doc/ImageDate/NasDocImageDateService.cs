@@ -31,6 +31,8 @@ namespace Com.Scm.Nas.Doc.ImageDate
         public async Task<ScmPageResultDto<NasDocImageDateDvo>> GetPagesAsync(ScmSearchPageRequest request)
         {
             var result = await _thisRepository.AsQueryable()
+                .Where(a => a.row_status == Enums.ScmRowStatusEnum.Enabled)
+                .OrderBy(a => a.date, SqlSugar.OrderByType.Desc)
                 .Select<NasDocImageDateDvo>()
                 .ToPageAsyncV2(request.page, request.limit);
 
@@ -45,6 +47,8 @@ namespace Com.Scm.Nas.Doc.ImageDate
         public async Task<List<NasDocImageDateDvo>> GetListAsync(ScmSearchPageRequest request)
         {
             var result = await _thisRepository.AsQueryable()
+                .Where(a => a.row_status == Enums.ScmRowStatusEnum.Enabled)
+                .OrderBy(a => a.date, SqlSugar.OrderByType.Desc)
                 .Select<NasDocImageDateDvo>()
                 .ToListAsync();
 

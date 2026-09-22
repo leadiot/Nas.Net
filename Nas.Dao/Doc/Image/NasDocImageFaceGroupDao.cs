@@ -1,6 +1,5 @@
 using Com.Scm.Dao;
 using SqlSugar;
-using System.ComponentModel.DataAnnotations;
 
 namespace Com.Scm.Nas.Image
 {
@@ -13,14 +12,13 @@ namespace Com.Scm.Nas.Image
         /// <summary>
         /// 分组名称（可手动命名）
         /// </summary>
-        [StringLength(100)]
-        [SugarColumn(Length = 100, IsNullable = true)]
-        public string group_name { get; set; }
+        [SugarColumn(Length = 128, IsNullable = true)]
+        public string namec { get; set; }
 
         /// <summary>
         /// 人脸数量
         /// </summary>
-        public int face_count { get; set; }
+        public int qty { get; set; }
 
         /// <summary>
         /// 代表性人脸ID
@@ -30,8 +28,7 @@ namespace Com.Scm.Nas.Image
         /// <summary>
         /// 封面人像
         /// </summary>
-        [StringLength(32)]
         [SugarColumn(Length = 32, IsNullable = true)]
-        public string face_image { get; set; }
+        public string cover { get; set; }
     }
 }

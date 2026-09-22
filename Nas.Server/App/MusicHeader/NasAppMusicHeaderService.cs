@@ -3,15 +3,14 @@ using Com.Scm.Dto;
 using Com.Scm.Dvo;
 using Com.Scm.Enums;
 using Com.Scm.Exceptions;
-using Com.Scm.Nas.App.AudioHeader.Dvo;
-using Com.Scm.Nas.App.AudioHeader.Rnr;
+using Com.Scm.Nas.App.MusicHeader.Dvo;
+using Com.Scm.Nas.App.MusicHeader.Rnr;
 using Com.Scm.Service;
-using Com.Scm.Token;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
-namespace Com.Scm.Nas.App.AudioHeader
+namespace Com.Scm.Nas.App.MusicHeader
 {
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasAppMusicHeaderService : ApiService
@@ -23,12 +22,9 @@ namespace Com.Scm.Nas.App.AudioHeader
         /// </summary>
         /// <param name="thisRepository"></param>
         public NasAppMusicHeaderService(SugarRepository<NasAppMusicHeaderDao> thisRepository,
-            ISqlSugarClient sqlClient,
-            IJwtTokenHolder jwtHolder,
             IResHolder resHolder)
         {
             _thisRepository = thisRepository;
-            _SqlClient = sqlClient;
             _ResHolder = resHolder;
         }
 

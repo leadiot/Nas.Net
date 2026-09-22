@@ -1,33 +1,28 @@
-using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Dvo;
 using Com.Scm.Enums;
 using Com.Scm.Exceptions;
-using Com.Scm.Nas.App.AudioDetail.Dvo;
-using Com.Scm.Nas.App.AudioDetail.Rnr;
+using Com.Scm.Nas.App.MusicDetail.Dvo;
+using Com.Scm.Nas.App.MusicDetail.Rnr;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
-namespace Com.Scm.Nas.App.AudioDetail
+namespace Com.Scm.Nas.App.MusicDetail
 {
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasAppMusicDetailService : ApiService
     {
-        protected readonly SugarRepository<NasAppMusicDetailDao> _thisRepository;
-
         /// <summary>
         /// 
         /// </summary>
         /// <param name="thisRepository"></param>
-        public NasAppMusicDetailService(SugarRepository<NasAppMusicDetailDao> thisRepository,
-            ISqlSugarClient sqlClient,
+        public NasAppMusicDetailService(ISqlSugarClient sqlClient,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder)
         {
-            _thisRepository = thisRepository;
             _SqlClient = sqlClient;
             _ResHolder = resHolder;
         }
@@ -39,7 +34,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         /// <returns></returns>
         public async Task<ScmPageResultDto<NasAppMusicDetailDvo>> GetPagesAsync(SearchRequest request)
         {
-            var result = await _thisRepository.AsQueryable()
+            var result = await _SqlClient.Queryable<NasAppMusicDetailDao>()
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
                 .WhereIF(request.header_id > 0, a => a.header_id == request.header_id)
                 //.WhereIF(IsValidId(request.option_id), a => a.option_id == request.option_id)
@@ -59,7 +54,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         /// <returns></returns>
         public async Task<List<NasAppMusicDetailDvo>> GetListAsync(SearchRequest request)
         {
-            var result = await _thisRepository.AsQueryable()
+            var result = await _SqlClient.Queryable<NasAppMusicDetailDao>()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
                 .WhereIF(request.header_id > 0, a => a.header_id == request.header_id)
                 //.WhereIF(IsNormalId(request.folder_id), a => a.folder_id == request.folder_id)
@@ -80,8 +75,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         [HttpGet("{id}")]
         public async Task<NasAppMusicDetailDto> GetAsync(long id)
         {
-            return await _thisRepository
-                .AsQueryable()
+            return await _SqlClient.Queryable<NasAppMusicDetailDao>()
                 .Where(a => a.id == id)
                 .Select<NasAppMusicDetailDto>()
                 .FirstAsync();
@@ -95,8 +89,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         [HttpGet("{id}")]
         public async Task<NasAppMusicDetailDvo> GetViewAsync(long id)
         {
-            return await _thisRepository
-                .AsQueryable()
+            return await _SqlClient.Queryable<NasAppMusicDetailDao>()
                 .Where(a => a.id == id)
                 .Select<NasAppMusicDetailDvo>()
                 .FirstAsync();
@@ -109,7 +102,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         /// <returns></returns>
         public async Task<List<ResOptionDvo>> GetOptionAsync(ScmSearchRequest request)
         {
-            var result = await _thisRepository.AsQueryable()
+            var result = await _SqlClient.Queryable<NasAppMusicDetailDao>()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
                 .OrderBy(a => a.id)
                 .Select(a => new ResOptionDvo { id = a.id, label = a.namec, value = a.id })
@@ -125,7 +118,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         /// <returns></returns>
         public async Task<List<NasAppMusicDetailDto>> GetFavoriteAsync(long id)
         {
-            var result = await _thisRepository.AsQueryable()
+            var result = await _SqlClient.Queryable<NasAppMusicDetailDao>()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.res_id == id)
                 .Select<NasAppMusicDetailDto>()
                 .ToListAsync();
@@ -141,8 +134,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         [HttpGet("{id}")]
         public async Task<NasAppMusicDetailDto> GetEditAsync(long id)
         {
-            return await _thisRepository
-                .AsQueryable()
+            return await _SqlClient.Queryable<NasAppMusicDetailDao>()
                 .Where(a => a.id == id)
                 .Select<NasAppMusicDetailDto>()
                 .FirstAsync();
@@ -155,7 +147,8 @@ namespace Com.Scm.Nas.App.AudioDetail
         /// <returns></returns>
         public async Task<NasAppMusicDetailDto> AddAsync(NasAppMusicDetailDto model)
         {
-            var dao = await _thisRepository.GetFirstAsync(a => a.res_id == model.res_id && a.header_id == model.header_id);
+            var dao = await _SqlClient.Queryable<NasAppMusicDetailDao>()
+                .FirstAsync(a => a.res_id == model.res_id && a.header_id == model.header_id);
             if (dao != null)
             {
                 throw new BusinessException("已存在相同名称的音乐！");
@@ -163,7 +156,10 @@ namespace Com.Scm.Nas.App.AudioDetail
 
             dao = model.Adapt<NasAppMusicDetailDao>();
 
-            var result = await _thisRepository.InsertAsync(dao);
+            var result = await _SqlClient.InsertAsync(dao);
+
+            // 更新音乐数量
+            await UpdateHeaderQtyAsync(model.header_id);
 
             return dao.Clone<NasAppMusicDetailDto>();
         }
@@ -175,20 +171,22 @@ namespace Com.Scm.Nas.App.AudioDetail
         /// <returns></returns>
         public async Task<NasAppMusicDetailDto> UpdateAsync(NasAppMusicDetailDto model)
         {
-            var dao = await _thisRepository.GetFirstAsync(a => a.res_id == model.res_id && a.header_id == model.header_id && a.id != model.id);
+            var dao = await _SqlClient.Queryable<NasAppMusicDetailDao>()
+                .FirstAsync(a => a.res_id == model.res_id && a.header_id == model.header_id && a.id != model.id);
             if (dao != null)
             {
                 throw new BusinessException("已存在相同名称的音乐！");
             }
 
-            dao = await _thisRepository.GetByIdAsync(model.id);
+            dao = await _SqlClient.Queryable<NasAppMusicDetailDao>()
+                .FirstAsync(a => a.id == model.id);
             if (dao == null)
             {
                 throw new BusinessException("无效的音乐！");
             }
 
             dao = model.Adapt(dao);
-            var result = await _thisRepository.UpdateAsync(dao);
+            var result = await _SqlClient.UpdateAsync(dao);
 
             return dao.Clone<NasAppMusicDetailDto>();
         }
@@ -200,7 +198,7 @@ namespace Com.Scm.Nas.App.AudioDetail
         /// <returns></returns>
         public async Task<int> StatusAsync(ScmChangeStatusRequest param)
         {
-            return await UpdateStatusAsync(_thisRepository, param.ids, param.status);
+            return await UpdateStatusAsync<NasAppMusicDetailDao>(_SqlClient, param.ids, param.status);
         }
 
         /// <summary>
@@ -211,7 +209,28 @@ namespace Com.Scm.Nas.App.AudioDetail
         [HttpDelete]
         public async Task<int> DeleteAsync(string ids)
         {
-            return await DeleteRecordAsync(_thisRepository, ids.ToListLong());
+            var idList = ids.ToListLong();
+
+            var qty = await DeleteRecordAsync<NasAppMusicDetailDao>(_SqlClient, idList);
+
+            foreach (var id in idList)
+            {
+                await UpdateHeaderQtyAsync(id);
+            }
+
+            return qty;
+        }
+
+        private async Task UpdateHeaderQtyAsync(long headerId)
+        {
+            var qty = await _SqlClient.Queryable<NasAppMusicDetailDao>()
+                .Where(a => a.header_id == headerId)
+                .CountAsync();
+
+            await _SqlClient.Updateable<NasAppMusicHeaderDao>()
+                .SetColumns(a => a.qty == qty)
+                .Where(a => a.id == headerId)
+                .ExecuteCommandAsync();
         }
     }
 }

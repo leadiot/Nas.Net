@@ -1,6 +1,6 @@
 ﻿using Com.Scm.Dvo;
 
-namespace Com.Scm.Nas.App.AudioDetail.Dvo
+namespace Com.Scm.Nas.App.MusicDetail.Dvo
 {
     public class NasAppMusicDetailDvo : ScmDataDvo
     {

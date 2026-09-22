@@ -1,4 +1,4 @@
-namespace Com.Scm.Nas.App.AudioDetail.Rnr
+namespace Com.Scm.Nas.App.MusicDetail.Rnr
 {
     public class SearchRequest : ScmSearchPageRequest
     {

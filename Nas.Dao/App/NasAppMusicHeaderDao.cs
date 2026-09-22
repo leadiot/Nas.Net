@@ -4,7 +4,7 @@ using SqlSugar;
 namespace Com.Scm.Nas.App
 {
     /// <summary>
-    /// 收藏主档
+    /// 音乐主档
     /// </summary>
     [SugarTable("nas_app_music_header")]
     public class NasAppMusicHeaderDao : ScmUserDataDao

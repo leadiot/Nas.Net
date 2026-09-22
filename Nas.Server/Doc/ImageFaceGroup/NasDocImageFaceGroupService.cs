@@ -4,7 +4,9 @@ using Com.Scm.Dvo;
 using Com.Scm.Enums;
 using Com.Scm.Exceptions;
 using Com.Scm.Nas.Doc.Image;
+using Com.Scm.Nas.Doc.Image.Dvo;
 using Com.Scm.Nas.Doc.ImageFaceGroup.Dvo;
+using Com.Scm.Nas.Doc.ImageFaceGroup.Rnr;
 using Com.Scm.Nas.Image;
 using Com.Scm.Service;
 using Com.Scm.Utils;
@@ -58,6 +60,16 @@ namespace Com.Scm.Nas.Doc.ImageTag
 
             Prepare(result);
             return result;
+        }
+
+        /// <summary>
+        /// 获取图片列表
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        public async Task<ScmPageResultDto<NasDocImageDvo>> GetImagesAsync(SearchImageRequest request)
+        {
+            return null;
         }
 
         /// <summary>

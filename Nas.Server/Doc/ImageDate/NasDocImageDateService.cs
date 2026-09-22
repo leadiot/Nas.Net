@@ -3,7 +3,9 @@ using Com.Scm.Dto;
 using Com.Scm.Dvo;
 using Com.Scm.Exceptions;
 using Com.Scm.Nas.Doc.Image;
+using Com.Scm.Nas.Doc.Image.Dvo;
 using Com.Scm.Nas.Doc.ImageDate.Dvo;
+using Com.Scm.Nas.Doc.ImageDate.Rnr;
 using Com.Scm.Service;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
@@ -53,6 +55,16 @@ namespace Com.Scm.Nas.Doc.ImageDate
                 .ToListAsync();
 
             return result;
+        }
+
+        /// <summary>
+        /// 获取图片列表
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        public async Task<ScmPageResultDto<NasDocImageDvo>> GetImagesAsync(SearchImageRequest request)
+        {
+            return null;
         }
 
         public async Task<List<ResOptionDvo>> GetOptionAsync()

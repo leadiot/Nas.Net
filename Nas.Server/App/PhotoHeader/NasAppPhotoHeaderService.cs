@@ -67,6 +67,16 @@ namespace Com.Scm.Nas.App.PhotoHeader
         }
 
         /// <summary>
+        /// 获取图片列表
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        public async Task<ScmPageResultDto<Doc.Image.Dvo.NasDocImageDvo>> GetImagesAsync(SearchRequest request)
+        {
+            return null;
+        }
+
+        /// <summary>
         /// 根据主键查询
         /// </summary>
         /// <param name="id"></param>

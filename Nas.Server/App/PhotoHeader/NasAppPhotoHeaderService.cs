@@ -1,10 +1,13 @@
-﻿using Com.Scm.Dsa;
+using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Dvo;
 using Com.Scm.Enums;
 using Com.Scm.Exceptions;
+using Com.Scm.Nas.App;
 using Com.Scm.Nas.App.PhotoHeader.Dvo;
 using Com.Scm.Nas.App.PhotoHeader.Rnr;
+using Com.Scm.Nas.Doc;
+using Com.Scm.Nas.Image;
 using Com.Scm.Service;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
@@ -22,9 +25,11 @@ namespace Com.Scm.Nas.App.PhotoHeader
         /// </summary>
         /// <param name="thisRepository"></param>
         public NasAppPhotoHeaderService(SugarRepository<NasAppPhotoHeaderDao> thisRepository,
+            ISqlSugarClient sqlClient,
             IResHolder resHolder)
         {
             _thisRepository = thisRepository;
+            _SqlClient = sqlClient;
             _ResHolder = resHolder;
         }
 
@@ -67,13 +72,30 @@ namespace Com.Scm.Nas.App.PhotoHeader
         }
 
         /// <summary>
-        /// 获取图片列表
+        /// 获取指定相册分类下的图片列表（按拍摄时间倒序，去重）
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
         public async Task<ScmPageResultDto<Doc.Image.Dvo.NasDocImageDvo>> GetImagesAsync(SearchRequest request)
         {
-            return null;
+            var resIds = await _SqlClient.Queryable<NasAppPhotoDetailDao>()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.header_id == request.id)
+                .Select(a => a.res_id)
+                .Distinct()
+                .ToListAsync();
+            if (resIds.Count == 0)
+            {
+                return new ScmPageResultDto<Doc.Image.Dvo.NasDocImageDvo>();
+            }
+
+            var result = await _SqlClient.Queryable<NasDocImageDao>()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && resIds.Contains(a.res_id))
+                .OrderBy(a => a.shoot_time, OrderByType.Desc)
+                .Select<Doc.Image.Dvo.NasDocImageDvo>()
+                .ToPageAsyncV2(request.page, request.limit);
+
+            await ImageAlbumHelper.FillDirIdAsync(_SqlClient, result.Items);
+            return result;
         }
 
         /// <summary>

@@ -1,4 +1,4 @@
-﻿using Com.Scm.Dsa;
+using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Dvo;
 using Com.Scm.Enums;
@@ -11,6 +11,7 @@ using Com.Scm.Nas.Image;
 using Com.Scm.Service;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
+using SqlSugar;
 
 namespace Com.Scm.Nas.Doc.ImageTag
 {
@@ -20,12 +21,14 @@ namespace Com.Scm.Nas.Doc.ImageTag
         protected readonly SugarRepository<NasDocImageFaceGroupDao> _thisRepository;
 
         /// <summary>
-        /// 
+        ///
         /// </summary>
         /// <param name="thisRepository"></param>
-        public NasDocImageFaceGroupService(SugarRepository<NasDocImageFaceGroupDao> thisRepository)
+        public NasDocImageFaceGroupService(SugarRepository<NasDocImageFaceGroupDao> thisRepository,
+            ISqlSugarClient sqlClient)
         {
             _thisRepository = thisRepository;
+            _SqlClient = sqlClient;
         }
 
         /// <summary>
@@ -63,13 +66,30 @@ namespace Com.Scm.Nas.Doc.ImageTag
         }
 
         /// <summary>
-        /// 获取图片列表
+        /// 获取指定人脸分组下的图片列表（按拍摄时间倒序，去重）
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
         public async Task<ScmPageResultDto<NasDocImageDvo>> GetImagesAsync(SearchImageRequest request)
         {
-            return null;
+            var imageIds = await _SqlClient.Queryable<NasDocImageFaceDao>()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.face_group_id == request.id)
+                .Select(a => a.image_id)
+                .Distinct()
+                .ToListAsync();
+            if (imageIds.Count == 0)
+            {
+                return new ScmPageResultDto<NasDocImageDvo>();
+            }
+
+            var result = await _SqlClient.Queryable<NasDocImageDao>()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && imageIds.Contains(a.id))
+                .OrderBy(a => a.shoot_time, OrderByType.Desc)
+                .Select<NasDocImageDvo>()
+                .ToPageAsyncV2(request.page, request.limit);
+
+            await ImageAlbumHelper.FillDirIdAsync(_SqlClient, result.Items);
+            return result;
         }
 
         /// <summary>

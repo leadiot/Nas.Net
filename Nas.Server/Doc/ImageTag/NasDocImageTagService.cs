@@ -1,4 +1,4 @@
-﻿using Com.Scm.Dsa;
+using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Dvo;
 using Com.Scm.Enums;
@@ -7,9 +7,12 @@ using Com.Scm.Nas.Doc.Image;
 using Com.Scm.Nas.Doc.Image.Dvo;
 using Com.Scm.Nas.Doc.ImageTag.Dvo;
 using Com.Scm.Nas.Doc.ImageTag.Rnr;
+using Com.Scm.Nas.Image;
+using Com.Scm.Nas.Res;
 using Com.Scm.Service;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
+using SqlSugar;
 
 namespace Com.Scm.Nas.Doc.ImageTag
 {
@@ -19,12 +22,14 @@ namespace Com.Scm.Nas.Doc.ImageTag
         protected readonly SugarRepository<NasDocImageTagDao> _thisRepository;
 
         /// <summary>
-        /// 
+        ///
         /// </summary>
         /// <param name="thisRepository"></param>
-        public NasDocImageTagService(SugarRepository<NasDocImageTagDao> thisRepository)
+        public NasDocImageTagService(SugarRepository<NasDocImageTagDao> thisRepository,
+            ISqlSugarClient sqlClient)
         {
             _thisRepository = thisRepository;
+            _SqlClient = sqlClient;
         }
 
         /// <summary>
@@ -34,13 +39,20 @@ namespace Com.Scm.Nas.Doc.ImageTag
         /// <returns></returns>
         public async Task<ScmPageResultDto<NasDocImageTagDvo>> GetPagesAsync(ScmSearchPageRequest request)
         {
+            // 标签表每图每标签一行，列表按标签名聚合后返回（id 取该名称下最大记录ID）
             var result = await _thisRepository.AsQueryable()
-                .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.namec.Contains(request.key))
-                .Select<NasDocImageTagDvo>()
+                .GroupBy(a => a.namec)
+                .Select(a => new NasDocImageTagDvo
+                {
+                    id = SqlFunc.AggregateMax(a.id),
+                    namec = a.namec,
+                    qty = SqlFunc.AggregateCount(a.id)
+                })
+                .OrderBy("qty DESC")
                 .ToPageAsyncV2(request.page, request.limit);
 
-            Prepare(result.Items);
             return result;
         }
 
@@ -54,21 +66,53 @@ namespace Com.Scm.Nas.Doc.ImageTag
             var result = await _thisRepository.AsQueryable()
                 .Where(a => a.row_status == ScmRowStatusEnum.Enabled)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.namec.Contains(request.key))
-                .Select<NasDocImageTagDvo>()
+                .GroupBy(a => a.namec)
+                .Select(a => new NasDocImageTagDvo
+                {
+                    id = SqlFunc.AggregateMax(a.id),
+                    namec = a.namec,
+                    qty = SqlFunc.AggregateCount(a.id)
+                })
+                .OrderBy("qty DESC")
                 .ToListAsync();
 
-            Prepare(result);
             return result;
         }
 
         /// <summary>
-        /// 获取图片列表
+        /// 获取指定标签下的图片列表（按拍摄时间倒序，去重）
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
         public async Task<ScmPageResultDto<NasDocImageDvo>> GetImagesAsync(SearchImageRequest request)
         {
-            return null;
+            // 列表返回的ID为同名标签中任一记录ID，需先取标签名，再按名称找出全部图片ID
+            var tag = await _SqlClient.Queryable<NasDocImageTagDao>()
+                .Where(a => a.id == request.id)
+                .FirstAsync();
+            if (tag == null || string.IsNullOrEmpty(tag.namec))
+            {
+                return new ScmPageResultDto<NasDocImageDvo>();
+            }
+
+            var imageIds = await _SqlClient.Queryable<NasDocImageTagDao>()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.namec == tag.namec)
+                .Select(a => a.image_id)
+                .Distinct()
+                .ToListAsync();
+            if (imageIds.Count == 0)
+            {
+                return new ScmPageResultDto<NasDocImageDvo>();
+            }
+
+            var result = await _SqlClient.Queryable<NasDocImageDao>()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && imageIds.Contains(a.id))
+                .OrderBy(a => a.shoot_time, OrderByType.Desc)
+                .Select<NasDocImageDvo>()
+                .ToPageAsyncV2(request.page, request.limit);
+
+            await ImageAlbumHelper.FillDirIdAsync(_SqlClient, result.Items);
+            return result;
         }
 
         /// <summary>

@@ -1,4 +1,4 @@
-﻿using Com.Scm.Dvo;
+using Com.Scm.Dvo;
 using Com.Scm.Enums;
 using System.ComponentModel.DataAnnotations;
 
@@ -10,6 +10,11 @@ namespace Com.Scm.Nas.Doc.Image.Dvo
         /// 文件资源ID（关联 nas_res_file 表）
         /// </summary>
         public long res_id { get; set; }
+
+        /// <summary>
+        /// 资源所在目录ID（关联 nas_res_file.dir_id，供客户端打开图片浏览时定位目录）
+        /// </summary>
+        public long dir_id { get; set; }
 
         /// <summary>
         /// 文件路径

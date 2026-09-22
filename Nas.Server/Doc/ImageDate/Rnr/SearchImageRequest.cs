@@ -1,4 +1,4 @@
-﻿namespace Com.Scm.Nas.Doc.ImageDate.Rnr
+namespace Com.Scm.Nas.Doc.ImageDate.Rnr
 {
     public class SearchImageRequest : ScmSearchPageRequest
     {

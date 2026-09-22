@@ -1,14 +1,18 @@
-﻿using Com.Scm.Dsa;
+using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Dvo;
+using Com.Scm.Enums;
 using Com.Scm.Exceptions;
 using Com.Scm.Nas.Doc.Image;
 using Com.Scm.Nas.Doc.Image.Dvo;
 using Com.Scm.Nas.Doc.ImageDate.Dvo;
 using Com.Scm.Nas.Doc.ImageDate.Rnr;
+using Com.Scm.Nas.Image;
+using Com.Scm.Nas.Res;
 using Com.Scm.Service;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
+using SqlSugar;
 
 namespace Com.Scm.Nas.Doc.ImageDate
 {
@@ -17,12 +21,14 @@ namespace Com.Scm.Nas.Doc.ImageDate
         protected readonly SugarRepository<NasDocImageDateDao> _thisRepository;
 
         /// <summary>
-        /// 
+        ///
         /// </summary>
         /// <param name="thisRepository"></param>
-        public NasDocImageDateService(SugarRepository<NasDocImageDateDao> thisRepository)
+        public NasDocImageDateService(SugarRepository<NasDocImageDateDao> thisRepository,
+            ISqlSugarClient sqlClient)
         {
             _thisRepository = thisRepository;
+            _SqlClient = sqlClient;
         }
 
         /// <summary>
@@ -58,13 +64,20 @@ namespace Com.Scm.Nas.Doc.ImageDate
         }
 
         /// <summary>
-        /// 获取图片列表
+        /// 获取指定月份下的图片列表（按拍摄时间倒序）
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
         public async Task<ScmPageResultDto<NasDocImageDvo>> GetImagesAsync(SearchImageRequest request)
         {
-            return null;
+            var result = await _SqlClient.Queryable<NasDocImageDao>()
+                .Where(a => a.row_status == ScmRowStatusEnum.Enabled && a.shoot_date == request.id)
+                .OrderBy(a => a.shoot_time, OrderByType.Desc)
+                .Select<NasDocImageDvo>()
+                .ToPageAsyncV2(request.page, request.limit);
+
+            await ImageAlbumHelper.FillDirIdAsync(_SqlClient, result.Items);
+            return result;
         }
 
         public async Task<List<ResOptionDvo>> GetOptionAsync()

@@ -110,3 +110,23 @@ CREATE TABLE [nas_app_otp_terminal] (
 ALTER TABLE [nas_app_otp] ADD COLUMN [sync_time] bigint NOT NULL DEFAULT 0;
 UPDATE [nas_app_otp] SET [sync_time] = [modify_time];
 ALTER TABLE [nas_app_otp_terminal] RENAME COLUMN [modify_time] TO [sync_time];
+
+/*
+ * Ver:10
+ * Date: 2026-10-25
+ */
+/** 私密空间口令 */
+CREATE TABLE [nas_res_secret] (
+  [id] INTEGER NOT NULL PRIMARY KEY,
+  [user_id] INTEGER NOT NULL,
+  [pass_hash] varchar(256) NOT NULL,
+  [pass_salt] varchar(64) NOT NULL,
+  [pass_iter] INTEGER NOT NULL,
+  [row_delete] INTEGER NOT NULL DEFAULT 0,
+  [row_status] INTEGER NOT NULL,
+  [create_time] INTEGER NOT NULL,
+  [create_user] INTEGER NOT NULL,
+  [update_time] INTEGER NOT NULL,
+  [update_user] INTEGER NOT NULL
+);
+CREATE INDEX [IDX_nas_res_secret_user_id] ON [nas_res_secret] ([user_id]);

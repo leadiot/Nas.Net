@@ -16,6 +16,10 @@ namespace Com.Scm.Nas.Res.Secret
     public class NasResSecretService : NasResFileService
     {
         /// <summary>
+        /// 私密令牌请求头
+        /// </summary>
+        public const string HEADER_SECRET_TOKEN = "X-Secret-Token";
+        /// <summary>
         /// 令牌有效期（秒）
         /// </summary>
         private const long TOKEN_EXPIRE_SECONDS = 600;
@@ -186,6 +190,49 @@ namespace Com.Scm.Nas.Res.Secret
         }
 
         #region 令牌处理
+        /// <summary>
+        /// 是否为私密目录（含子目录）
+        /// </summary>
+        /// <param name="path"></param>
+        /// <returns></returns>
+        public static bool IsSecretPath(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                return false;
+            }
+
+            return path.Equals(NasEnv.PathSecret, StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith(NasEnv.PathSecret + "/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// 校验私密令牌是否有效
+        /// </summary>
+        /// <param name="userId"></param>
+        /// <param name="token"></param>
+        /// <returns></returns>
+        public static bool IsTokenValid(long userId, string token)
+        {
+            if (userId <= 0 || string.IsNullOrEmpty(token))
+            {
+                return false;
+            }
+
+            if (!_tokens.TryGetValue(token, out var info))
+            {
+                return false;
+            }
+
+            if (info.user_id != userId || info.expire_time <= TimeUtils.GetUnixTime())
+            {
+                _tokens.TryRemove(token, out _);
+                return false;
+            }
+
+            return true;
+        }
+
         /// <summary>
         /// 签发短期令牌
         /// </summary>

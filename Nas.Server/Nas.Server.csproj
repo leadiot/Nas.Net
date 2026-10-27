@@ -67,4 +67,8 @@
     </Reference>
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Cfg\Rnr\" />
+  </ItemGroup>
+
 </Project>

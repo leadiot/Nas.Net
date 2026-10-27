@@ -130,3 +130,16 @@ CREATE TABLE [nas_res_secret] (
   [update_user] INTEGER NOT NULL
 );
 CREATE INDEX [IDX_nas_res_secret_user_id] ON [nas_res_secret] ([user_id]);
+
+/*
+ * Ver:11
+ * Date: 2026-10-27
+ */
+/** 图像添加索引 */
+CREATE INDEX "IDX_NAS_DOC_IMAGE_RES_ID" ON "nas_doc_image" ("res_id");
+CREATE INDEX "IDX_NAS_DOC_IMAGE_COLOR_IMAGE_ID" ON "nas_doc_image_color" ("image_id");
+CREATE INDEX "IDX_NAS_DOC_IMAGE_DATE_DATE" ON "nas_doc_image_date" ("date");
+CREATE INDEX "IDX_NAS_DOC_IMAGE_FACE_IMAGE_ID" ON "nas_doc_image_face" ("image_id");
+CREATE INDEX "IDX_NAS_DOC_IMAGE_FACE_FACE_GROUP_ID" ON "nas_doc_image_face" ("face_group_id");
+CREATE INDEX "IDX_NAS_DOC_IMAGE_TAG_IMAGE_ID" ON "nas_doc_image_tag" ("image_id");
+CREATE INDEX "IDX_NAS_LOG_FILE_FOLDER_ID" ON "nas_log_file" ("folder_id");

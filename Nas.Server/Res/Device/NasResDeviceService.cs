@@ -3,24 +3,35 @@ using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
 using Com.Scm.Nas.Cfg.Dvo;
 using Com.Scm.Nas.Res.Device.Rnr;
-using Com.Scm.Nas.Res.File;
+using Com.Scm.Service;
 using Com.Scm.Token;
+using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
 namespace Com.Scm.Nas.Res.Device
 {
-    public class NasResDeviceService : NasResFileService
+    /// <summary>
+    /// 设备服务
+    /// </summary>
+    [ApiExplorerSettings(GroupName = "nas")]
+    public class NasResDeviceService : ApiService
     {
+        protected readonly SugarRepository<NasResFileDao> _thisRepository;
+        protected readonly IJwtTokenHolder _jwtHolder;
+        protected readonly IMqttPublisher _Publisher;
+
         public NasResDeviceService(SugarRepository<NasResFileDao> thisRepository,
             ISqlSugarClient sqlClient,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
             IMqttPublisher publisher)
-            : base(thisRepository, sqlClient, jwtHolder, resHolder, publisher)
         {
+            _thisRepository = thisRepository;
+            _jwtHolder = jwtHolder;
+            _Publisher = publisher;
         }
 
-        protected override long GetRootDirId()
+        protected long GetRootDirId()
         {
             var path = NasEnv.PathDevices;
             var dao = _thisRepository.AsQueryable()

@@ -1,9 +1,14 @@
 using Com.Scm.Dsa;
+using Com.Scm.Dto;
+using Com.Scm.Enums;
 using Com.Scm.Exceptions;
 using Com.Scm.Mqtt;
-using Com.Scm.Nas.Res.File;
+using Com.Scm.Nas.Res.File.Dvo;
+using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
@@ -13,8 +18,14 @@ namespace Com.Scm.Nas.Res.Secret
     /// <summary>
     /// 私密空间服务接口
     /// </summary>
-    public class NasResSecretService : NasResFileService
+    [ApiExplorerSettings(GroupName = "nas")]
+    public class NasResSecretService : ApiService
     {
+        protected readonly SugarRepository<NasResFileDao> _thisRepository;
+        protected readonly IJwtTokenHolder _jwtHolder;
+        protected readonly IMqttPublisher _Publisher;
+        private readonly IHttpContextAccessor _HttpContextAccessor;
+
         /// <summary>
         /// 私密令牌请求头
         /// </summary>
@@ -51,19 +62,50 @@ namespace Com.Scm.Nas.Res.Secret
             ISqlSugarClient sqlClient,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
-            IMqttPublisher publisher)
-            : base(thisRepository, sqlClient, jwtHolder, resHolder, publisher)
+            IMqttPublisher publisher,
+            IHttpContextAccessor httpContextAccessor)
         {
+            _thisRepository = thisRepository;
+            _jwtHolder = jwtHolder;
+            _Publisher = publisher;
+            _HttpContextAccessor = httpContextAccessor;
         }
 
-        protected override long GetRootDirId()
+        /// <summary>
+        /// 查询分页
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        public async Task<ScmPageResultDto<NasResFileDvo>> GetPagesAsync(SearchRequest request)
         {
-            var path = NasEnv.PathSecret;
-            var dao = _thisRepository.AsQueryable()
-                .Where(a => a.path == path)
-                .First();
+            var token = _jwtHolder.GetToken();
+            var secretToken = _HttpContextAccessor.HttpContext?.Request.Headers[NasResSecretService.HEADER_SECRET_TOKEN].ToString();
+            if (!IsTokenValid(token.user_id, secretToken))
+            {
+                // 客户端按消息中的 401 识别令牌失效，并重新锁定私密目录
+                throw new BusinessException("401 私密空间未解锁，请重新输入口令！");
+            }
 
-            return dao != null ? dao.id : 0;
+            if (!IsNormalId(request.dir_id))
+            {
+                request.dir_id = 0;
+            }
+
+            var result = await _thisRepository.AsQueryable()
+                .Where(a => a.is_delete == ScmBoolEnum.False)
+                .WhereIF(request.opt == File.Dvo.SearchOption.ByDir, a => a.dir_id == request.dir_id)
+                .WhereIF(request.opt == File.Dvo.SearchOption.ByKind, a => a.kind == request.kind)
+                .WhereIF(request.opt == File.Dvo.SearchOption.ByPath, a => a.path == request.path)
+                .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
+                //.WhereIF(IsValidId(request.option_id), a => a.option_id == request.option_id)
+                .WhereIF(!string.IsNullOrEmpty(request.key), a => a.name.Contains(request.key))
+                .OrderBy(a => a.type, OrderByType.Asc)
+                .OrderBy(a => a.name, OrderByType.Asc)
+                .Select<NasResFileDvo>()
+                .ToPageAsyncV2(request.page, request.limit);
+
+            Prepare(result.Items);
+            return result;
         }
 
         /// <summary>

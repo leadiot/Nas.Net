@@ -1,23 +1,31 @@
 ﻿using Com.Scm.Dsa;
 using Com.Scm.Mqtt;
-using Com.Scm.Nas.Res.File;
+using Com.Scm.Service;
 using Com.Scm.Token;
-using SqlSugar;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Com.Scm.Nas.Res.Apps
 {
-    public class NasResAppsService : NasResFileService
+    /// <summary>
+    /// 应用服务
+    /// </summary>
+    [ApiExplorerSettings(GroupName = "nas")]
+    public class NasResAppsService : ApiService
     {
+        protected readonly SugarRepository<NasResFileDao> _thisRepository;
+        protected readonly IJwtTokenHolder _jwtHolder;
+        protected readonly IMqttPublisher _Publisher;
+
         public NasResAppsService(SugarRepository<NasResFileDao> thisRepository,
-            ISqlSugarClient sqlClient,
             IJwtTokenHolder jwtHolder,
-            IResHolder resHolder,
             IMqttPublisher publisher)
-            : base(thisRepository, sqlClient, jwtHolder, resHolder, publisher)
         {
+            _thisRepository = thisRepository;
+            _jwtHolder = jwtHolder;
+            _Publisher = publisher;
         }
 
-        protected override long GetRootDirId()
+        protected long GetRootDirId()
         {
             var path = NasEnv.PathApps;
             var dao = _thisRepository.AsQueryable()

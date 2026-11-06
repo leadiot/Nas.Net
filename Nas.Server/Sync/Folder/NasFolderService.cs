@@ -1,14 +1,12 @@
 using Com.Scm.Config;
 using Com.Scm.Dto;
 using Com.Scm.Enums;
-using Com.Scm.Exceptions;
 using Com.Scm.Filters;
 using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
 using Com.Scm.Nas.Doc.ImageAnalysis;
 using Com.Scm.Nas.Log;
 using Com.Scm.Nas.Res;
-using Com.Scm.Nas.Res.Secret;
 using Com.Scm.Nas.Sync.Dvo;
 using Com.Scm.Nas.Sync.Folder.Rnr;
 using Com.Scm.Service;
@@ -16,7 +14,6 @@ using Com.Scm.Token;
 using Com.Scm.Ur;
 using Com.Scm.Utils;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -33,7 +30,6 @@ namespace Com.Scm.Nas.Sync.Folder
         private IJwtTokenHolder _JwtHolder;
         private readonly IMqttPublisher _Publisher;
         private readonly IImageAnalysisQueue _ImageAnalysisQueue;
-        private readonly IHttpContextAccessor _HttpContextAccessor;
 
         /// <summary>
         /// 构造函数
@@ -47,8 +43,7 @@ namespace Com.Scm.Nas.Sync.Folder
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
             IMqttPublisher publisher,
-            IImageAnalysisQueue imageAnalysisQueue,
-            IHttpContextAccessor httpContextAccessor)
+            IImageAnalysisQueue imageAnalysisQueue)
         {
             _SqlClient = sqlClient;
             _EnvConfig = envConfig;
@@ -56,7 +51,6 @@ namespace Com.Scm.Nas.Sync.Folder
             _ResHolder = resHolder;
             _Publisher = publisher;
             _ImageAnalysisQueue = imageAnalysisQueue;
-            _HttpContextAccessor = httpContextAccessor;
         }
 
         #region 对外接口
@@ -362,7 +356,7 @@ namespace Com.Scm.Nas.Sync.Folder
             var byPath = request.by_path;// !string.IsNullOrEmpty(request.path);
 
             // 私密目录（含子目录）需校验私密令牌
-            await CheckSecretAsync(terminalDao, request.dir_id, request.path, byPath);
+            //await CheckSecretAsync(terminalDao, request.dir_id, request.path, byPath);
 
             var response = await _SqlClient.Queryable<SyncResFileDao>()
                 .Where(a => a.user_id == terminalDao.user_id &&
@@ -370,70 +364,6 @@ namespace Com.Scm.Nas.Sync.Folder
                     a.row_status == Enums.ScmRowStatusEnum.Enabled)
                 .WhereIF(byPath, a => a.path == request.path)
                 .WhereIF(!byPath, a => a.dir_id == request.dir_id)
-                .OrderBy(a => a.type, OrderByType.Asc)
-                .OrderBy(a => a.name, OrderByType.Asc)
-                .Select<NasResFileDto>()
-                .ToPageAsyncV2(request.page, request.limit);
-
-            foreach (var item in response.Items)
-            {
-                item.path = GetClientPath(terminalDao, item.path);
-            }
-            return response;
-        }
-
-        /// <summary>
-        /// 私密目录访问校验
-        /// </summary>
-        /// <param name="terminalDao"></param>
-        /// <param name="dirId"></param>
-        /// <param name="path"></param>
-        /// <param name="byPath"></param>
-        /// <returns></returns>
-        private async Task CheckSecretAsync(ScmUrTerminalDao terminalDao, long dirId, string path, bool byPath)
-        {
-            // 按目录ID访问时，先解析出目录路径
-            var targetPath = path;
-            if (!byPath && dirId > 0)
-            {
-                targetPath = await _SqlClient.Queryable<SyncResFileDao>()
-                    .Where(a => a.id == dirId && a.user_id == terminalDao.user_id)
-                    .Select(a => a.path)
-                    .FirstAsync();
-            }
-
-            if (!NasResSecretService.IsSecretPath(targetPath))
-            {
-                return;
-            }
-
-            var secretToken = _HttpContextAccessor.HttpContext?.Request.Headers[NasResSecretService.HEADER_SECRET_TOKEN].ToString();
-            if (!NasResSecretService.IsTokenValid(terminalDao.user_id, secretToken))
-            {
-                // 客户端按消息中的 401 识别令牌失效，并重新锁定私密目录
-                throw new BusinessException("401 私密空间未解锁，请重新输入口令！");
-            }
-        }
-
-        /// <summary>
-        /// 获取回收站列表
-        /// </summary>
-        /// <param name="request"></param>
-        /// <returns></returns>
-        public async Task<ScmPageResultDto<NasResFileDto>> GetTrashAsync(ListFileRequest request)
-        {
-            var token = _JwtHolder.GetToken();
-
-            var terminalDao = _ResHolder.GetRes<ScmUrTerminalDao>(token.terminal_id);
-            if (terminalDao == null || terminalDao.IsExpired())
-            {
-                return null;
-            }
-
-            var response = await _SqlClient.Queryable<SyncResFileDao>()
-                .Where(a => a.user_id == terminalDao.user_id &&
-                    a.s_delete == ScmBoolEnum.True &&
-                    a.row_status == Enums.ScmRowStatusEnum.Enabled)
                 .OrderBy(a => a.type, OrderByType.Asc)
                 .OrderBy(a => a.name, OrderByType.Asc)
                 .Select<NasResFileDto>()

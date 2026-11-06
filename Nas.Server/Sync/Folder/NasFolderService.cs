@@ -727,10 +727,10 @@ namespace Com.Scm.Nas.Sync.Folder
         /// 删除文档数据
         /// </summary>
         /// <param name="dao"></param>
-        /// <param name="flag">是否物理删除记录：true删除记录,false更新删除标记</param>
-        private void DoDeleteDocDao(SyncResFileDao dao, bool flag)
+        /// <param name="isDelete">是否物理删除记录：true删除记录,false更新删除标记</param>
+        private void DoDeleteDocDao(SyncResFileDao dao, bool isDelete)
         {
-            if (flag)
+            if (isDelete)
             {
                 _SqlClient.Deleteable(dao).ExecuteCommand();
             }
@@ -811,7 +811,7 @@ namespace Com.Scm.Nas.Sync.Folder
 
             if (isDelete)
             {
-                _SqlClient.Deleteable(dao).ToSql();
+                //_SqlClient.Deleteable(dao).ToSql();
                 _SqlClient.Deleteable(dao).ExecuteCommand();
             }
             else

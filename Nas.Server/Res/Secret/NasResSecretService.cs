@@ -66,7 +66,9 @@ namespace Com.Scm.Nas.Res.Secret
             IHttpContextAccessor httpContextAccessor)
         {
             _thisRepository = thisRepository;
+            _SqlClient = sqlClient;
             _jwtHolder = jwtHolder;
+            _ResHolder = resHolder;
             _Publisher = publisher;
             _HttpContextAccessor = httpContextAccessor;
         }

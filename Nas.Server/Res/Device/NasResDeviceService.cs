@@ -1,10 +1,11 @@
-﻿using Com.Scm.Dsa;
-using Com.Scm.Mqtt;
+﻿using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
 using Com.Scm.Nas.Cfg.Dvo;
+using Com.Scm.Nas.Res.Device.Dvo;
 using Com.Scm.Nas.Res.Device.Rnr;
 using Com.Scm.Service;
 using Com.Scm.Token;
+using Com.Scm.Ur;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -16,29 +17,36 @@ namespace Com.Scm.Nas.Res.Device
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasResDeviceService : ApiService
     {
-        protected readonly SugarRepository<NasResFileDao> _thisRepository;
         protected readonly IJwtTokenHolder _jwtHolder;
         protected readonly IMqttPublisher _Publisher;
 
-        public NasResDeviceService(SugarRepository<NasResFileDao> thisRepository,
-            ISqlSugarClient sqlClient,
+        public NasResDeviceService(ISqlSugarClient sqlClient,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
             IMqttPublisher publisher)
         {
-            _thisRepository = thisRepository;
+            _SqlClient = sqlClient;
             _jwtHolder = jwtHolder;
+            _ResHolder = resHolder;
             _Publisher = publisher;
         }
 
-        protected long GetRootDirId()
+        /// <summary>
+        /// 查询所有
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        public async Task<List<ScmUrTerminalDvo>> GetTerminalListAsync(ScmSearchRequest request)
         {
-            var path = NasEnv.PathDevices;
-            var dao = _thisRepository.AsQueryable()
-                .Where(a => a.path == path)
-                .First();
+            var result = await _SqlClient.Queryable<ScmUrTerminalDao>()
+                .Where(a => a.row_status == Com.Scm.Enums.ScmRowStatusEnum.Enabled)
+                .WhereIF(!string.IsNullOrEmpty(request.key), a => a.names.Contains(request.key))
+                .OrderBy(a => a.names)
+                .Select<ScmUrTerminalDvo>()
+                .ToListAsync();
 
-            return dao != null ? dao.id : 0;
+            Prepare(result);
+            return result;
         }
 
         /// <summary>

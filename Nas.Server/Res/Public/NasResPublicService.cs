@@ -23,10 +23,12 @@ namespace Com.Scm.Nas.Res.Public
 
         public NasResPublicService(SugarRepository<NasResFileDao> thisRepository,
             IJwtTokenHolder jwtHolder,
+            IResHolder resHolder,
             IMqttPublisher publisher)
         {
             _thisRepository = thisRepository;
             _jwtHolder = jwtHolder;
+            _ResHolder = resHolder;
             _Publisher = publisher;
         }
 

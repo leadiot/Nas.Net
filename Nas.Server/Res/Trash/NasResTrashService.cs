@@ -31,11 +31,15 @@ namespace Com.Scm.Nas.Res.Trash
         public NasResTrashService(SugarRepository<NasResFileDao> thisRepository,
             EnvConfig envConfig,
             IJwtTokenHolder jwtHolder,
+            IResHolder resHolder,
+            ISqlSugarClient sqlClient,
             IMqttPublisher publisher)
         {
             _thisRepository = thisRepository;
             _EnvConfig = envConfig;
             _jwtHolder = jwtHolder;
+            _ResHolder = resHolder;
+            _SqlClient = sqlClient;
             _Publisher = publisher;
         }
 
@@ -160,9 +164,14 @@ namespace Com.Scm.Nas.Res.Trash
         private List<NasResFileDao> GetParentDaoList(NasResFileDao dao)
         {
             var list = new List<NasResFileDao>();
-            var parentDao = _thisRepository.GetById(dao.dir_id);
-            while (parentDao != null)
+            var parentDao = dao;
+            while (true)
             {
+                parentDao = _thisRepository.GetById(parentDao.dir_id);
+                if (parentDao == null)
+                {
+                    break;
+                }
                 list.Add(parentDao);
             }
 
@@ -187,14 +196,14 @@ namespace Com.Scm.Nas.Res.Trash
                 return false;
             }
 
-            var dstFile = _EnvConfig.GetNasPath(dao.path);
+            var dstFile = _EnvConfig.GetNasPath(token.user_codes, dao.path);
 
             FileUtils.MoveDoc(trashPath, dstFile, true);
             LogUtils.Debug(TAG_RESTORE_FILE, $"恢复删除文档：{trashPath} -> {dstFile}");
 
             DoRestoreDocDao(dao);
 
-            AddLogFileByDto(token, dao, parentList);
+            AddLogFileByDao(token, dao, NasOptEnums.Create, parentList);
 
             LogUtils.Info(TAG_RESTORE_FILE, "文档删除完成", dao.path);
             //result.SetSuccess(resId, ver);
@@ -208,9 +217,9 @@ namespace Com.Scm.Nas.Res.Trash
         /// <param name="dao"></param>
         private void DoRestoreDocDao(NasResFileDao dao)
         {
-            dao.s_delete = ScmBoolEnum.True;
-            dao.is_delete = ScmBoolEnum.True;
-            _SqlClient.Updateable(dao).ExecuteCommand();
+            dao.s_delete = ScmBoolEnum.False;
+            dao.is_delete = dao.p_delete;
+            _thisRepository.Update(dao);
         }
 
         /// <summary>
@@ -239,7 +248,7 @@ namespace Com.Scm.Nas.Res.Trash
             DoRestoreDirDao(dao);
             _SqlClient.Ado.CommitTran();
 
-            AddLogFileByDto(token, dao, parentList);
+            AddLogFileByDao(token, dao, NasOptEnums.Create, parentList);
 
             LogUtils.Info(TAG_RESTORE_FILE, "目录删除完成", dao.path);
             //result.SetSuccess(resId, ver);
@@ -376,7 +385,7 @@ namespace Com.Scm.Nas.Res.Trash
             DoClearDirDao(dao);
             _SqlClient.Ado.CommitTran();
 
-            AddLogFileByDto(token, dao, parentList);
+            AddLogFileByDao(token, dao, NasOptEnums.Create, parentList);
 
             LogUtils.Info(TAG_RESTORE_FILE, "目录删除完成", dao.path);
             //result.SetSuccess(resId, ver);
@@ -435,17 +444,14 @@ namespace Com.Scm.Nas.Res.Trash
         /// <param name="token"></param>
         /// <param name="resDao"></param>
         /// <returns></returns>
-        protected void AddLogFileByDto(ScmToken token, NasResFileDao resDao, List<NasResFileDao> parentList)
+        protected void AddLogFileByDao(ScmToken token, NasResFileDao resDao, NasOptEnums opt, List<NasResFileDao> parentList)
         {
             var folderId = NasEnv.DEFAULT_ID;
 
-            var logDao = new NasLogFileDao();
+            var logDao = NasLogFileDao.FromResFileDao(resDao, opt, null);
             logDao.user_id = token.user_id;
             logDao.terminal_id = token.terminal_id;
             logDao.folder_id = folderId;
-            logDao.res_id = resDao.id;
-            logDao.dir_id = resDao.dir_id;
-            logDao.PrepareCreate(token.user_id);
             _SqlClient.Insertable(logDao).ExecuteCommand();
 
             if (parentList == null)

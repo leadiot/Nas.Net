@@ -1,5 +1,6 @@
 using Com.Scm.Dao.User;
 using Com.Scm.Enums;
+using Com.Scm.Nas.Res;
 using SqlSugar;
 using System.ComponentModel.DataAnnotations;
 
@@ -109,5 +110,23 @@ namespace Com.Scm.Nas.Log
         /// 版本
         /// </summary>
         public long ver { get; set; }
+
+        public static NasLogFileDao FromResFileDao(NasResFileDao resDao, NasOptEnums opt, string src = null)
+        {
+            var logDao = new NasLogFileDao();
+            logDao.res_id = resDao.id;
+            logDao.dir_id = resDao.dir_id;
+            logDao.type = resDao.type;
+            logDao.name = resDao.name;
+            logDao.path = resDao.path;
+            logDao.hash = resDao.hash;
+            logDao.size = resDao.size;
+            logDao.dir = NasDirEnums.Download;
+            logDao.ver = resDao.ver;
+            logDao.opt = opt;
+            logDao.src = src;
+            logDao.modify_time = resDao.modify_time;
+            return logDao;
+        }
     }
 }

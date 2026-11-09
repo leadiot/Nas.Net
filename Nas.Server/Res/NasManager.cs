@@ -40,21 +40,9 @@ namespace Com.Scm.Nas.Res
 
         public NasLogFileDao AddLogFileDao(NasResFileDao resDao, long terminalId, long folderId, NasOptEnums opt, string src = null)
         {
-            var logDao = new NasLogFileDao();
+            var logDao = NasLogFileDao.FromResFileDao(resDao, opt, src);
             logDao.terminal_id = terminalId;
             logDao.folder_id = folderId;
-            logDao.res_id = resDao.id;
-            logDao.dir_id = resDao.dir_id;
-            logDao.type = resDao.type;
-            logDao.name = resDao.name;
-            logDao.path = resDao.path;
-            logDao.hash = resDao.hash;
-            logDao.size = resDao.size;
-            logDao.opt = opt;
-            logDao.dir = NasDirEnums.Download;
-            logDao.ver = resDao.ver;
-            logDao.src = src;
-            logDao.modify_time = resDao.modify_time;
             _SqlClient.Insertable(logDao).ExecuteCommand();
 
             return logDao;

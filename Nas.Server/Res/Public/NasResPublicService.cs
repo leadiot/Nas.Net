@@ -3,6 +3,7 @@ using Com.Scm.Dto;
 using Com.Scm.Enums;
 using Com.Scm.Mqtt;
 using Com.Scm.Nas.Res.File.Dvo;
+using Com.Scm.Nas.Res.File.Rnr;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
@@ -46,9 +47,9 @@ namespace Com.Scm.Nas.Res.Public
 
             var result = await _thisRepository.AsQueryable()
                 .Where(a => a.is_delete == ScmBoolEnum.False)
-                .WhereIF(request.opt == File.Dvo.SearchOption.ByDir, a => a.dir_id == request.dir_id)
-                .WhereIF(request.opt == File.Dvo.SearchOption.ByKind, a => a.kind == request.kind)
-                .WhereIF(request.opt == File.Dvo.SearchOption.ByPath, a => a.path == request.path)
+                .WhereIF(request.opt == File.Rnr.SearchOption.ByDir, a => a.dir_id == request.dir_id)
+                .WhereIF(request.opt == File.Rnr.SearchOption.ByKind, a => a.kind == request.kind)
+                .WhereIF(request.opt == File.Rnr.SearchOption.ByPath, a => a.path == request.path)
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
                 //.WhereIF(IsValidId(request.option_id), a => a.option_id == request.option_id)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.name.Contains(request.key))

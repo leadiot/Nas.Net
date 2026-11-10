@@ -7,6 +7,7 @@ using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
 using Com.Scm.Nas.Log;
 using Com.Scm.Nas.Res.File.Dvo;
+using Com.Scm.Nas.Res.File.Rnr;
 using Com.Scm.Nas.Res.Trash.Rnr;
 using Com.Scm.Nas.Sync;
 using Com.Scm.Service;

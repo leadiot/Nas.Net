@@ -1,6 +1,6 @@
 ﻿using Com.Scm.Enums;
 
-namespace Com.Scm.Nas.Res.File.Dvo
+namespace Com.Scm.Nas.Res.File.Rnr
 {
     public class SearchRequest : ScmSearchPageRequest
     {
@@ -15,6 +15,11 @@ namespace Com.Scm.Nas.Res.File.Dvo
         public ScmFileKindEnum kind { get; set; }
 
         public string path { get; set; }
+
+        /// <summary>
+        /// 私密身份认证
+        /// </summary>
+        public string secret { get; set; }
     }
 
     public enum SearchOption

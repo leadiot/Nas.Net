@@ -1,6 +1,6 @@
 ﻿using Com.Scm.Request;
 
-namespace Com.Scm.Nas.Res.File.Dvo
+namespace Com.Scm.Nas.Res.File.Rnr
 {
     public class NasFileTransferRequest : ScmRequest
     {

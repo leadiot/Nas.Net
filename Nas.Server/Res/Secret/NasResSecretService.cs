@@ -1,13 +1,12 @@
-using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Enums;
 using Com.Scm.Exceptions;
 using Com.Scm.Mqtt;
 using Com.Scm.Nas.Res.File.Dvo;
+using Com.Scm.Nas.Res.File.Rnr;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 using System.Collections.Concurrent;
@@ -21,15 +20,9 @@ namespace Com.Scm.Nas.Res.Secret
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasResSecretService : ApiService
     {
-        protected readonly SugarRepository<NasResFileDao> _thisRepository;
         protected readonly IJwtTokenHolder _jwtHolder;
         protected readonly IMqttPublisher _Publisher;
-        private readonly IHttpContextAccessor _HttpContextAccessor;
 
-        /// <summary>
-        /// 私密令牌请求头
-        /// </summary>
-        public const string HEADER_SECRET_TOKEN = "X-Secret-Token";
         /// <summary>
         /// 令牌有效期（秒）
         /// </summary>
@@ -58,19 +51,15 @@ namespace Com.Scm.Nas.Res.Secret
         /// </summary>
         private static readonly ConcurrentDictionary<long, SecretFailInfo> _fails = new();
 
-        public NasResSecretService(SugarRepository<NasResFileDao> thisRepository,
-            ISqlSugarClient sqlClient,
+        public NasResSecretService(ISqlSugarClient sqlClient,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
-            IMqttPublisher publisher,
-            IHttpContextAccessor httpContextAccessor)
+            IMqttPublisher publisher)
         {
-            _thisRepository = thisRepository;
             _SqlClient = sqlClient;
             _jwtHolder = jwtHolder;
             _ResHolder = resHolder;
             _Publisher = publisher;
-            _HttpContextAccessor = httpContextAccessor;
         }
 
         /// <summary>
@@ -81,8 +70,7 @@ namespace Com.Scm.Nas.Res.Secret
         public async Task<ScmPageResultDto<NasResFileDvo>> GetPagesAsync(SearchRequest request)
         {
             var token = _jwtHolder.GetToken();
-            var secretToken = _HttpContextAccessor.HttpContext?.Request.Headers[NasResSecretService.HEADER_SECRET_TOKEN].ToString();
-            if (!IsTokenValid(token.user_id, secretToken))
+            if (!IsTokenValid(token.user_id, request.secret))
             {
                 // 客户端按消息中的 401 识别令牌失效，并重新锁定私密目录
                 throw new BusinessException("401 私密空间未解锁，请重新输入口令！");
@@ -90,14 +78,14 @@ namespace Com.Scm.Nas.Res.Secret
 
             if (!IsNormalId(request.dir_id))
             {
-                request.dir_id = 0;
+                request.dir_id = GetRootDirId();
             }
 
-            var result = await _thisRepository.AsQueryable()
+            var result = await _SqlClient.Queryable<NasResFileDao>()
                 .Where(a => a.is_delete == ScmBoolEnum.False)
-                .WhereIF(request.opt == File.Dvo.SearchOption.ByDir, a => a.dir_id == request.dir_id)
-                .WhereIF(request.opt == File.Dvo.SearchOption.ByKind, a => a.kind == request.kind)
-                .WhereIF(request.opt == File.Dvo.SearchOption.ByPath, a => a.path == request.path)
+                .WhereIF(request.opt == File.Rnr.SearchOption.ByDir, a => a.dir_id == request.dir_id)
+                .WhereIF(request.opt == File.Rnr.SearchOption.ByKind, a => a.kind == request.kind)
+                .WhereIF(request.opt == File.Rnr.SearchOption.ByPath, a => a.path == request.path)
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
                 //.WhereIF(IsValidId(request.option_id), a => a.option_id == request.option_id)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.name.Contains(request.key))
@@ -108,6 +96,16 @@ namespace Com.Scm.Nas.Res.Secret
 
             Prepare(result.Items);
             return result;
+        }
+
+        protected long GetRootDirId()
+        {
+            var path = NasEnv.PathSecret;
+            var dao = _SqlClient.Queryable<NasResFileDao>()
+                .Where(a => a.path == path)
+                .First();
+
+            return dao != null ? dao.id : 0;
         }
 
         /// <summary>

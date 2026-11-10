@@ -1,11 +1,13 @@
-﻿using Com.Scm.Mqtt;
-using Com.Scm.Nas.Cfg;
-using Com.Scm.Nas.Cfg.Dvo;
+﻿using Com.Scm.Dto;
+using Com.Scm.Enums;
+using Com.Scm.Mqtt;
 using Com.Scm.Nas.Res.Device.Dvo;
-using Com.Scm.Nas.Res.Device.Rnr;
+using Com.Scm.Nas.Res.File.Dvo;
+using Com.Scm.Nas.Res.File.Rnr;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Ur;
+using Com.Scm.Utils;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -32,6 +34,45 @@ namespace Com.Scm.Nas.Res.Device
         }
 
         /// <summary>
+        /// 查询分页
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        public async Task<ScmPageResultDto<NasResFileDvo>> GetPagesAsync(SearchRequest request)
+        {
+            if (!IsNormalId(request.dir_id))
+            {
+                request.dir_id = GetRootDirId();
+            }
+
+            var result = await _SqlClient.Queryable<NasResFileDao>()
+                .Where(a => a.is_delete == ScmBoolEnum.False)
+                .WhereIF(request.opt == File.Rnr.SearchOption.ByDir, a => a.dir_id == request.dir_id)
+                .WhereIF(request.opt == File.Rnr.SearchOption.ByKind, a => a.kind == request.kind)
+                .WhereIF(request.opt == File.Rnr.SearchOption.ByPath, a => a.path == request.path)
+                .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
+                //.WhereIF(IsValidId(request.option_id), a => a.option_id == request.option_id)
+                .WhereIF(!string.IsNullOrEmpty(request.key), a => a.name.Contains(request.key))
+                .OrderBy(a => a.type, OrderByType.Asc)
+                .OrderBy(a => a.name, OrderByType.Asc)
+                .Select<NasResFileDvo>()
+                .ToPageAsyncV2(request.page, request.limit);
+
+            Prepare(result.Items);
+            return result;
+        }
+
+        protected long GetRootDirId()
+        {
+            var path = NasEnv.PathDevices;
+            var dao = _SqlClient.Queryable<NasResFileDao>()
+                .Where(a => a.path == path)
+                .First();
+
+            return dao != null ? dao.id : 0;
+        }
+
+        /// <summary>
         /// 查询所有
         /// </summary>
         /// <param name="request"></param>
@@ -43,24 +84,6 @@ namespace Com.Scm.Nas.Res.Device
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.names.Contains(request.key))
                 .OrderBy(a => a.names)
                 .Select<ScmUrTerminalDvo>()
-                .ToListAsync();
-
-            Prepare(result);
-            return result;
-        }
-
-        /// <summary>
-        /// 查询指定设备的同步目录
-        /// </summary>
-        /// <param name="request"></param>
-        /// <returns></returns>
-        public async Task<List<NasCfgFolderDvo>> GetFolderListAsync(SearchRequest request)
-        {
-            var result = await _SqlClient.Queryable<NasCfgFolderDao>()
-                .Where(a => a.row_status == Com.Scm.Enums.ScmRowStatusEnum.Enabled && a.terminal_id == request.terminal_id)
-                .WhereIF(!string.IsNullOrEmpty(request.key), a => a.name.Contains(request.key))
-                .OrderBy(m => m.id)
-                .Select<NasCfgFolderDvo>()
                 .ToListAsync();
 
             Prepare(result);

@@ -40,13 +40,15 @@ namespace Com.Scm.Nas.Res.Device
         /// <returns></returns>
         public async Task<ScmPageResultDto<NasResFileDvo>> GetPagesAsync(SearchRequest request)
         {
+            var token = _jwtHolder.GetToken();
+
             if (!IsNormalId(request.dir_id))
             {
                 request.dir_id = GetRootDirId();
             }
 
             var result = await _SqlClient.Queryable<NasResFileDao>()
-                .Where(a => a.is_delete == ScmBoolEnum.False)
+                .Where(a => a.user_id == token.user_id && a.is_delete == ScmBoolEnum.False)
                 .WhereIF(request.opt == File.Rnr.SearchOption.ByDir, a => a.dir_id == request.dir_id)
                 .WhereIF(request.opt == File.Rnr.SearchOption.ByKind, a => a.kind == request.kind)
                 .WhereIF(request.opt == File.Rnr.SearchOption.ByPath, a => a.path == request.path)

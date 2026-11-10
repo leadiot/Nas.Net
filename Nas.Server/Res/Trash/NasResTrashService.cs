@@ -1,5 +1,4 @@
 ﻿using Com.Scm.Config;
-using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Enums;
 using Com.Scm.Exceptions;
@@ -25,22 +24,19 @@ namespace Com.Scm.Nas.Res.Trash
     [ApiExplorerSettings(GroupName = "nas")]
     public class NasResTrashService : ApiService
     {
-        protected readonly SugarRepository<NasResFileDao> _thisRepository;
         protected readonly IJwtTokenHolder _jwtHolder;
         protected readonly IMqttPublisher _Publisher;
 
-        public NasResTrashService(SugarRepository<NasResFileDao> thisRepository,
+        public NasResTrashService(ISqlSugarClient sqlClient,
             EnvConfig envConfig,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
-            ISqlSugarClient sqlClient,
             IMqttPublisher publisher)
         {
-            _thisRepository = thisRepository;
+            _SqlClient = sqlClient;
             _EnvConfig = envConfig;
             _jwtHolder = jwtHolder;
             _ResHolder = resHolder;
-            _SqlClient = sqlClient;
             _Publisher = publisher;
         }
 
@@ -51,13 +47,15 @@ namespace Com.Scm.Nas.Res.Trash
         /// <returns></returns>
         public async Task<ScmPageResultDto<NasResFileDvo>> GetPagesAsync(SearchRequest request)
         {
+            var token = _jwtHolder.GetToken();
+
             if (!IsNormalId(request.dir_id))
             {
                 request.dir_id = NasEnv.DEF_SERVER_DIR_ID;
             }
 
-            var result = await _thisRepository.AsQueryable()
-                .Where(a => a.s_delete == ScmBoolEnum.True)
+            var result = await _SqlClient.Queryable<NasResFileDao>()
+                .Where(a => a.user_id == token.user_id && a.s_delete == ScmBoolEnum.True)
                 .WhereIF(!request.IsAllStatus(), a => a.row_status == request.row_status)
                 //.WhereIF(IsValidId(request.option_id), a => a.option_id == request.option_id)
                 .WhereIF(!string.IsNullOrEmpty(request.key), a => a.name.Contains(request.key))
@@ -85,8 +83,8 @@ namespace Com.Scm.Nas.Res.Trash
                 throw new BusinessException("请选择要恢复的记录！");
             }
 
-            var daoList = await _thisRepository.AsQueryable()
-                .Where(a => a.s_delete == ScmBoolEnum.True && ids.Contains(a.id))
+            var daoList = await _SqlClient.Queryable<NasResFileDao>()
+                .Where(a => a.user_id == token.user_id && a.s_delete == ScmBoolEnum.True && ids.Contains(a.id))
                 .ToListAsync();
 
             var idList = new List<long>();
@@ -112,7 +110,7 @@ namespace Com.Scm.Nas.Res.Trash
 
             var ids = request?.ids ?? new List<long>();
 
-            var daoList = await _thisRepository.AsQueryable()
+            var daoList = await _SqlClient.Queryable<NasResFileDao>()
                     .Where(a => a.user_id == token.user_id && a.s_delete == ScmBoolEnum.True)
                     .WhereIF(ids.Count > 0, a => ids.Contains(a.id))
                     .ToListAsync();
@@ -168,7 +166,7 @@ namespace Com.Scm.Nas.Res.Trash
             var parentDao = dao;
             while (true)
             {
-                parentDao = _thisRepository.GetById(parentDao.dir_id);
+                parentDao = _SqlClient.Queryable<NasResFileDao>().First(a => a.id == parentDao.dir_id);
                 if (parentDao == null)
                 {
                     break;
@@ -220,7 +218,7 @@ namespace Com.Scm.Nas.Res.Trash
         {
             dao.s_delete = ScmBoolEnum.False;
             dao.is_delete = dao.p_delete;
-            _thisRepository.Update(dao);
+            _SqlClient.Update(dao);
         }
 
         /// <summary>

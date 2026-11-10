@@ -17,12 +17,12 @@ namespace Com.Scm.Nas.Res.Device
     /// 设备服务
     /// </summary>
     [ApiExplorerSettings(GroupName = "nas")]
-    public class NasResDeviceService : ApiService
+    public class NasResDevicesService : ApiService
     {
         protected readonly IJwtTokenHolder _jwtHolder;
         protected readonly IMqttPublisher _Publisher;
 
-        public NasResDeviceService(ISqlSugarClient sqlClient,
+        public NasResDevicesService(ISqlSugarClient sqlClient,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
             IMqttPublisher publisher)

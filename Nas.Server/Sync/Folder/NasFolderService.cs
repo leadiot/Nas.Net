@@ -70,16 +70,22 @@ namespace Com.Scm.Nas.Sync.Folder
             }
 
             var dirList = new List<SyncResFileDao>();
+            // 设备
             var deviceDao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDevices, "设备", NasEnv.PathDevices, ScmFileKindEnum.Folder);
             dirList.Add(deviceDao);
-            var publicDao = CreateSpecialDirDao(terminalDao, NasEnv.NodePublic, "公开", NasEnv.PathPublic, ScmFileKindEnum.Folder);
+            // 公共
+            var publicDao = CreateSpecialDirDao(terminalDao, NasEnv.NodePublic, "公共", NasEnv.PathPublic, ScmFileKindEnum.Folder);
             dirList.Add(publicDao);
+            // 私密
             var secretDao = CreateSpecialDirDao(terminalDao, NasEnv.NodeSecret, "私密", NasEnv.PathSecret, ScmFileKindEnum.Folder);
             dirList.Add(secretDao);
+            // 下载
             //dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDownloads, "下载", NasEnv.PathDownloads, ScmFileKindEnum.Folder);
             //dirList.Add(dao);
+            // 应用
             //dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeApps, "应用", NasEnv.PathApps, ScmFileKindEnum.Folder);
             //dirList.Add(dao);
+            // 回收站
             var trashDao = CreateSpecialDirDao(terminalDao, NasEnv.NodeTrash, "回收站", NasEnv.PathTrash, ScmFileKindEnum.Folder);
             dirList.Add(trashDao);
 

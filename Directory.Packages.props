@@ -1,18 +1,20 @@
 <Project>
-
   <!-- 中央包版本管理：所有 NuGet 包版本在此声明，各项目 PackageReference 只写包名 -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- 允许用下方 PackageVersion 统一传递依赖版本，避免版本冲突 -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
-
   <ItemGroup>
     <!-- 基础组件 -->
+    <PackageVersion Include="AlibabaCloud.SDK.Dysmsapi20170525" Version="4.4.0" />
+    <PackageVersion Include="CsvHelper" Version="34.0.0" />
+    <PackageVersion Include="JiebaNet.Segmenter" Version="1.0.6" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <PackageVersion Include="Mapster" Version="10.0.14" />
     <PackageVersion Include="Mapster.DependencyInjection" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.31.1" />
+    <PackageVersion Include="MetadataExtractor" Version="2.9.3" />
+    <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
     <PackageVersion Include="MQTTnet" Version="5.2.0.1603" />
     <PackageVersion Include="MQTTnet.Server" Version="5.2.0.1603" />
     <PackageVersion Include="Quartz" Version="4.7.3" />
@@ -20,14 +22,13 @@
     <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
     <PackageVersion Include="SixLabors.ImageSharp.Drawing" Version="2.1.7" />
     <PackageVersion Include="SqlSugarCore" Version="5.1.4.221" />
-
+    <PackageVersion Include="System.Linq.Dynamic.Core" Version="1.7.4" />
     <!-- ASP.NET Core 与文档 -->
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.0" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.21.0" />
-
     <!-- 身份认证：与 Scm.Server.dll 引用的 8.19.2 对齐，覆盖 Microsoft.Data.SqlClient 传递引入的 6.35.0 -->
     <PackageVersion Include="Microsoft.IdentityModel.Abstractions" Version="8.19.2" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.19.2" />
@@ -36,13 +37,12 @@
     <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.19.2" />
     <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.19.2" />
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.19.2" />
-
     <!-- 日志 -->
     <PackageVersion Include="Serilog" Version="4.4.0" />
     <PackageVersion Include="Serilog.Enrichers.Thread" Version="4.0.0" />
     <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.1" />
+    <PackageVersion Include="Serilog.Sinks.Async" Version="2.1.0" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
   </ItemGroup>
-
 </Project>

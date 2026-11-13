@@ -33,9 +33,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="AlibabaCloud.SDK.Dysmsapi20170525" />
+		<PackageReference Include="CsvHelper" />
+		<PackageReference Include="JiebaNet.Segmenter" />
 		<PackageReference Include="MailKit" />
 		<PackageReference Include="Mapster" />
 		<PackageReference Include="Mapster.DependencyInjection" />
+		<PackageReference Include="MetadataExtractor" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
@@ -47,11 +51,13 @@
 		<PackageReference Include="Serilog" />
 		<PackageReference Include="Serilog.Enrichers.Thread" />
 		<PackageReference Include="Serilog.Settings.Configuration" />
+		<PackageReference Include="Serilog.Sinks.Async" />
 		<PackageReference Include="Serilog.Sinks.Console" />
 		<PackageReference Include="Serilog.Sinks.File" />
 		<PackageReference Include="SixLabors.Fonts" />
 		<PackageReference Include="SixLabors.ImageSharp" />
 		<PackageReference Include="SixLabors.ImageSharp.Drawing" />
+		<PackageReference Include="System.Linq.Dynamic.Core" />
 	</ItemGroup>
 
 	<ItemGroup>

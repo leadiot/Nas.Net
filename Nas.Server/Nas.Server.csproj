@@ -1,15 +1,15 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <RootNamespace>Com.Scm.Nas</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.13" />
-    <PackageReference Include="MiniExcel" Version="1.46.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.14" />
+    <PackageReference Include="MiniExcel" Version="1.47.0" />
     <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
     <PackageReference Include="SqlSugarCore" Version="5.1.4.221" />
   </ItemGroup>
@@ -24,7 +24,7 @@
 
   <ItemGroup>
     <Reference Include="Scm.Cache">
-      <HintPath>..\..\Libs\net10.0\Scm.Cache.dll</HintPath>
+      <HintPath>..\..\Libs\net11.0\Scm.Cache.dll</HintPath>
     </Reference>
     <Reference Include="Scm.Common">
       <HintPath>..\..\Libs\netstandard2.0\Scm.Common.dll</HintPath>
@@ -45,25 +45,25 @@
       <HintPath>..\..\Libs\netstandard2.0\Scm.Common.Time.dll</HintPath>
     </Reference>
     <Reference Include="Scm.Dao">
-      <HintPath>..\..\Libs\net10.0\Scm.Dao.dll</HintPath>
+      <HintPath>..\..\Libs\net11.0\Scm.Dao.dll</HintPath>
     </Reference>
     <Reference Include="Scm.Dsa.Dba.Sugar">
-      <HintPath>..\..\Libs\net10.0\Scm.Dsa.Dba.Sugar.dll</HintPath>
+      <HintPath>..\..\Libs\net11.0\Scm.Dsa.Dba.Sugar.dll</HintPath>
     </Reference>
     <Reference Include="Scm.Mqtt">
-      <HintPath>..\..\Libs\net10.0\Scm.Mqtt.dll</HintPath>
+      <HintPath>..\..\Libs\net11.0\Scm.Mqtt.dll</HintPath>
     </Reference>
     <Reference Include="Scm.Server">
-      <HintPath>..\..\Libs\net10.0\Scm.Server.dll</HintPath>
+      <HintPath>..\..\Libs\net11.0\Scm.Server.dll</HintPath>
     </Reference>
     <Reference Include="Scm.Server.Dao">
-      <HintPath>..\..\Libs\net10.0\Scm.Server.Dao.dll</HintPath>
+      <HintPath>..\..\Libs\net11.0\Scm.Server.Dao.dll</HintPath>
     </Reference>
     <Reference Include="Scm.Server.Dvo">
-      <HintPath>..\..\Libs\net10.0\Scm.Server.Dvo.dll</HintPath>
+      <HintPath>..\..\Libs\net11.0\Scm.Server.Dvo.dll</HintPath>
     </Reference>
     <Reference Include="Scm.Uid">
-      <HintPath>..\..\Libs\net10.0\Scm.Uid.dll</HintPath>
+      <HintPath>..\..\Libs\net11.0\Scm.Uid.dll</HintPath>
     </Reference>
   </ItemGroup>
 

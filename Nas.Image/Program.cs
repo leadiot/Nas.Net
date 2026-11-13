@@ -35,7 +35,7 @@ namespace Com.Scm.Nas.Image
                 Console.WriteLine("模型加载成功！");
                 Console.WriteLine();
 
-                string targetImage = @"D:\workspace\Git\Nas.Net\Nas.Image\bin\Debug\net10.0\TestImages\image.jpg";
+                string targetImage = @"D:\workspace\Git\Nas.Net\Nas.Image\bin\Debug\net11.0\TestImages\image.jpg";
                 string testDir = Path.GetDirectoryName(targetImage);
 
                 Console.WriteLine($"目标测试图片: {targetImage}");

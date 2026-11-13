@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>disable</Nullable>
 		<RootNamespace>Com.Scm</RootNamespace>
@@ -36,17 +36,17 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="MailKit" Version="4.18.2" />
+		<PackageReference Include="MailKit" Version="5.0.0" />
 		<PackageReference Include="Mapster" Version="10.0.14" />
 		<PackageReference Include="Mapster.DependencyInjection" Version="10.0.14" />
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
-		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.14" />
-		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
-		<PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.14" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.0" />
 		<PackageReference Include="MQTTnet" Version="5.2.0.1603" />
 		<PackageReference Include="MQTTnet.Server" Version="5.2.0.1603" />
-		<PackageReference Include="Quartz" Version="4.7.2" />
-		<PackageReference Include="Scalar.AspNetCore" Version="2.19.0" />
+		<PackageReference Include="Quartz" Version="4.7.3" />
+		<PackageReference Include="Scalar.AspNetCore" Version="2.21.0" />
 		<PackageReference Include="Serilog" Version="4.4.0" />
 		<PackageReference Include="Serilog.Enrichers.Thread" Version="4.0.0" />
 		<PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
@@ -61,13 +61,13 @@
 
 	<ItemGroup>
 		<Reference Include="Scm.Ai">
-		  <HintPath>..\..\Libs\net10.0\Scm.Ai.dll</HintPath>
+		  <HintPath>..\..\Libs\net11.0\Scm.Ai.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Aiml">
-			<HintPath>..\..\Libs\net10.0\Scm.Aiml.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Aiml.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Cache">
-			<HintPath>..\..\Libs\net10.0\Scm.Cache.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Cache.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Common">
 			<HintPath>..\..\Libs\netstandard2.0\Scm.Common.dll</HintPath>
@@ -97,70 +97,70 @@
 			<HintPath>..\..\Libs\netstandard2.0\Scm.Common.Time.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Core">
-			<HintPath>..\..\Libs\net10.0\Scm.Core.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Core.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Dao">
-			<HintPath>..\..\Libs\net10.0\Scm.Dao.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Dao.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Dsa.Dba.Sugar">
-			<HintPath>..\..\Libs\net10.0\Scm.Dsa.Dba.Sugar.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Dsa.Dba.Sugar.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Dto">
-			<HintPath>..\..\Libs\net10.0\Scm.Dto.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Dto.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Email">
-			<HintPath>..\..\Libs\net10.0\Scm.Email.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Email.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Generator">
-			<HintPath>..\..\Libs\net10.0\Scm.Generator.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Generator.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Mqtt">
-		  <HintPath>..\..\Libs\net10.0\Scm.Mqtt.dll</HintPath>
+		  <HintPath>..\..\Libs\net11.0\Scm.Mqtt.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Phone">
-			<HintPath>..\..\Libs\net10.0\Scm.Phone.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Phone.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Plugin.Image">
-			<HintPath>..\..\Libs\net10.0\Scm.Plugin.Image.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Plugin.Image.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Plugin.Image.ImageSharp">
-			<HintPath>..\..\Libs\net10.0\Scm.Plugin.Image.ImageSharp.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Plugin.Image.ImageSharp.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server">
-			<HintPath>..\..\Libs\net10.0\Scm.Server.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Server.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.Aiml">
-			<HintPath>..\..\Libs\net10.0\Scm.Server.Aiml.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Server.Aiml.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.Api">
-			<HintPath>..\..\Libs\net10.0\Scm.Server.Api.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Server.Api.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.Cache">
-			<HintPath>..\..\Libs\net10.0\Scm.Server.Cache.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Server.Cache.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.Dao">
-			<HintPath>..\..\Libs\net10.0\Scm.Server.Dao.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Server.Dao.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.Dvo">
-			<HintPath>..\..\Libs\net10.0\Scm.Server.Dvo.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Server.Dvo.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.MQTT">
-		  <HintPath>..\..\Libs\net10.0\Scm.Server.MQTT.dll</HintPath>
+		  <HintPath>..\..\Libs\net11.0\Scm.Server.MQTT.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.Quartz">
-			<HintPath>..\..\Libs\net10.0\Scm.Server.Quartz.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Server.Quartz.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.Scalar">
-			<HintPath>..\..\Libs\net10.0\Scm.Server.Scalar.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Server.Scalar.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Server.Service">
-			<HintPath>..\..\Libs\net10.0\Scm.Server.Service.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Server.Service.dll</HintPath>
 		</Reference>
 		<Reference Include="Scm.Uid">
-			<HintPath>..\..\Libs\net10.0\Scm.Uid.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Scm.Uid.dll</HintPath>
 		</Reference>
 		<Reference Include="Upgrade.Net">
-			<HintPath>..\..\Libs\net10.0\Upgrade.Net.dll</HintPath>
+			<HintPath>..\..\Libs\net11.0\Upgrade.Net.dll</HintPath>
 		</Reference>
 	</ItemGroup>
 

@@ -10,6 +10,7 @@ using Com.Scm.Nas.Res;
 using Com.Scm.Nas.Sync.Dvo;
 using Com.Scm.Nas.Sync.Folder.Rnr;
 using Com.Scm.Service;
+using Com.Scm.Sys.Config;
 using Com.Scm.Token;
 using Com.Scm.Ur;
 using Com.Scm.Utils;
@@ -68,28 +69,167 @@ namespace Com.Scm.Nas.Sync.Folder
                 return null;
             }
 
-            var userDao = _ResHolder.GetRes<UserDao>(terminalDao.user_id);
-            if (userDao == null)
-            {
-                return null;
-            }
-
             var dirList = new List<SyncResFileDao>();
-            var dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDevices, "设备", NasEnv.PathDevices, ScmFileKindEnum.Folder);
-            dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodePublic, "公开", NasEnv.PathPublic, ScmFileKindEnum.Folder);
-            dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeSecret, "私密", NasEnv.PathSecret, ScmFileKindEnum.Folder);
-            dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDownloads, "下载", NasEnv.PathDownloads, ScmFileKindEnum.Folder);
-            dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeApps, "应用", NasEnv.PathApps, ScmFileKindEnum.Folder);
-            dirList.Add(dao);
-            dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeTrash, "回收站", NasEnv.PathTrash, ScmFileKindEnum.Folder);
-            dirList.Add(dao);
+            var deviceDao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDevices, "设备", NasEnv.PathDevices, ScmFileKindEnum.Folder);
+            dirList.Add(deviceDao);
+            var publicDao = CreateSpecialDirDao(terminalDao, NasEnv.NodePublic, "公开", NasEnv.PathPublic, ScmFileKindEnum.Folder);
+            dirList.Add(publicDao);
+            var secretDao = CreateSpecialDirDao(terminalDao, NasEnv.NodeSecret, "私密", NasEnv.PathSecret, ScmFileKindEnum.Folder);
+            dirList.Add(secretDao);
+            //dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeDownloads, "下载", NasEnv.PathDownloads, ScmFileKindEnum.Folder);
+            //dirList.Add(dao);
+            //dao = CreateSpecialDirDao(terminalDao, NasEnv.NodeApps, "应用", NasEnv.PathApps, ScmFileKindEnum.Folder);
+            //dirList.Add(dao);
+            var trashDao = CreateSpecialDirDao(terminalDao, NasEnv.NodeTrash, "回收站", NasEnv.PathTrash, ScmFileKindEnum.Folder);
+            dirList.Add(trashDao);
+
+            // 首次初始化时，将运行环境 init/nas 目录导入公开目录，形成演示数据
+            InitPublicSamples(terminalDao, publicDao);
 
             return dirList;
         }
+
+        /// <summary>
+        /// 创建特殊目录（如：回收站、收藏夹等）
+        /// </summary>
+        /// <param name="token"></param>
+        /// <param name="name"></param>
+        /// <param name="path"></param>
+        /// <param name="kind"></param>
+        /// <returns></returns>
+        private SyncResFileDao CreateSpecialDirDao(ScmUrTerminalDao token, string name, string label, string path, ScmFileKindEnum kind)
+        {
+            var dao = _SqlClient.Queryable<SyncResFileDao>()
+                .Where(a => a.path == path && a.user_id == token.user_id)
+                .First();
+
+            if (dao == null)
+            {
+                dao = new SyncResFileDao();
+                dao.user_id = token.user_id;
+                dao.type = ScmFileTypeEnum.Dir;
+                dao.kind = kind;
+                dao.name = name;
+                dao.label = label;
+                dao.path = path;
+                dao.dir_id = NasEnv.DEF_SERVER_DIR_ID;
+                dao.PrepareCreate(token.user_id);
+                _SqlClient.Insertable(dao).ExecuteCommand();
+            }
+
+            return dao;
+        }
+
+        #region 数据初始化
+        private const string TAG_INIT_SAMPLE = "演示数据";
+
+        /// <summary>
+        /// 初始化演示数据
+        /// 说明：仅当公开目录下无任何记录时，扫描运行环境 init/nas 目录并导入
+        /// </summary>
+        /// <param name="token"></param>
+        /// <param name="publicDao">公开目录</param>
+        private void InitPublicSamples(ScmUrTerminalDao token, SyncResFileDao publicDao)
+        {
+            var key = "public";
+            var configDao = _SqlClient.Queryable<ConfigDao>()
+                .Where(a => a.user_id == token.user_id && a.key == key)
+                .First();
+            if (configDao != null)
+            {
+                return;
+            }
+            configDao = new ConfigDao();
+            configDao.user_id = token.user_id;
+            configDao.client = ScmClientTypeEnum.Web;
+            configDao.key = key;
+            configDao.value = TimeUtils.GetUnixTime().ToString();
+            _SqlClient.Insert(configDao);
+
+            var sourceDir = _EnvConfig.GetInitPath("nas");
+            if (!FileUtils.ExistsDir(sourceDir))
+            {
+                LogUtils.Info(TAG_INIT_SAMPLE, "演示数据目录不存在", sourceDir);
+                return;
+            }
+
+            var count = ImportSamples(token, publicDao, new DirectoryInfo(sourceDir), NasEnv.PathPublic);
+            LogUtils.Info(TAG_INIT_SAMPLE, "演示数据导入完成", $"{count}");
+        }
+
+        /// <summary>
+        /// 递归导入演示数据
+        /// </summary>
+        /// <param name="token"></param>
+        /// <param name="parentDao">上级目录</param>
+        /// <param name="dir">物理目录</param>
+        /// <param name="parentPath">上级虚拟路径</param>
+        /// <returns>导入的记录数</returns>
+        private int ImportSamples(ScmUrTerminalDao token, SyncResFileDao parentDao, DirectoryInfo dir, string parentPath)
+        {
+            var count = 0;
+
+            foreach (var subDir in dir.GetDirectories())
+            {
+                var path = parentPath + NasEnv.WebSeparator + subDir.Name;
+                var dirDao = GetDirDaoByName(token.user_id, parentDao.id, subDir.Name);
+                if (dirDao == null)
+                {
+                    dirDao = AddResDirDao(token, parentDao.id, subDir.Name, path);
+                    count++;
+                }
+
+                count += ImportSamples(token, dirDao, subDir, path);
+            }
+
+            foreach (var file in dir.GetFiles())
+            {
+                var path = parentPath + NasEnv.WebSeparator + file.Name;
+                if (GetResFileDaoByPath(token.user_id, path, ScmFileTypeEnum.Doc) != null)
+                {
+                    continue;
+                }
+
+                var dao = new SyncResFileDao
+                {
+                    user_id = token.user_id,
+                    type = ScmFileTypeEnum.Doc,
+                    kind = GetFileKind(file.Name),
+                    name = file.Name,
+                    path = path,
+                    hash = "",
+                    size = file.Length,
+                    modify_time = new DateTimeOffset(file.LastWriteTime).ToUnixTimeSeconds(),
+                    dir_id = parentDao.id,
+                };
+                dao.PrepareCreate(token.user_id);
+                _SqlClient.Insertable(dao).ExecuteCommand();
+                count++;
+
+                CopySampleFile(token, file, path);
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// 复制演示文件到用户目录
+        /// </summary>
+        /// <param name="token"></param>
+        /// <param name="file"></param>
+        /// <param name="path">虚拟绝对路径</param>
+        private void CopySampleFile(ScmUrTerminalDao token, FileInfo file, string path)
+        {
+            var dstFile = GetNativePath(token, path);
+            if (string.IsNullOrEmpty(dstFile) || File.Exists(dstFile))
+            {
+                return;
+            }
+
+            FileUtils.CreateDir(Path.GetDirectoryName(dstFile));
+            file.CopyTo(dstFile, true);
+        }
+        #endregion
 
         /// <summary>
         /// 获取同步目录列表
@@ -1913,37 +2053,6 @@ namespace Com.Scm.Nas.Sync.Folder
         private string GetNasPath(string path)
         {
             return _EnvConfig.GetDataPath($"/{NasEnv.DEF_NAS_DIR}" + path);
-        }
-
-        /// <summary>
-        /// 创建特殊目录（如：回收站、收藏夹等）
-        /// </summary>
-        /// <param name="token"></param>
-        /// <param name="name"></param>
-        /// <param name="path"></param>
-        /// <param name="kind"></param>
-        /// <returns></returns>
-        private SyncResFileDao CreateSpecialDirDao(ScmUrTerminalDao token, string name, string label, string path, ScmFileKindEnum kind)
-        {
-            var dao = _SqlClient.Queryable<SyncResFileDao>()
-                .Where(a => a.path == path && a.user_id == token.user_id)
-                .First();
-
-            if (dao == null)
-            {
-                dao = new SyncResFileDao();
-                dao.user_id = token.user_id;
-                dao.type = ScmFileTypeEnum.Dir;
-                dao.kind = kind;
-                dao.name = name;
-                dao.label = label;
-                dao.path = path;
-                dao.dir_id = NasEnv.DEF_SERVER_DIR_ID;
-                dao.PrepareCreate(token.user_id);
-                _SqlClient.Insertable(dao).ExecuteCommand();
-            }
-
-            return dao;
         }
 
         /// <summary>

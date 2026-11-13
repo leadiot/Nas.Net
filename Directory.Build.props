@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- 全仓库统一的编译配置；各项目仅声明差异项（如 Nullable 开启、RootNamespace、OutputType） -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+</Project>

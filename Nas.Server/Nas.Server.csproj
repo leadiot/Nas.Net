@@ -1,17 +1,16 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>disable</Nullable>
     <RootNamespace>Com.Scm.Nas</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.14" />
-    <PackageReference Include="MiniExcel" Version="1.47.0" />
-    <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
-    <PackageReference Include="SqlSugarCore" Version="5.1.4.221" />
+    <PackageReference Include="MQTTnet" />
+    <PackageReference Include="SqlSugarCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,9 +22,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="Scm.Cache">
-      <HintPath>..\..\Libs\net11.0\Scm.Cache.dll</HintPath>
-    </Reference>
     <Reference Include="Scm.Common">
       <HintPath>..\..\Libs\netstandard2.0\Scm.Common.dll</HintPath>
     </Reference>
@@ -61,9 +57,6 @@
     </Reference>
     <Reference Include="Scm.Server.Dvo">
       <HintPath>..\..\Libs\net11.0\Scm.Server.Dvo.dll</HintPath>
-    </Reference>
-    <Reference Include="Scm.Uid">
-      <HintPath>..\..\Libs\net11.0\Scm.Uid.dll</HintPath>
     </Reference>
   </ItemGroup>
 

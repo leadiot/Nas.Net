@@ -42,27 +42,29 @@ Without the need to purchase expensive hardware NAS, simply deploy Nas.Net on yo
 
 #### Desktop Client:  
   - Device Binding
-![Device Binding](screenshots/win-01-bind.png)  
+![Device Binding](screenshots/win-11-bind.png)  
   - Sync Directories
-![Sync Directories](screenshots/win-04-folder.png)  
+![Sync Directories](screenshots/win-20-home.png)  
   - Sync Logs
-![Sync Logs](screenshots/win-05-sync.png)    
+![Sync Logs](screenshots/win-22-log.png)    
   - Local Files
-![Local Files](screenshots/win-06-native.png)    
+![Local Files](screenshots/win-23-files.png)    
   - Remote Files
-![Remote Files](screenshots/win-07-remote.png)    
+![Remote Files](screenshots/win-32-public.png)    
   - About Software
-![About Software](screenshots/win-08-about.png)  
+![About Software](screenshots/win-40-about.png)  
  
 #### Mobile Client:  
   - Device Binding
-![Device Binding](screenshots/aos-01-bind.png)  
+![Device Binding](screenshots/aos-12-bind.png)  
+  - User Homepage
+![User Homepage](screenshots/aos-20-home.png)  
   - Sync Directories
-![Sync Directories](screenshots/aos-03-folder.png)  
-  - Sync Logs
-![Sync Logs](screenshots/aos-04-log.png)    
+![Sync Directories](screenshots/aos-30-local.png)  
+  - Remote Files
+![Remote Files](screenshots/aos-40-remote.png)    
   - About Software
-![About Software](screenshots/aos-07-about.png)  
+![About Software](screenshots/aos-51-about.png)  
  
 #### Environment Configuration: 
   - Local Directories

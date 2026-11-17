@@ -42,17 +42,17 @@
 
 #### 桌面端：  
   - 设备绑定
-![设备绑定](screenshots/win-01-bind.png)  
+![设备绑定](screenshots/win-11-bind.png)  
   - 同步目录
-![同步目录](screenshots/win-04-folder.png)  
+![同步目录](screenshots/win-20-home.png)  
   - 同步日志
-![同步日志](screenshots/win-05-sync.png)    
+![同步日志](screenshots/win-22-log.png)    
   - 本地文件
-![本地文件](screenshots/win-06-native.png)    
+![本地文件](screenshots/win-23-files.png)    
   - 远端文件
-![远端文件](screenshots/win-07-remote.png)    
+![远端文件](screenshots/win-32-public.png)    
   - 关于软件
-![关于软件](screenshots/win-08-about.png)  
+![关于软件](screenshots/win-40-about.png)  
  
 #### 移动端：  
   - 设备绑定

@@ -56,13 +56,15 @@
  
 #### 移动端：  
   - 设备绑定
-![设备绑定](screenshots/aos-01-bind.jpg)  
-  - 同步目录
-![同步目录](screenshots/aos-03-folder.jpg)  
-  - 同步日志
-![同步日志](screenshots/aos-04-log.jpg)    
+![设备绑定](screenshots/aos-12-bind.png)  
+  - 用户首页
+![用户首页](screenshots/aos-20-home.png)  
+  - 本地目录
+![本地目录](screenshots/aos-30-local.png)  
+  - 远端目录
+![远端目录](screenshots/aos-40-remote.png)    
   - 关于软件
-![关于软件](screenshots/aos-07-about.jpg)  
+![关于软件](screenshots/aos-51-about.png)  
  
 #### 环境配置： 
   - 本地目录

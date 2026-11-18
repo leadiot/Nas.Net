@@ -285,7 +285,7 @@ namespace Com.Scm.Nas.Res.Trash
             _SqlClient.Updateable<SyncResFileDao>()
                 .SetColumns(a => a.p_delete == ScmBoolEnum.False)
                 .SetColumns(a => a.is_delete == a.s_delete)
-                .Where(a => a.dir_id == parent.id)
+                .Where(a => a.dir_id == parent.id && a.s_delete == ScmBoolEnum.False)
                 .ExecuteCommand();
         }
         #endregion

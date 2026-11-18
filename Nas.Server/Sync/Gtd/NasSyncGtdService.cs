@@ -5,7 +5,6 @@ using Com.Scm.Service;
 using Com.Scm.Sys.Gtd;
 using Com.Scm.Token;
 using Com.Scm.Utils;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SqlSugar;
 
@@ -106,6 +105,7 @@ namespace Com.Scm.Nas.Sync.Gtd
         private async Task CreateGtd(ScmToken token, SyncAppGtdDto dto, long time)
         {
             var dao = dto.Clone<GtdHeaderDao>();
+            dao.id = 0;
             dao.sync_time = time;
             dao.user_id = token.user_id;
             dao.terminal_id = token.terminal_id;

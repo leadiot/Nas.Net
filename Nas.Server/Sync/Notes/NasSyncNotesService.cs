@@ -143,6 +143,7 @@ namespace Com.Scm.Nas.Sync.Notes
         private async Task CreateNotes(ScmToken token, SyncAppNotesDto dto, long time)
         {
             var resDao = dto.Clone<ScmSysNotesDao>();
+            resDao.id = 0;
             resDao.sync_time = time;
             resDao.user_id = token.user_id;
             resDao.terminal_id = token.terminal_id;

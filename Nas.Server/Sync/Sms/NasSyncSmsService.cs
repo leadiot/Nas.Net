@@ -149,6 +149,7 @@ namespace Com.Scm.Nas.Sync.Sms
             }
 
             var dao = dto.Clone<ScmSysSmsDao>();
+            dao.id = 0;
             dao.thread_id = threadDao.id;
             dao.user_id = token.user_id;
             dao.terminal_id = token.terminal_id;

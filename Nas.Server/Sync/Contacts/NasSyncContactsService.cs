@@ -140,6 +140,7 @@ namespace Com.Scm.Nas.Sync.Contacts
         private async Task CreateContacts(ScmToken token, SyncAppContactsDto dto, long time)
         {
             var resDao = dto.Clone<ScmSysContactsDao>();
+            resDao.id = 0;
             resDao.user_id = token.user_id;
             resDao.terminal_id = token.terminal_id;
             resDao.sync_time = time;

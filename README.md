@@ -24,6 +24,7 @@
 ## 软件下载
 由于文件较大，您可以通过以下方式下载：
 - [阿里云盘下载](https://www.alipan.com/s/kpbYSwA3u74)
+- [百度网盘下载](https://pan.baidu.com/s/10mvH-qv_lhzA8T2zeZFEoA?pwd=2i9m)
 
 ## 软件截图
 #### 网页端：  

@@ -260,11 +260,11 @@ namespace Com.Scm.Nas.Res.Trash
         /// <param name="dao"></param>
         private void DoRestoreDirDao(NasResFileDao dao)
         {
-            DoRestoreDirSubDao(dao);
-
             dao.s_delete = ScmBoolEnum.False;
             dao.is_delete = dao.p_delete;
             _SqlClient.Updateable(dao).ExecuteCommand();
+
+            DoRestoreDirSubDao(dao);
         }
 
         /// <summary>
@@ -275,7 +275,7 @@ namespace Com.Scm.Nas.Res.Trash
         private void DoRestoreDirSubDao(NasResFileDao parent)
         {
             var dirList = _SqlClient.Queryable<NasResFileDao>()
-                .Where(a => a.type == ScmFileTypeEnum.Dir && a.dir_id == parent.id)
+                .Where(a => a.type == ScmFileTypeEnum.Dir && a.dir_id == parent.id && a.s_delete == ScmBoolEnum.False)
                 .ToList();
             foreach (var dir in dirList)
             {

@@ -24,21 +24,19 @@
 ## 软件截图
 #### 网页端：  
   - 用户登录
-![用户登录](screenshots/wos-01-login.png)
+![用户登录](screenshots/wos-11-login.png)
   - 用户首页
-![用户首页](screenshots/wos-02-desktop-default.png)
-  - 文件管理
-![文件管理](screenshots/wos-09-cloud.png)  
-  - 记事
-![记事](screenshots/wos-10-notepad.png)  
+![用户首页](screenshots/wos-20-desktop.png)
+  - 云空间
+![云空间](screenshots/wos-30-cloud.png)  
+  - 文档
+![文档](screenshots/wos-41-text.png)  
   - 图像
-![图像](screenshots/wos-11-image.png)  
+![图像](screenshots/wos-42-image.png)  
   - 音频
-![音频](screenshots/wos-12-audio.png)  
-  - 待办
-![待办](screenshots/wos-13-gtd.png)  
-  - 终端管理
-![终端管理](screenshots/wos-14-terminal.png)  
+![音频](screenshots/wos-43-audio.png)  
+  - 视频
+![视频](screenshots/wos-44-video.png)  
 
 #### 桌面端：  
   - 设备绑定

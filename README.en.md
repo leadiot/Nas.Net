@@ -24,21 +24,19 @@ Without the need to purchase expensive hardware NAS, simply deploy Nas.Net on yo
 ## Software Screenshots
 #### Web Interface:  
   - User Login
-![User Login](screenshots/wos-01-login.png)
+![User Login](screenshots/wos-11-login.png)
   - User Homepage
-![User Homepage](screenshots/wos-02-desktop-default.png)
-  - File Management
-![File Management](screenshots/wos-09-cloud.png)  
-  - Notepad
-![Notepad](screenshots/wos-10-notepad.png)  
+![User Homepage](screenshots/wos-20-desktop.png)
+  - Cloud Storage
+![Cloud Storage](screenshots/wos-30-cloud.png)  
+  - Documents
+![Documents](screenshots/wos-41-text.png)  
   - Images
-![Images](screenshots/wos-11-image.png)  
+![Images](screenshots/wos-42-image.png)  
   - Audio
-![Audio](screenshots/wos-12-audio.png)  
-  - Tasks
-![Tasks](screenshots/wos-13-gtd.png)  
-  - Terminal Management
-![Terminal Management](screenshots/wos-14-terminal.png)  
+![Audio](screenshots/wos-43-audio.png)  
+  - Video
+![Video](screenshots/wos-44-video.png)  
 
 #### Desktop Client:  
   - Device Binding

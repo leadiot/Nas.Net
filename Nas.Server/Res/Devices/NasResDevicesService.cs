@@ -42,9 +42,11 @@ namespace Com.Scm.Nas.Res.Device
         {
             var token = _jwtHolder.GetToken();
 
+            var isFirst = false;
             if (!IsNormalId(request.dir_id))
             {
                 request.dir_id = GetRootDirId();
+                isFirst = true;
             }
 
             var result = await _SqlClient.Queryable<NasResFileDao>()
@@ -59,6 +61,31 @@ namespace Com.Scm.Nas.Res.Device
                 .OrderBy(a => a.name, OrderByType.Asc)
                 .Select<NasResFileDvo>()
                 .ToPageAsyncV2(request.page, request.limit);
+
+            if (isFirst)
+            {
+                var terminalList = await _SqlClient.Queryable<ScmUrTerminalDao>()
+                    .Where(a => a.row_status == Com.Scm.Enums.ScmRowStatusEnum.Enabled)
+                    .WhereIF(!string.IsNullOrEmpty(request.key), a => a.names.Contains(request.key))
+                    .OrderBy(a => a.names)
+                    .Select(a => new NasResFileDvo() { id = a.id, name = a.names })
+                    .ToPageAsyncV2(request.page, request.limit);
+
+                var folderList = await _SqlClient.Queryable<NasResFileDao>()
+                    .Where(a => a.user_id == token.user_id && a.is_delete == ScmBoolEnum.False && a.dir_id == request.dir_id)
+                    .ToListAsync();
+
+                foreach (var item in terminalList.Items)
+                {
+                    var folderDao = folderList.Find(a => a.name == item.name);
+                    if (folderDao == null)
+                    {
+                        continue;
+                    }
+                    folderDao.label = item.label;
+                    folderDao.Clone(item);
+                }
+            }
 
             Prepare(result.Items);
             return result;

@@ -6,7 +6,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Com.Scm.Nas.Sync
 {
     /// <summary>
-    /// 同步日志
+    /// 文件同步日志
     /// </summary>
     [ScmTable(IsIgnore = true)]
     [SugarTable("nas_log_file")]

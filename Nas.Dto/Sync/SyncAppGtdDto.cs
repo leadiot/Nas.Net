@@ -17,6 +17,11 @@ namespace Com.Scm.Nas.Sync
         public string title { get; set; }
 
         /// <summary>
+        /// 紧要性
+        /// </summary>
+        public ScmGtdCriticalityEnum criticality { get; set; }
+
+        /// <summary>
         /// 优先级
         /// </summary>
         public ScmGtdPriorityEnum priority { get; set; }

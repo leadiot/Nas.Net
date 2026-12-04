@@ -364,7 +364,7 @@ namespace Com.Scm.Nas.Sync.Folder
         }
 
         /// <summary>
-        /// 获取同步日志（按时间升序排列）
+        /// 获取同步日志（支持长轮询）
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
@@ -378,13 +378,48 @@ namespace Com.Scm.Nas.Sync.Folder
                 return null;
             }
 
-            //var driveDao = GetDriveDao(driveId);
+            // 长轮询等待时长，最多 30 秒
+            var wait = request.wait;
+            if (wait < 0)
+            {
+                wait = 0;
+            }
+            if (wait > 30)
+            {
+                wait = 30;
+            }
+            var deadline = DateTime.Now.AddSeconds(wait);
 
-            var response = await _SqlClient.Queryable<SyncLogFolderDao, SyncLogFileDao>((a, b) => a.log_id == b.id)
+            var response = await QueryLogAsync(terminalDao, request);
+            while (wait > 0 && DateTime.Now < deadline &&
+                (response.Items == null || response.Items.Count < 1))
+            {
+                // 无新日志时挂起，每秒重查一次数据库
+                await Task.Delay(1000);
+                response = await QueryLogAsync(terminalDao, request);
+            }
+
+            foreach (var item in response.Items)
+            {
+                item.path = GetClientPath(terminalDao, item.path);
+                item.src = GetClientPath(terminalDao, item.src);
+            }
+            return response;
+        }
+
+        /// <summary>
+        /// 查询同步日志
+        /// 如果指定目录ID，则按ID查询，如果未指定，则查询所有
+        /// </summary>
+        private async Task<ScmPageResultDto<NasLogFileDto>> QueryLogAsync(ScmUrTerminalDao terminalDao, GetLogRequest request)
+        {
+            return await _SqlClient.Queryable<SyncLogFolderDao, SyncLogFileDao>((a, b) => a.log_id == b.id)
                 .Where((a, b) => a.user_id == terminalDao.user_id &&
+                    //a.terminal_id == terminalDao.id &&
                     a.folder_id == request.folder_id &&
                     a.row_status == Enums.ScmRowStatusEnum.Enabled &&
                     a.id > request.id)
+                //.WhereIF(ids != null && ids.Count > 0, (a, b) => ids.Contains(a.folder_id))
                 .OrderBy(a => a.id, OrderByType.Asc)
                 .Select((a, b) => new NasLogFileDto
                 {
@@ -404,13 +439,6 @@ namespace Com.Scm.Nas.Sync.Folder
                     src = b.src
                 })
                 .ToPageAsyncV2(request.page, request.limit);
-
-            foreach (var item in response.Items)
-            {
-                item.path = GetClientPath(terminalDao, item.path);
-                item.src = GetClientPath(terminalDao, item.src);
-            }
-            return response;
         }
 
         /// <summary>

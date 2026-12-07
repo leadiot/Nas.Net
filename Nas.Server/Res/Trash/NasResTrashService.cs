@@ -318,11 +318,6 @@ namespace Com.Scm.Nas.Res.Trash
             var parentList = GetParentDaoList(dao);
 
             var trashPath = GetTrashPath(dao);
-            if (!FileUtils.ExistsDoc(trashPath))
-            {
-                return false;
-            }
-
             FileUtils.DeleteDoc(trashPath);
             LogUtils.Debug(TAG_CLEAR_TRASH, $"清空删除文档：{trashPath}");
 
@@ -353,11 +348,6 @@ namespace Com.Scm.Nas.Res.Trash
             LogUtils.Info(TAG_CLEAR_TRASH, "清空目录", dao.path);
 
             var trashPath = GetTrashPath(dao);
-            if (!FileUtils.ExistsDir(trashPath))
-            {
-                return false;
-            }
-
             FileUtils.DeleteDir(trashPath, true);
             LogUtils.Debug(TAG_CLEAR_TRASH, $"清空回收站目录：{trashPath}");
 

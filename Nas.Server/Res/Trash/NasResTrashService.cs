@@ -64,8 +64,6 @@ namespace Com.Scm.Nas.Res.Trash
         }
 
         #region 恢复文件
-        private const string TAG_RESTORE_FILE = "恢复文件";
-
         /// <summary>
         /// 恢复指定文件
         /// </summary>
@@ -97,6 +95,8 @@ namespace Com.Scm.Nas.Res.Trash
             return idList;
         }
 
+        private const string TAG_RESTORE_FILE = "恢复文件";
+
         /// <summary>
         /// 恢复文件
         /// </summary>
@@ -127,23 +127,6 @@ namespace Com.Scm.Nas.Res.Trash
             return false;
         }
 
-        private List<NasResFileDao> GetParentDaoList(NasResFileDao dao)
-        {
-            var list = new List<NasResFileDao>();
-            var parentDao = dao;
-            while (true)
-            {
-                parentDao = _SqlClient.Queryable<NasResFileDao>().First(a => a.id == parentDao.dir_id);
-                if (parentDao == null)
-                {
-                    break;
-                }
-                list.Add(parentDao);
-            }
-
-            return list;
-        }
-
         /// <summary>
         /// 恢复文档
         /// 如果没有数据记录，则不做任何操作，仅删除有数据记录的目录
@@ -169,9 +152,10 @@ namespace Com.Scm.Nas.Res.Trash
 
             DoRestoreDocDao(dao);
 
-            AddLogFileByDao(token, dao, NasOptEnums.Create, parentList);
+            // 标记为恢复通知
+            AddLogFileByDao(token, dao, NasOptEnums.Restore, parentList);
 
-            LogUtils.Info(TAG_RESTORE_FILE, "文档删除完成", dao.path);
+            LogUtils.Info(TAG_RESTORE_FILE, "文档恢复完成", dao.path);
             //result.SetSuccess(resId, ver);
 
             return true;
@@ -215,9 +199,10 @@ namespace Com.Scm.Nas.Res.Trash
             DoRestoreDirDao(dao);
             _SqlClient.Ado.CommitTran();
 
-            AddLogFileByDao(token, dao, NasOptEnums.Create, parentList);
+            // 标记为恢复通知
+            AddLogFileByDao(token, dao, NasOptEnums.Restore, parentList);
 
-            LogUtils.Info(TAG_RESTORE_FILE, "目录删除完成", dao.path);
+            LogUtils.Info(TAG_RESTORE_FILE, "目录恢复完成", dao.path);
             //result.SetSuccess(resId, ver);
             return true;
         }
@@ -419,6 +404,23 @@ namespace Com.Scm.Nas.Res.Trash
                 .ExecuteCommand();
         }
         #endregion
+
+        private List<NasResFileDao> GetParentDaoList(NasResFileDao dao)
+        {
+            var list = new List<NasResFileDao>();
+            var parentDao = dao;
+            while (true)
+            {
+                parentDao = _SqlClient.Queryable<NasResFileDao>().First(a => a.id == parentDao.dir_id);
+                if (parentDao == null)
+                {
+                    break;
+                }
+                list.Add(parentDao);
+            }
+
+            return list;
+        }
 
         /// <summary>
         /// 获取记录的回收站存储路径

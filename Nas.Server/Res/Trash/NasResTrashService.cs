@@ -63,6 +63,9 @@ namespace Com.Scm.Nas.Res.Trash
             return result;
         }
 
+        #region 恢复文件
+        private const string TAG_RESTORE_FILE = "恢复文件";
+
         /// <summary>
         /// 恢复指定文件
         /// </summary>
@@ -93,37 +96,6 @@ namespace Com.Scm.Nas.Res.Trash
 
             return idList;
         }
-
-        /// <summary>
-        /// 清空回收站
-        /// </summary>
-        /// <param name="request">待删除的记录ID，为空时表示全部</param>
-        /// <returns></returns>
-        public async Task<List<long>> PostClearAsync(TrashRequest request)
-        {
-            var token = _jwtHolder.GetToken();
-
-            var ids = request?.ids ?? new List<long>();
-
-            var daoList = await _SqlClient.Queryable<NasResFileDao>()
-                    .Where(a => a.user_id == token.user_id && a.s_delete == ScmBoolEnum.True)
-                    .WhereIF(ids.Count > 0, a => ids.Contains(a.id))
-                    .ToListAsync();
-
-            var idList = new List<long>();
-            foreach (var dao in daoList)
-            {
-                if (DoClearFile(token, dao))
-                {
-                    idList.Add(dao.id);
-                }
-            }
-
-            return idList;
-        }
-
-        #region 恢复文件
-        private const string TAG_RESTORE_FILE = "恢复文件";
 
         /// <summary>
         /// 恢复文件
@@ -233,7 +205,7 @@ namespace Com.Scm.Nas.Res.Trash
                 return false;
             }
 
-            var dstFile = _EnvConfig.GetNasPath(dao.path);
+            var dstFile = _EnvConfig.GetNasPath(token.user_codes, dao.path);
             // MoveDir(src, dst)：从回收站取回原目录，参数顺序不能反
             FileUtils.MoveDir(trashPath, dstFile, true);
             LogUtils.Debug(TAG_RESTORE_FILE, $"恢复删除目录：{trashPath} -> {dstFile}");
@@ -287,6 +259,35 @@ namespace Com.Scm.Nas.Res.Trash
         #endregion
 
         #region 清空回收站
+
+        /// <summary>
+        /// 清空回收站
+        /// </summary>
+        /// <param name="request">待删除的记录ID，为空时表示全部</param>
+        /// <returns></returns>
+        public async Task<List<long>> PostClearAsync(TrashRequest request)
+        {
+            var token = _jwtHolder.GetToken();
+
+            var ids = request?.ids ?? new List<long>();
+
+            var daoList = await _SqlClient.Queryable<NasResFileDao>()
+                    .Where(a => a.user_id == token.user_id && a.s_delete == ScmBoolEnum.True)
+                    .WhereIF(ids.Count > 0, a => ids.Contains(a.id))
+                    .ToListAsync();
+
+            var idList = new List<long>();
+            foreach (var dao in daoList)
+            {
+                if (DoClearFile(token, dao))
+                {
+                    idList.Add(dao.id);
+                }
+            }
+
+            return idList;
+        }
+
         private const string TAG_CLEAR_TRASH = "清空回收站";
 
         /// <summary>

@@ -1,7 +1,6 @@
 using Com.Scm.Dto;
 using Com.Scm.Enums;
 using Com.Scm.Exceptions;
-using Com.Scm.Mqtt;
 using Com.Scm.Nas.Res.File.Dvo;
 using Com.Scm.Nas.Res.File.Rnr;
 using Com.Scm.Service;
@@ -21,7 +20,6 @@ namespace Com.Scm.Nas.Res.Secret
     public class NasResSecretService : ApiService
     {
         protected readonly IJwtTokenHolder _jwtHolder;
-        protected readonly IMqttPublisher _Publisher;
 
         /// <summary>
         /// 令牌有效期（秒）
@@ -53,13 +51,11 @@ namespace Com.Scm.Nas.Res.Secret
 
         public NasResSecretService(ISqlSugarClient sqlClient,
             IJwtTokenHolder jwtHolder,
-            IResHolder resHolder,
-            IMqttPublisher publisher)
+            IResHolder resHolder)
         {
             _SqlClient = sqlClient;
             _jwtHolder = jwtHolder;
             _ResHolder = resHolder;
-            _Publisher = publisher;
         }
 
         /// <summary>

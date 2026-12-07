@@ -2,7 +2,6 @@ using Com.Scm.Config;
 using Com.Scm.Dto;
 using Com.Scm.Enums;
 using Com.Scm.Filters;
-using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
 using Com.Scm.Nas.Doc.ImageAnalysis;
 using Com.Scm.Nas.Log;
@@ -29,7 +28,6 @@ namespace Com.Scm.Nas.Sync.Folder
     public class NasFolderService : AppService
     {
         private IJwtTokenHolder _JwtHolder;
-        private readonly IMqttPublisher _Publisher;
         private readonly IImageAnalysisQueue _ImageAnalysisQueue;
 
         /// <summary>
@@ -43,14 +41,12 @@ namespace Com.Scm.Nas.Sync.Folder
             EnvConfig envConfig,
             IJwtTokenHolder jwtHolder,
             IResHolder resHolder,
-            IMqttPublisher publisher,
             IImageAnalysisQueue imageAnalysisQueue)
         {
             _SqlClient = sqlClient;
             _EnvConfig = envConfig;
             _JwtHolder = jwtHolder;
             _ResHolder = resHolder;
-            _Publisher = publisher;
             _ImageAnalysisQueue = imageAnalysisQueue;
         }
 
@@ -2333,7 +2329,7 @@ namespace Com.Scm.Nas.Sync.Folder
                 tmpDao.PrepareCreate(token.user_id);
                 _SqlClient.Insertable(tmpDao).ExecuteCommand();
 
-                _ = PulishToMqttAsync(tmpDao, logDao);
+                //_ = PulishToMqttAsync(tmpDao, logDao);
             }
         }
 
@@ -2344,36 +2340,36 @@ namespace Com.Scm.Nas.Sync.Folder
         /// <param name="folderDao"></param>
         /// <param name="fileDao"></param>
         /// <returns></returns>
-        private async Task PulishToMqttAsync(SyncLogFolderDao folderDao, SyncLogFileDao fileDao)
-        {
-            var dto = new NasLogFileDto
-            {
-                id = folderDao.id,
-                terminal_id = fileDao.terminal_id,
-                folder_id = fileDao.folder_id,
-                res_id = fileDao.res_id,
-                dir_id = fileDao.dir_id,
-                type = fileDao.type,
-                name = fileDao.name,
-                path = fileDao.path,
-                hash = fileDao.hash,
-                size = fileDao.size,
-                modify_time = fileDao.modify_time,
-                opt = fileDao.opt,
-                dir = fileDao.dir,
-                src = fileDao.src
-            };
-            var json = dto.ToJsonString();
-            var topic = $"nas/{folderDao.terminal_id}/folder";
+        //private async Task PulishToMqttAsync(SyncLogFolderDao folderDao, SyncLogFileDao fileDao)
+        //{
+        //    var dto = new NasLogFileDto
+        //    {
+        //        id = folderDao.id,
+        //        terminal_id = fileDao.terminal_id,
+        //        folder_id = fileDao.folder_id,
+        //        res_id = fileDao.res_id,
+        //        dir_id = fileDao.dir_id,
+        //        type = fileDao.type,
+        //        name = fileDao.name,
+        //        path = fileDao.path,
+        //        hash = fileDao.hash,
+        //        size = fileDao.size,
+        //        modify_time = fileDao.modify_time,
+        //        opt = fileDao.opt,
+        //        dir = fileDao.dir,
+        //        src = fileDao.src
+        //    };
+        //    var json = dto.ToJsonString();
+        //    var topic = $"nas/{folderDao.terminal_id}/folder";
 
-            if (!_Publisher.IsConnected)
-            {
-                await _Publisher.ConnectAsync();
-            }
+        //    if (!_Publisher.IsConnected)
+        //    {
+        //        await _Publisher.ConnectAsync();
+        //    }
 
-            LogUtils.Info("PulishToMqttAsync", $"发布到Mqtt: {topic} -> {json}");
-            await _Publisher.PublishAsync(topic, json, MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce);
-        }
+        //    LogUtils.Info("PulishToMqttAsync", $"发布到Mqtt: {topic} -> {json}");
+        //    await _Publisher.PublishAsync(topic, json, MQTTnet.Protocol.MqttQualityOfServiceLevel.AtLeastOnce);
+        //}
 
         private SyncCfgFolderDao GetCfgFolderDaoById(long folderId)
         {

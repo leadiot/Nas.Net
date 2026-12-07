@@ -1,7 +1,6 @@
 ﻿using Com.Scm.Dsa;
 using Com.Scm.Dto;
 using Com.Scm.Enums;
-using Com.Scm.Mqtt;
 using Com.Scm.Nas.Res.File.Dvo;
 using Com.Scm.Nas.Res.File.Rnr;
 using Com.Scm.Service;
@@ -20,17 +19,14 @@ namespace Com.Scm.Nas.Res.Public
     {
         protected readonly SugarRepository<NasResFileDao> _thisRepository;
         protected readonly IJwtTokenHolder _jwtHolder;
-        protected readonly IMqttPublisher _Publisher;
 
         public NasResPublicService(SugarRepository<NasResFileDao> thisRepository,
             IJwtTokenHolder jwtHolder,
-            IResHolder resHolder,
-            IMqttPublisher publisher)
+            IResHolder resHolder)
         {
             _thisRepository = thisRepository;
             _jwtHolder = jwtHolder;
             _ResHolder = resHolder;
-            _Publisher = publisher;
         }
 
         /// <summary>

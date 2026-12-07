@@ -2,13 +2,11 @@
 using Com.Scm.Dto;
 using Com.Scm.Enums;
 using Com.Scm.Exceptions;
-using Com.Scm.Mqtt;
 using Com.Scm.Nas.Cfg;
 using Com.Scm.Nas.Log;
 using Com.Scm.Nas.Res.File.Dvo;
 using Com.Scm.Nas.Res.File.Rnr;
 using Com.Scm.Nas.Res.Trash.Rnr;
-using Com.Scm.Nas.Sync;
 using Com.Scm.Service;
 using Com.Scm.Token;
 using Com.Scm.Ur;
@@ -25,19 +23,16 @@ namespace Com.Scm.Nas.Res.Trash
     public class NasResTrashService : ApiService
     {
         protected readonly IJwtTokenHolder _jwtHolder;
-        protected readonly IMqttPublisher _Publisher;
 
         public NasResTrashService(ISqlSugarClient sqlClient,
             EnvConfig envConfig,
             IJwtTokenHolder jwtHolder,
-            IResHolder resHolder,
-            IMqttPublisher publisher)
+            IResHolder resHolder)
         {
             _SqlClient = sqlClient;
             _EnvConfig = envConfig;
             _jwtHolder = jwtHolder;
             _ResHolder = resHolder;
-            _Publisher = publisher;
         }
 
         /// <summary>
@@ -283,7 +278,7 @@ namespace Com.Scm.Nas.Res.Trash
                 DoRestoreDirSubDao(dir);
             }
 
-            _SqlClient.Updateable<SyncResFileDao>()
+            _SqlClient.Updateable<NasResFileDao>()
                 .SetColumns(a => a.p_delete == ScmBoolEnum.False)
                 .SetColumns(a => a.is_delete == a.s_delete)
                 .Where(a => a.dir_id == parent.id && a.s_delete == ScmBoolEnum.False)
@@ -476,7 +471,7 @@ namespace Com.Scm.Nas.Res.Trash
                     continue;
                 }
 
-                var tmpDao = new SyncLogFolderDao();
+                var tmpDao = new NasLogFolderDao();
                 tmpDao.user_id = token.user_id;
                 tmpDao.terminal_id = folder.terminal_id;
                 tmpDao.folder_id = folder.id;

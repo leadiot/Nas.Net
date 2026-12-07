@@ -82,6 +82,7 @@ namespace Com.Scm.Nas.Res.Device
                     {
                         continue;
                     }
+                    folderDao.kind = ScmFileKindEnum.Device;
                     folderDao.label = item.label;
                     folderDao.Clone(item);
                 }

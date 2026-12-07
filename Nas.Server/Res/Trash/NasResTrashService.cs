@@ -239,8 +239,9 @@ namespace Com.Scm.Nas.Res.Trash
             }
 
             var dstFile = _EnvConfig.GetNasPath(dao.path);
-            FileUtils.MoveDir(dstFile, trashPath, true);
-            LogUtils.Debug(TAG_RESTORE_FILE, $"恢复删除目录：{dstFile} -> {trashPath}");
+            // MoveDir(src, dst)：从回收站取回原目录，参数顺序不能反
+            FileUtils.MoveDir(trashPath, dstFile, true);
+            LogUtils.Debug(TAG_RESTORE_FILE, $"恢复删除目录：{trashPath} -> {dstFile}");
 
             // 文件较多时，需要开始事务
             _SqlClient.Ado.BeginTran();
@@ -291,6 +292,8 @@ namespace Com.Scm.Nas.Res.Trash
         #endregion
 
         #region 清空回收站
+        private const string TAG_CLEAR_TRASH = "清空回收站";
+
         /// <summary>
         /// 恢复文件
         /// </summary>
@@ -299,7 +302,7 @@ namespace Com.Scm.Nas.Res.Trash
         /// <returns></returns>
         private bool DoClearFile(ScmToken token, NasResFileDao dao)
         {
-            LogUtils.Info(TAG_RESTORE_FILE, "恢复文件", dao.path);
+            LogUtils.Info(TAG_CLEAR_TRASH, "清空文件", dao.path);
 
             if (dao == null)
             {
@@ -316,7 +319,7 @@ namespace Com.Scm.Nas.Res.Trash
                 return DoClearDoc(token, dao);
             }
 
-            LogUtils.Error(TAG_RESTORE_FILE, "未知的文件类型：" + dao.type);
+            LogUtils.Error(TAG_CLEAR_TRASH, "未知的文件类型：" + dao.type);
             //result.SetFailure("未知的文件类型：" + dao.type);
             return false;
         }
@@ -329,7 +332,7 @@ namespace Com.Scm.Nas.Res.Trash
         /// <returns></returns>
         private bool DoClearDoc(ScmToken token, NasResFileDao dao)
         {
-            LogUtils.Info(TAG_RESTORE_FILE, "恢复文档", dao.path);
+            LogUtils.Info(TAG_CLEAR_TRASH, "清空文档", dao.path);
 
             var parentList = GetParentDaoList(dao);
 
@@ -340,18 +343,18 @@ namespace Com.Scm.Nas.Res.Trash
             }
 
             FileUtils.DeleteDoc(trashPath);
-            LogUtils.Debug(TAG_RESTORE_FILE, $"恢复删除文档：{trashPath}");
+            LogUtils.Debug(TAG_CLEAR_TRASH, $"清空删除文档：{trashPath}");
 
             DoClearDocDao(dao);
 
-            LogUtils.Info(TAG_RESTORE_FILE, "文档删除完成", dao.path);
+            LogUtils.Info(TAG_CLEAR_TRASH, "文档删除完成", dao.path);
             //result.SetSuccess(resId, ver);
 
             return true;
         }
 
         /// <summary>
-        /// 恢复文档数据
+        /// 清空文档数据
         /// </summary>
         /// <param name="dao"></param>
         private void DoClearDocDao(NasResFileDao dao)
@@ -360,15 +363,13 @@ namespace Com.Scm.Nas.Res.Trash
         }
 
         /// <summary>
-        /// 恢复目录
+        /// 清空目录
         /// </summary>
         /// <param name="dao"></param>
         /// <returns></returns>
         private bool DoClearDir(ScmToken token, NasResFileDao dao)
         {
-            LogUtils.Info(TAG_RESTORE_FILE, "删除目录", dao.path);
-
-            var parentList = GetParentDaoList(dao);
+            LogUtils.Info(TAG_CLEAR_TRASH, "清空目录", dao.path);
 
             var trashPath = GetTrashPath(dao);
             if (!FileUtils.ExistsDir(trashPath))
@@ -377,16 +378,16 @@ namespace Com.Scm.Nas.Res.Trash
             }
 
             FileUtils.DeleteDir(trashPath, true);
-            LogUtils.Debug(TAG_RESTORE_FILE, $"恢复删除目录：{trashPath}");
+            LogUtils.Debug(TAG_CLEAR_TRASH, $"清空回收站目录：{trashPath}");
 
             // 文件较多时，需要开始事务
             _SqlClient.Ado.BeginTran();
             DoClearDirDao(dao);
             _SqlClient.Ado.CommitTran();
 
-            AddLogFileByDao(token, dao, NasOptEnums.Create, parentList);
+            // 清空是永久删除，不再给同步端写 Create 日志，否则各端会把文件重新下载回来
 
-            LogUtils.Info(TAG_RESTORE_FILE, "目录删除完成", dao.path);
+            LogUtils.Info(TAG_CLEAR_TRASH, "目录清除完成", dao.path);
             //result.SetSuccess(resId, ver);
             return true;
         }
@@ -406,7 +407,6 @@ namespace Com.Scm.Nas.Res.Trash
         /// 级联删除目录数据（子级）
         /// </summary>
         /// <param name="parent"></param>
-        /// <param name="isDelete"></param>
         private void DoClearDirSubDao(NasResFileDao parent)
         {
             var dirList = _SqlClient.Queryable<NasResFileDao>()
@@ -414,10 +414,11 @@ namespace Com.Scm.Nas.Res.Trash
                 .ToList();
             foreach (var dir in dirList)
             {
-                DoRestoreDirSubDao(dir);
+                DoClearDirSubDao(dir);
             }
 
-            _SqlClient.Deleteable<SyncResFileDao>()
+            // 清空是永久删除：子级台账与同步资源一并物理删除
+            _SqlClient.Deleteable<NasResFileDao>()
                 .Where(a => a.dir_id == parent.id)
                 .ExecuteCommand();
         }

@@ -1,4 +1,5 @@
 using Com.Scm.Dsa;
+using Com.Scm.Dto;
 using Com.Scm.Nas.Log.Dvo;
 using Com.Scm.Service;
 using Com.Scm.Ur;
@@ -31,7 +32,7 @@ namespace Com.Scm.Nas.Log
         /// </summary>
         /// <param name="request"></param>
         /// <returns></returns>
-        public async Task<ScmSearchPageResponse<NasLogFileDvo>> GetPagesAsync(SearchRequest request)
+        public async Task<ScmPageResultDto<NasLogFileDvo>> GetPagesAsync(SearchRequest request)
         {
             var result = await _thisRepository.AsQueryable()
                 .WhereIF(IsNormalId(request.terminal_id), a => a.terminal_id == request.terminal_id)
@@ -40,7 +41,7 @@ namespace Com.Scm.Nas.Log
                 //.WhereIF(!string.IsNullOrEmpty(request.key), a => a.text.Contains(request.key))
                 .OrderBy(m => m.id, SqlSugar.OrderByType.Desc)
                 .Select<NasLogFileDvo>()
-                .ToPageAsync(request.page, request.limit);
+                .ToPageAsyncV2(request.page, request.limit);
 
             Prepare(result.Items);
             return result;

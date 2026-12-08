@@ -23,6 +23,15 @@ namespace Com.Scm.Controllers
         }
 
         /// <summary>
+        /// 获取系统名称
+        /// </summary>
+        /// <returns></returns>
+        public string GetHello()
+        {
+            return ScmServerEnv.APP_CODE + " " + ScmServerEnv.VER_INFO;
+        }
+
+        /// <summary>
         /// 心跳测试
         /// </summary>
         /// <param name="msg"></param>
@@ -33,6 +42,11 @@ namespace Com.Scm.Controllers
             return msg;
         }
 
+        /// <summary>
+        /// 时间对齐
+        /// </summary>
+        /// <param name="time"></param>
+        /// <returns></returns>
         [HttpGet("Time")]
         public long GetTime(long time)
         {

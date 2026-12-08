@@ -103,7 +103,8 @@ namespace Com.Scm.Controllers
             LogUtils.Debug("文件预览：" + id);
 
             var docDao = await _SqlClient.Queryable<SyncResFileDao>()
-                .Where(a => a.id == id && a.is_delete == ScmBoolEnum.False && a.row_status == ScmRowStatusEnum.Enabled)
+                //.Where(a => a.id == id && a.is_delete == ScmBoolEnum.False && a.row_status == ScmRowStatusEnum.Enabled)
+                .Where(a => a.id == id && a.row_status == ScmRowStatusEnum.Enabled)
                 .FirstAsync();
             if (docDao == null)
             {
@@ -162,11 +163,12 @@ namespace Com.Scm.Controllers
             LogUtils.Debug("文件下载：" + id);
 
             var docDao = await _SqlClient.Queryable<SyncResFileDao>()
-                .Where(a => a.id == id && a.is_delete == ScmBoolEnum.False && a.row_status == ScmRowStatusEnum.Enabled)
+                //.Where(a => a.id == id && a.is_delete == ScmBoolEnum.False && a.row_status == ScmRowStatusEnum.Enabled)
+                .Where(a => a.id == id && a.row_status == ScmRowStatusEnum.Enabled)
                 .FirstAsync();
             if (docDao == null)
             {
-                return Empty;
+                return NotFound();
             }
 
             var userDao = await _SqlClient.Queryable<UserDao>()
@@ -174,13 +176,13 @@ namespace Com.Scm.Controllers
                 .FirstAsync();
             if (userDao == null)
             {
-                return Empty;
+                return NotFound();
             }
 
             var filePath = _EnvConfig.GetDataPath($"/Nas/{userDao.codes}" + docDao.path);
             if (!System.IO.File.Exists(filePath))
             {
-                return Empty;
+                return NotFound();
             }
 
             // attachment 触发浏览器下载，Range 支持断点续传

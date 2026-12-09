@@ -20,31 +20,16 @@ concurrency:
 env:
   # 与 Directory.Build.props 中的 <TargetFramework>net11.0</TargetFramework> 保持一致
   DOTNET_VERSION: '11.0.x'
-  # 关键：Scm.Net / Nas.Server 等 csproj 通过 HintPath 引用 ..\Libs\ 下的 DLL。
-  # 该依赖库不在 GitHub 上，需在 CI 中克隆到与主仓库同级的 Libs 目录，否则编译失败。
-  LIBS_REPO: https://gitee.com/leadiot/libs.git
-  LIBS_FALLBACK_REPO: https://gitcode.com/LeadIOT/Scm.Lib.git
+  # Libs 已随仓库提交（Libs/net11.0、Libs/netstandard2.0），各 csproj 通过
+  # ..\Libs\ 引用；checkout 到仓库根即可满足，无需再克隆外部库。
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: 检出主仓库到 Nas.Net 子目录
+      - name: 检出仓库（含内置 Libs）
         uses: actions/checkout@v7
-        with:
-          path: Nas.Net
-
-      - name: 检出外部二进制依赖库 Scm.Lib
-        # 放到 $GITHUB_WORKSPACE/Libs，与 Nas.Net 同级，匹配 ..\Libs\ 的引用路径
-        run: |
-          set -euo pipefail
-          if ! git clone --depth 1 "$LIBS_REPO" Libs; then
-            echo "gitee 克隆失败，尝试 gitcode 镜像..."
-            rm -rf Libs
-            git clone --depth 1 "$LIBS_FALLBACK_REPO" Libs
-          fi
-          ls Libs/net11.0 | head -5
 
       - name: 安装 .NET SDK
         uses: actions/setup-dotnet@v6
@@ -55,17 +40,15 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('Nas.Net/**/Directory.Packages.props', 'Nas.Net/**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
           restore-keys: ${{ runner.os }}-nuget-
 
       - name: 还原依赖
-        working-directory: Nas.Net
         run: dotnet restore Nas.Net.sln
 
       - name: 编译整个解决方案（Release）
         # 说明：Test 项目是控制台程序而非单元测试项目，dotnet test 会静默通过，
         # 不能作为质量门禁，因此这里只做编译验证。
-        working-directory: Nas.Net
         run: dotnet build Nas.Net.sln -c Release --no-restore
 
       # 以下打包步骤仅在 v* 标签触发时执行；普通 push/PR 只做编译验证，避免重复构建。
@@ -75,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF_NAME#v}"
-          SRC_FILE="Nas.Net/Scm.Net/ScmServerEnv.cs"
+          SRC_FILE="Scm.Net/ScmServerEnv.cs"
           MAJOR=$(grep -oP 'public\s+const\s+int\s+MAJOR\s*=\s*\K\d+' "$SRC_FILE")
           MINOR=$(grep -oP 'public\s+const\s+int\s+MINOR\s*=\s*\K\d+' "$SRC_FILE")
           PATCH=$(grep -oP 'public\s+const\s+int\s+PATCH\s*=\s*\K\d+' "$SRC_FILE")
@@ -86,10 +69,9 @@ jobs:
 
       - name: 发布 Web 主程序
         if: startsWith(github.ref, 'refs/tags/v')
-        working-directory: Nas.Net
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          dotnet publish Scm.Net/Scm.Net.csproj -c Release --no-restore -o ../publish/Scm.Net -p:Version=$VERSION
+          dotnet publish Scm.Net/Scm.Net.csproj -c Release --no-restore -o publish/Scm.Net -p:Version=$VERSION
 
       - name: 校验发布产物
         if: startsWith(github.ref, 'refs/tags/v')
@@ -128,6 +110,9 @@ jobs:
       - name: 创建或更新 GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          # 本 job 没有 checkout，gh 无法从 git remote 推断仓库；
+          # 显式指定 GH_REPO，避免 "failed to run git: not a git repository"。
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail

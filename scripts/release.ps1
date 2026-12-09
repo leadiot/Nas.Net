@@ -116,7 +116,6 @@ if (-not $Force) {
     Write-Host "即将执行以下操作："
     Write-Host "  git commit -m `"chore: bump version to $version`""
     Write-Host "  git tag -a $tag -m `"Release $version`""
-    Write-Host "  git push github master"
     Write-Host "  git push github $tag"
     $answer = Read-Host "确认继续？[y/N]"
     if ($answer -notmatch '^[Yy]$') {
@@ -130,10 +129,10 @@ Invoke-Git add $envFile
 Invoke-Git commit -m "chore: bump version to $version"
 Invoke-Git tag -a $tag -m "Release $version" --no-sign
 
-Write-Host "推送到 GitHub..."
-Invoke-Git push github master
+Write-Host "推送 tag 到 GitHub..."
 Invoke-Git push github $tag
 
 Write-Host ""
 Write-Host "完成。tag $tag 已推送，GitHub Actions 将自动构建并发布 Release。"
+Write-Host "注意：版本号提交仅存在于本地 master，未推送到远端。"
 Write-Host "可通过以下命令查看状态：gh run list --limit 3"

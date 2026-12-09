@@ -17,6 +17,10 @@ PublishScripts/
 PublishProfiles/
 *.user
 
+# 版本控制文件
+.workbuddy/
+.screenhots/
+
 # 自定义项目文件
 [Gg]enerator/
 [Gg]enerated/

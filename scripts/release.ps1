@@ -116,6 +116,7 @@ if (-not $Force) {
     Write-Host "即将执行以下操作："
     Write-Host "  git commit -m `"chore: bump version to $version`""
     Write-Host "  git tag -a $tag -m `"Release $version`""
+    Write-Host "  git push github"
     Write-Host "  git push github $tag"
     $answer = Read-Host "确认继续？[y/N]"
     if ($answer -notmatch '^[Yy]$') {
@@ -130,6 +131,7 @@ Invoke-Git commit -m "chore: bump version to $version"
 Invoke-Git tag -a $tag -m "Release $version" --no-sign
 
 Write-Host "推送 tag 到 GitHub..."
+Invoke-Git push github
 Invoke-Git push github $tag
 
 Write-Host ""

@@ -20,7 +20,7 @@ concurrency:
 env:
   # 与 Directory.Build.props 中的 <TargetFramework>net11.0</TargetFramework> 保持一致
   DOTNET_VERSION: '11.0.x'
-  # 关键：Scm.Net / Nas.Server 等 csproj 通过 HintPath 引用 ..\..\Libs\ 下的 DLL。
+  # 关键：Scm.Net / Nas.Server 等 csproj 通过 HintPath 引用 ..\Libs\ 下的 DLL。
   # 该依赖库不在 GitHub 上，需在 CI 中克隆到与主仓库同级的 Libs 目录，否则编译失败。
   LIBS_REPO: https://gitee.com/leadiot/libs.git
   LIBS_FALLBACK_REPO: https://gitcode.com/LeadIOT/Scm.Lib.git
@@ -36,7 +36,7 @@ jobs:
           path: Nas.Net
 
       - name: 检出外部二进制依赖库 Scm.Lib
-        # 放到 $GITHUB_WORKSPACE/Libs，与 Nas.Net 同级，匹配 ..\..\Libs\ 的引用路径
+        # 放到 $GITHUB_WORKSPACE/Libs，与 Nas.Net 同级，匹配 ..\Libs\ 的引用路径
         run: |
           set -euo pipefail
           if ! git clone --depth 1 "$LIBS_REPO" Libs; then

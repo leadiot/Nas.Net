@@ -6,7 +6,7 @@
 
   <ItemGroup>
     <Reference Include="Scm.Common">
-      <HintPath>..\..\Libs\netstandard2.0\Scm.Common.dll</HintPath>
+      <HintPath>..\Libs\netstandard2.0\Scm.Common.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

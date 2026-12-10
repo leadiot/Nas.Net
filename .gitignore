@@ -29,4 +29,4 @@ PublishProfiles/
 artifacts/
 
 # 需要特殊处理的文件
-/Docs/Blogs/
+Docs/Blogs/

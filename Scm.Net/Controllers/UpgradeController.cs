@@ -332,7 +332,7 @@ namespace Com.Scm.Controllers
             config.AddStep(stepConfig);
 
             // 6、应用更新
-            stepConfig = StepConfig.NewMoveDirStep("应用更新", Path.Combine(tempPath, "Scm.Web"), installPath);
+            stepConfig = StepConfig.NewMoveDirStep("应用更新", Path.Combine(tempPath, "Nas.Web"), installPath);
             config.AddStep(stepConfig);
 
             // 7、配置恢复

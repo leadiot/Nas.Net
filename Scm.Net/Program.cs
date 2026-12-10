@@ -12,7 +12,7 @@ namespace Com.Scm
             {
                 builder.Services.AddWindowsService(options =>
                 {
-                    options.ServiceName = "Scm.Net";
+                    options.ServiceName = "Nas.Net";
                 });
             }
             

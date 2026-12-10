@@ -1,22 +1,22 @@
 ﻿#requires -Version 5.1
 #
-# Scm.Net 部署脚本（Windows / SCM 服务）
+# Nas.Net 部署脚本（Windows 服务）
 #
 # 功能：
-#   1. 检测 .NET 11 运行时（Scm.Net 为 Web 应用，检测 ASP.NET Core Runtime，
+#   1. 检测 .NET 11 运行时（Nas.Net 为 Web 应用，检测 ASP.NET Core Runtime，
 #      它包含 .NET Runtime）
 #   2. 未安装时询问用户，同意后使用官方 dotnet-install.ps1 安装
-#   3. 生成并注册 Windows 服务 Scm.Net，设置自动启动并启动
+#   3. 生成并注册 Windows 服务 Nas.Net，设置自动启动并启动
 #
 # 用法（管理员 PowerShell，权限不足会自动提权）：
-#   powershell -NoProfile -ExecutionPolicy Bypass -File .\install-scm-windows.ps1
+#   powershell -NoProfile -ExecutionPolicy Bypass -File .\install-nas-windows.ps1
 #
 # 可选环境变量：
 #   APP_DIR  发布文件目录（需包含 Scm.Net.dll），默认当前目录
 #
 # 说明：服务以 LocalSystem 身份运行，崩溃后自动重启；服务名与 Program.cs 中
-#       AddWindowsService 的 ServiceName（Scm.Net）一致。
-#       其他平台：Linux 用 install-scm-linux.sh，macOS 用 install-scm-macos.sh。
+#       AddWindowsService 的 ServiceName（Nas.Net）一致。
+#       其他平台：Linux 用 install-nas-linux.sh，macOS 用 install-nas-macos.sh。
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -24,7 +24,7 @@ $ProgressPreference = 'SilentlyContinue'
 function Write-Info { param([string]$Message) Write-Host "[信息] $Message" -ForegroundColor Green }
 function Write-Warn { param([string]$Message) Write-Host "[警告] $Message" -ForegroundColor Yellow }
 
-$ServiceName = 'Scm.Net'
+$ServiceName = 'Nas.Net'
 $DotnetMajor = 11
 
 # ---------- 管理员权限（不足则自动提权） ----------

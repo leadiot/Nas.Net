@@ -8,13 +8,13 @@
     推送后由 .github/workflows/build.yml 的 on.push.tags: ['v*'] 触发构建与 Release：
     自动产出 9 个包（win-x64 / linux-x64 / osx-x64 / osx-arm64 四个平台的
     自包含与依赖框架包，外加一份 portable 跨平台通用包）并上传到 GitHub Release。
-    产物命名为 Scm.Net-<版本>-<平台>-<架构>-<分发形式>.zip，同时附带
+    产物命名为 Nas.Net-<版本>-<平台>-<架构>-<分发形式>.zip，同时附带
     .sha256 校验文件与升级器使用的 .version.json 版本清单。
 
     前置条件：
     - 存在名为 github 的 remote（git remote add github https://github.com/leadiot/Nas.Net.git）
     - 本地 git 已配置可向 GitHub 推送的凭据（本机凭据，不能用 GITHUB_TOKEN）
-    - 随包分发的 readme.txt 与 install-scm-* 安装脚本已提交到仓库
+    - 随包分发的 readme.txt 与 install-nas-* 安装脚本已提交到仓库
     - PowerShell 5.1 或 7.x 均可
 
 .EXAMPLE

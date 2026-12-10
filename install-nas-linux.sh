@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 #
-# Scm.Net 部署脚本（Linux / systemd）
+# Nas.Net 部署脚本（Linux / systemd）
 #
 # 功能：
-#   1. 检测 .NET 11 运行时（Scm.Net 为 Web 应用，检测 ASP.NET Core Runtime，
+#   1. 检测 .NET 11 运行时（Nas.Net 为 Web 应用，检测 ASP.NET Core Runtime，
 #      它包含 .NET Runtime）
 #   2. 未安装时询问用户，同意后使用官方 dotnet-install.sh 安装
 #   3. 生成 /etc/systemd/system/scm.service 并注册系统服务、启用、启动
 #
 # 用法：
-#   sudo ./install-scm-linux.sh
+#   sudo ./install-nas-linux.sh
 #
 # 可选环境变量：
 #   APP_DIR  发布文件目录（需包含 Scm.Net.dll），默认当前目录
 #
 # 说明：服务以 root 身份运行，崩溃后自动重启；unit 文件由脚本生成，
 #       重复执行会覆盖 /etc/systemd/system/scm.service。
-#       其他平台：macOS 用 install-scm-macos.sh，Windows 用 install-scm-windows.ps1。
+#       其他平台：macOS 用 install-nas-macos.sh，Windows 用 install-nas-windows.ps1。
 
 set -euo pipefail
 

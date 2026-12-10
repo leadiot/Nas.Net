@@ -150,11 +150,11 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 打包：一次发版产出 9 个包，命名为
-  #   Scm.Net-<版本>-<平台>-<架构>-<分发形式>.zip
+  #   Nas.Net-<版本>-<平台>-<架构>-<分发形式>.zip
   #   - 自包含 self-contained：win-x64 / linux-x64 / osx-x64 / osx-arm64（零依赖）
   #   - 依赖框架 framework-dependent：同上四平台（带 apphost，不含运行时）
   #   - 跨平台通用 portable：any-any（纯 IL，装了 .NET 11 的任意平台均可运行）
-  # 每个包内含 Scm.Web/ 及与之平级的 readme.txt、install-scm-* 安装脚本；
+  # 每个包内含 Nas.Web/ 及与之平级的 readme.txt、install-nas-* 安装脚本；
   # macOS/Linux 的 apphost 与 .sh 脚本由 pack.ps1 写入 Unix 0755 执行位。
   # -------------------------------------------------------------------------
   package:
@@ -203,7 +203,7 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
-          for f in readme.txt install-scm-linux.sh install-scm-macos.sh install-scm-windows.ps1; do
+          for f in readme.txt install-nas-linux.sh install-nas-macos.sh install-nas-windows.ps1; do
             if [ ! -f "$f" ]; then
               echo "::error::缺少随包文件 $f，请确认已提交到仓库（git add $f）"
               missing=1
@@ -235,7 +235,7 @@ jobs:
         run: |
           $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:PKG_TAG"
           # 用哈希表 splatting：数组 splatting 会把 -Version 误判为 PowerShell
-          # 通用参数导致参数错位（Scm.Net 已复现）。哈希表按名称绑定，无此问题。
+          # 通用参数导致参数错位（早期版本曾复现）。哈希表按名称绑定，无此问题。
           $params = @{
             Runtime         = '${{ matrix.rid }}'
             Version         = $env:PKG_VERSION
@@ -292,7 +292,7 @@ jobs:
             echo
             echo "### 发布包说明"
             echo
-            echo "命名格式：\`Scm.Net-<版本>-<平台>-<架构>-<分发形式>.zip\`"
+            echo "命名格式：\`Nas.Net-<版本>-<平台>-<架构>-<分发形式>.zip\`"
             echo
             echo "| 分发形式 | 平台-架构 | 目标机要求 |"
             echo "| --- | --- | --- |"
@@ -300,15 +300,15 @@ jobs:
             echo "| \`framework-dependent\` | 同上四组 | 需安装 ASP.NET Core Runtime 11，带原生启动器 |"
             echo "| \`portable\` | \`any-any\` | 需安装 ASP.NET Core Runtime 11，Win/Linux/macOS 通用，纯 IL dll |"
             echo
-            echo "例如 \`Scm.Net-$VERSION-osx-arm64-self-contained.zip\` 为 Apple Silicon Mac 自包含包。"
+            echo "例如 \`Nas.Net-$VERSION-osx-arm64-self-contained.zip\` 为 Apple Silicon Mac 自包含包。"
             echo
             echo "### 压缩包结构"
             echo
-            echo "解压后顶层为 \`Scm.Web/\`（应用本体），以及与之平级的 \`readme.txt\` 与"
-            echo "\`install-scm-linux.sh\` / \`install-scm-macos.sh\` / \`install-scm-windows.ps1\`。"
-            echo "自动升级只使用 \`Scm.Web/\`；全新安装请参考 readme，并在 \`Scm.Web/\` 目录内"
-            echo "执行对应平台的安装脚本（或设置 \`APP_DIR=Scm.Web\`）。"
-            echo "macOS / Linux 包内无扩展名的 \`Scm.Net\` 与 \`install-scm-*.sh\` 已带可执行权限（0755）。"
+            echo "解压后顶层为 \`Nas.Web/\`（应用本体），以及与之平级的 \`readme.txt\` 与"
+            echo "\`install-nas-linux.sh\` / \`install-nas-macos.sh\` / \`install-nas-windows.ps1\`。"
+            echo "自动升级只使用 \`Nas.Web/\`；全新安装请参考 readme，并在 \`Nas.Web/\` 目录内"
+            echo "执行对应平台的安装脚本（或设置 \`APP_DIR=Nas.Web\`）。"
+            echo "macOS / Linux 包内无扩展名的 \`Scm.Net\` 与 \`install-nas-*.sh\` 已带可执行权限（0755）。"
             echo "也可用 \`dotnet Scm.Net.dll\` 启动，避开原生启动器的系统校验。"
             echo
             echo "### 变更记录"

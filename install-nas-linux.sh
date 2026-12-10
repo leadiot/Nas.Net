@@ -6,7 +6,7 @@
 #   1. 检测 .NET 11 运行时（Nas.Net 为 Web 应用，检测 ASP.NET Core Runtime，
 #      它包含 .NET Runtime）
 #   2. 未安装时询问用户，同意后使用官方 dotnet-install.sh 安装
-#   3. 生成 /etc/systemd/system/scm.service 并注册系统服务、启用、启动
+#   3. 生成 /etc/systemd/system/nas.service 并注册系统服务、启用、启动
 #
 # 用法：
 #   sudo ./install-nas-linux.sh
@@ -15,13 +15,13 @@
 #   APP_DIR  发布文件目录（需包含 Scm.Net.dll），默认当前目录
 #
 # 说明：服务以 root 身份运行，崩溃后自动重启；unit 文件由脚本生成，
-#       重复执行会覆盖 /etc/systemd/system/scm.service。
+#       重复执行会覆盖 /etc/systemd/system/nas.service。
 #       其他平台：macOS 用 install-nas-macos.sh，Windows 用 install-nas-windows.ps1。
 
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-$(pwd)}"
-SERVICE_NAME="scm"
+SERVICE_NAME="nas"
 SERVICE_PATH="/etc/systemd/system/${SERVICE_NAME}.service"
 DOTNET_MAJOR=11
 

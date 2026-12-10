@@ -58,16 +58,16 @@
   ■ Linux（systemd）
        cd /opt/scm/Nas.Web
        sudo ../install-nas-linux.sh
-     服务名：scm      配置文件：/etc/systemd/system/scm.service      运行身份：root
+     服务名：nas      配置文件：/etc/systemd/system/nas.service      运行身份：root
      适用：带 systemd 的物理机 / 虚拟机；容器、WSL 环境不支持（脚本会报错退出）。
      常用命令：
-       systemctl status scm
-       systemctl restart scm
-       systemctl stop scm
-       journalctl -u scm -f          # 实时日志
+       systemctl status nas
+       systemctl restart nas
+       systemctl stop nas
+       journalctl -u nas -f          # 实时日志
      卸载：
-       sudo systemctl disable --now scm
-       sudo rm /etc/systemd/system/scm.service
+       sudo systemctl disable --now nas
+       sudo rm /etc/systemd/system/nas.service
        sudo systemctl daemon-reload
      脚本会自动建立 /usr/bin/dotnet 软链接，避免 "dotnet: command not found"。
 

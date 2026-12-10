@@ -6,12 +6,15 @@
     版本号格式：MAJOR.MINOR.PATCH.BUILD（四段），与 Scm.Net/ScmServerEnv.cs 中的常量一一对应。
     不传 -Version 时，沿用源码当前前三段，仅将 BUILD + 1。
     推送后由 .github/workflows/build.yml 的 on.push.tags: ['v*'] 触发构建与 Release：
-    自动产出 Nas.Web_<version>.zip 并上传到 GitHub Release。
+    自动产出 9 个包（win-x64 / linux-x64 / osx-x64 / osx-arm64 四个平台的
+    自包含与依赖框架包，外加一份 portable 跨平台通用包）并上传到 GitHub Release。
+    产物命名为 Scm.Net-<版本>-<平台>-<架构>-<分发形式>.zip，同时附带
+    .sha256 校验文件与升级器使用的 .version.json 版本清单。
 
     前置条件：
     - 存在名为 github 的 remote（git remote add github https://github.com/leadiot/Nas.Net.git）
     - 本地 git 已配置可向 GitHub 推送的凭据（本机凭据，不能用 GITHUB_TOKEN）
-    - 本地分支须跟踪 github remote 的同名分支（git push 不带参数时才有明确目标）
+    - 随包分发的 readme.txt 与 install-scm-* 安装脚本已提交到仓库
     - PowerShell 5.1 或 7.x 均可
 
 .EXAMPLE
@@ -121,15 +124,16 @@ Write-Host "  VER_DATE：$today"
 Write-Host "  VER_CODE：$verCode"
 Write-Host ""
 
-# commit message 带 [bump release] 标记，workflow 中 build job 据此跳过该次分支 push，
-# 避免发版时「分支 push + tag push」触发两次流水线（tag push 才是唯一的发布入口）。
+# commit message 带 [bump release] 标记：workflow 的 paths-ignore 让这次纯版本号
+# 变更的分支 push 连 run 都不创建，verify job 的 [bump release] 判断是第二层保险。
+# tag push 才是唯一的发布入口，不会被 paths 过滤器拦截。
 $commitMessage = "chore: bump version to $version [bump release]"
 
 if (-not $Force) {
     Write-Host "即将执行以下操作："
     Write-Host "  git commit -m `"$commitMessage`""
     Write-Host "  git tag -a $tag -m `"Release $version`""
-    Write-Host "  git push github HEAD:refs/heads/$branch   （携带版本号，不触发 CI）"
+    Write-Host "  git push github HEAD:refs/heads/$branch   （版本号提交，paths-ignore 跳过 CI）"
     Write-Host "  git push github $tag                     （唯一触发打包发布的入口）"
     $answer = Read-Host "确认继续？[y/N]"
     if ($answer -notmatch '^[Yy]$') {
@@ -149,6 +153,6 @@ Invoke-Git push github $tag
 
 Write-Host ""
 Write-Host "完成。分支 $branch 与 tag $tag 均已推送到 GitHub。"
-Write-Host "GitHub Actions 将自动打包 Nas.Web_$version.zip 并创建 Release。"
+Write-Host "GitHub Actions 将自动构建 9 个发布包（自包含 x4 / 依赖框架 x4 / 通用 x1）并创建 Release。"
 Write-Host "可通过以下命令查看状态：gh run list --limit 3"
 Write-Host "Release 地址：https://github.com/leadiot/Nas.Net/releases/tag/$tag"

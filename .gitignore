@@ -25,5 +25,8 @@ PublishProfiles/
 [Gg]enerator/
 [Gg]enerated/
 
+# 打包产物（scripts/pack.ps1 默认输出到 <repo>/artifacts）
+artifacts/
+
 # 需要特殊处理的文件
 /Docs/Blogs/

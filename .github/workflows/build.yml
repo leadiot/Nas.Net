@@ -1,14 +1,17 @@
 name: Build & Release
 
-# 触发方式：
-#   - push v* tag  -> 打包并发布 Release（与 scripts/release.ps1 配套）
-#   - 手动触发     -> 打包并发布 Release，可指定版本号
-#   - PR / 普通 push -> 仅做构建校验，不发布
+# 触发矩阵：
+#   - 分支 push / PR -> 仅 verify（编译校验），不打包、不发布
+#   - push v* tag    -> prepare / package / release，打包并发布 Release
+#   - 手动触发       -> 打包并发布 Release，可指定版本号与预发布标记
 #
-# 为什么 paths-ignore 只列版本文件：
-#   release.ps1 发版时先推「版本 bump commit」再推 tag。bump commit 只改
-#   Scm.Net/ScmServerEnv.cs，用 paths-ignore 让这次分支 push 连 run 都不创建；
-#   而 GitHub 对 tag push 不评估 paths 过滤器，发布照常触发。verify 中的
+# 发布入口只有 tag（与手动触发）：分支 push 永远不会触发打包发布，
+# 因为 prepare / release 的 if 都限定 refs/tags/v* 或 workflow_dispatch
+# （package 依赖 prepare，prepare 不跑它也不会跑）。
+#
+# 防双跑：release.ps1 发版时先推「版本 bump commit」再推 tag。bump commit 只改
+#   Scm.Net/ScmServerEnv.cs，paths-ignore 让这次分支 push 连 run 都不创建；
+#   GitHub 对 tag push 不评估 paths 过滤器，发布照常触发。verify 中的
 #   [bump release] 判断是第二层保险，处理 bump 与其它提交被一起推送的边缘情况。
 on:
   push:
@@ -49,7 +52,7 @@ env:
 
 jobs:
   # -------------------------------------------------------------------------
-  # 构建校验：PR 与普通分支 push 走这里，快速发现编译问题
+  # 构建校验：PR 与普通分支 push 走这里，快速发现编译问题；不参与打包发布
   # -------------------------------------------------------------------------
   verify:
     name: 构建校验

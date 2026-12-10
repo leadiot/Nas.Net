@@ -25,6 +25,16 @@ env:
 
 jobs:
   build:
+    # 与 scripts/release.ps1 配套：发版脚本会先推分支（版本号 bump）再推 tag。
+    # 带 [bump release] 标记的提交是纯版本号变更，随后的 tag push 才是唯一发布入口，
+    # 故跳过这次分支 push，避免一次发版触发两次流水线。
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'push' &&
+       startsWith(github.ref, 'refs/heads/') &&
+       !contains(github.event.head_commit.message, '[bump release]'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

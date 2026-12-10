@@ -1,15 +1,17 @@
 ﻿<#
 .SYNOPSIS
-    Nas.Net 发版脚本：更新版本号 -> 提交 -> 打 tag -> 推送到 GitHub。
+    Nas.Net 发版脚本：更新版本号 -> 提交并推送 -> 打 tag 并推送 -> 触发 GitHub Actions 打包发布。
 
 .DESCRIPTION
     版本号格式：MAJOR.MINOR.PATCH.BUILD（四段），与 Scm.Net/ScmServerEnv.cs 中的常量一一对应。
     不传 -Version 时，沿用源码当前前三段，仅将 BUILD + 1。
-    推送后由 .github/workflows/build.yml 的 on.push.tags: ['v*'] 触发构建与 Release。
+    推送后由 .github/workflows/build.yml 的 on.push.tags: ['v*'] 触发构建与 Release：
+    自动产出 Nas.Web_<version>.zip 并上传到 GitHub Release。
 
     前置条件：
     - 存在名为 github 的 remote（git remote add github https://github.com/leadiot/Nas.Net.git）
     - 本地 git 已配置可向 GitHub 推送的凭据（本机凭据，不能用 GITHUB_TOKEN）
+    - 本地分支须跟踪 github remote 的同名分支（git push 不带参数时才有明确目标）
     - PowerShell 5.1 或 7.x 均可
 
 .EXAMPLE
@@ -54,8 +56,15 @@ Set-Location $repoRoot
 $envFile = Join-Path $repoRoot 'Scm.Net/ScmServerEnv.cs'
 if (-not (Test-Path $envFile)) { throw "找不到 $envFile，请确认脚本位于仓库的 scripts/ 目录下" }
 
-if (-not (git remote get-url github 2>$null)) {
+$githubUrl = git remote get-url github 2>$null
+if (-not $githubUrl) {
     throw "未找到名为 'github' 的 remote。请先执行：git remote add github https://github.com/leadiot/Nas.Net.git"
+}
+
+# 确定当前分支，推送时使用明确的 refspec，避免依赖 push.default 配置
+$branch = git rev-parse --abbrev-ref HEAD
+if ($LASTEXITCODE -ne 0 -or $branch -eq 'HEAD') {
+    throw "当前处于 detached HEAD 状态，无法发版。请先切换到 master 等业务分支。"
 }
 
 # 读取当前版本号
@@ -112,12 +121,16 @@ Write-Host "  VER_DATE：$today"
 Write-Host "  VER_CODE：$verCode"
 Write-Host ""
 
+# commit message 带 [bump release] 标记，workflow 中 build job 据此跳过该次分支 push，
+# 避免发版时「分支 push + tag push」触发两次流水线（tag push 才是唯一的发布入口）。
+$commitMessage = "chore: bump version to $version [bump release]"
+
 if (-not $Force) {
     Write-Host "即将执行以下操作："
-    Write-Host "  git commit -m `"chore: bump version to $version`""
+    Write-Host "  git commit -m `"$commitMessage`""
     Write-Host "  git tag -a $tag -m `"Release $version`""
-    Write-Host "  git push github"
-    Write-Host "  git push github $tag"
+    Write-Host "  git push github HEAD:refs/heads/$branch   （携带版本号，不触发 CI）"
+    Write-Host "  git push github $tag                     （唯一触发打包发布的入口）"
     $answer = Read-Host "确认继续？[y/N]"
     if ($answer -notmatch '^[Yy]$') {
         git checkout -- $envFile
@@ -127,14 +140,15 @@ if (-not $Force) {
 }
 
 Invoke-Git add $envFile
-Invoke-Git commit -m "chore: bump version to $version"
+Invoke-Git commit -m $commitMessage
 Invoke-Git tag -a $tag -m "Release $version" --no-sign
 
-Write-Host "推送 tag 到 GitHub..."
-Invoke-Git push github
+Write-Host "推送分支与 tag 到 GitHub..."
+Invoke-Git push github "HEAD:refs/heads/$branch"
 Invoke-Git push github $tag
 
 Write-Host ""
-Write-Host "完成。tag $tag 已推送，GitHub Actions 将自动构建并发布 Release。"
-Write-Host "注意：版本号提交仅存在于本地 master，未推送到远端。"
+Write-Host "完成。分支 $branch 与 tag $tag 均已推送到 GitHub。"
+Write-Host "GitHub Actions 将自动打包 Nas.Web_$version.zip 并创建 Release。"
 Write-Host "可通过以下命令查看状态：gh run list --limit 3"
+Write-Host "Release 地址：https://github.com/leadiot/Nas.Net/releases/tag/$tag"
